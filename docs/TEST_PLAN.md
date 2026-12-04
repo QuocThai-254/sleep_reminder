@@ -3,7 +3,7 @@
 Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJECT.md` is traced here to unit tests
 (owned by the area that owns the code), end-to-end tests (owned by 06, `tests/e2e/`) and manual Android device checks
 (run by 06 with the owner's phone or an emulator). The validation procedure for each integration SHA is in
-`docs/qa/README.md`. Statuses are as of a19929e (2026-12-04): `main` b956a8e with 02's wardrobe and character commits.
+`docs/qa/README.md`. Statuses are as of `main` b516b05 (2026-12-04).
 
 ## 1. Scope and levels
 
@@ -89,7 +89,7 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 |---|---|---|---|---|---|
 | AC3.1 | male chibi 20–25 in raster sprites animated in code (ADR-017); reference photo never committed | U02-06 required | V-02 (owner review), E-WRD-06 (images load, outfits differ) | M-UI-01 | visual review |
 | AC3.2 | poses stand, sleepy, cook, sit-laptop, lie-sleep with their idles | U02-03 required (T21) | E-SCN-01 (`data-pose` per scene), V-01 | M-UI-01 | active (hooks) + visual |
-| AC3.3 | ≥ 55 fps at 4× CPU throttling on 390 × 844; pauses while hidden | U02-05 required | E-MOT-04 (@perf), E-MOT-03 | M-UI-04 | active |
+| AC3.3 | ≥ 55 fps at 4× CPU throttling on 390 × 844; pauses while hidden | U02-05 required | E-MOT-04 (@perf), E-MOT-03 | M-UI-04, M-APK-03 | active; E-MOT-04 fails in sleep at b516b05 (QA-016) |
 | AC3.4 | reduced motion: smaller amplitudes, no large looping motion | U02-04 required | E-MOT-01 (stage nearly still), E-MOT-02 (reaction ≤ ½ of full motion) | M-UI-03 | active |
 
 ### F4 Touch interactions
@@ -119,7 +119,7 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 | AC7.1 | one entry per night: start of the first ≥ 20-min stretch covering 00:20 or starting before 08:00, never before 18:00 | U05-04 exists (`src/core/sleep/detect.test.ts`) | E-DIA-02 (8 scenarios end to end), E-DIA-03 (one per night) | M-DIA-02…M-DIA-08 | active |
 | AC7.2 | notification wake-ups are not use | U05-04 exists | E-DIA-02 "notification wake-ups" | M-DIA-04 | active |
 | AC7.3 | no background service, no persistent notification; backfill 7 nights; foreground fallback | U05-06 exists (`sleep-diary.test.ts`) | — | M-DIA-09, M-DIA-10, M-DIA-11 | unit + manual |
-| AC7.4 | IndexedDB only, never sent anywhere | U05-01, U05-02 exist (`storage.test.ts`) | E-DIA-05, E-NET-01, E-STA-02 | M-PRV-01 | active |
+| AC7.4 | IndexedDB only, never sent anywhere | U05-01, U05-02 exist (`storage.test.ts`) | E-DIA-05, E-NET-01, E-STA-02 | M-PRV-01, M-DAT-01 (kept after a power loss) | active |
 | AC7.5 | no entry on the main screen; Settings → Sleep diary; list and clear all | U05-08 exists (`diary.test.ts`) | E-DIA-01, E-DIA-04, E-SET-01, E-A11Y-09 | M-DIA-12 | active (QA-009 fixed in 3c09b9d) |
 | AC7.6 | pure detection with the listed cases | U05-04 exists: every listed case plus the ARCH §7.4 examples and edges | (E-DIA-02 mirrors the main cases end to end) | — | exists |
 
@@ -133,7 +133,7 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 | AC | Checked | Unit (owner) | E2E / static | Device | Status |
 |---|---|---|---|---|---|
 | AC9.1 | Capacitor project, name, package id, icon and splash | — | E-STA-04, E-SMK-03 (web favicon, home-screen and manifest icons) | M-INS-01 | E-STA-04 and E-SMK-03 active; launcher icon and splash manual |
-| AC9.2 | APK ≤ 15 MB; cold start ≤ 2 s; fully offline | — | E-NET-03 (no internet needed), E-MOT-06 (web proxy: cold start of the preview ≤ 2.5 s at 4× CPU throttling, `QA_PERF=1`) | M-APK-01, M-APK-02, M-PRV-02 | E-MOT-06 active (@perf); device manual |
+| AC9.2 | APK ≤ 15 MB; cold start ≤ 2 s; fully offline | — | E-NET-03 (no internet needed), E-MOT-06 (web proxy: cold start of the preview ≤ 2.5 s at 4× CPU throttling, `QA_PERF=1`) | M-APK-01, M-APK-02, M-PRV-02 | E-MOT-06 active (@perf; a painted scene in 0.62 s and 0.64 s, median, at b516b05); device manual |
 | AC9.3 | CI debug APK on push to main; signed release APK on tags `v*` | — | QA procedure (workflow review) | M-REL-01 | blocked: Actions unavailable (billing, Q6) |
 | AC9.4 | only the listed permissions (plus VIBRATE, supervisor decision 2026-12-04); no INTERNET (ADR-006), no location or contacts | `src/platform/android/manifest.test.ts` pins the set (05, merged in 06dd382) | E-STA-03 (source manifest: requested permissions, explicit INTERNET removal) | M-PRV-01 (merged manifest of the APK) | active |
 
@@ -141,7 +141,7 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 | AC | Checked | Unit (owner) | E2E | Device | Status |
 |---|---|---|---|---|---|
 | AC10.1 | intro, notification permission, exact-alarm check, battery tip | U05-09 exists (`onboarding.test.ts`) | E-A11Y-07, E-A11Y-08 (keyboard and focus, shown from the debug panel) | M-ONB-01 | active (QA-007 and QA-008 fixed in 7665b7e); device manual |
-| AC10.2 | per-category switches, test notification, diary with usage-access status and system-setting button, reset outfit, about and version | U05-08 exists | E-SET-01…E-SET-05 | M-ONB-02, M-DIA-01 | active |
+| AC10.2 | per-category switches, test notification, diary with usage-access status and system-setting button, reset outfit, about and version | U05-08 exists | E-SET-01…E-SET-05 | M-ONB-02, M-DIA-01, M-DAT-01 | active |
 
 ### F11 Action bar (Could)
 | AC | Checked | Status |
@@ -357,7 +357,7 @@ the app is reloaded at 2026-12-04 09:00, so `runSleepDiary` runs on start.
 | E-MOT-01 | Reduced motion; sleep, morning, lunch, evening, night-chill; wait until the stage is painted (as E-MOT-03); 5 screenshots 0.4 s apart | < 2 % of the stage pixels change per frame (provisional until the final art) | active |
 | E-MOT-02 | Morning: tap the feet with full and with reduced motion | full motion moves > 4 px; reduced ≤ ½ of full | active |
 | E-MOT-03 | Evening: wait until the stage is painted (painting decoded and fully opaque, sprite shown, no fade running); hide the page; 4 screenshots | < 0.05 % of pixels change; no running animation | active |
-| E-MOT-04 | 4× CPU throttling; 3 s of frames per scene (`QA_PERF=1`, one worker) | ≥ 55 fps | active (@perf) |
+| E-MOT-04 | 4× CPU throttling; 3 s of frames per scene (`QA_PERF=1`, one worker) | ≥ 55 fps | active (@perf); sleep fails at b516b05 (QA-016), the other scenes 60 fps |
 | E-MOT-06 | Morning and evening: 5 cold starts each (new context, empty cache and IndexedDB, fixed time), 4× CPU throttling, 390 × 844 (`QA_PERF=1`, one worker); wall clock from the navigation request | median time to a painted stage (all hooks, painting decoded, a sprite shown) ≤ 2.5 s; the time until the fade-in ends is reported | active (@perf) |
 | E-MOT-05 (×6) | Full motion; the bubble and the character's whole slot hidden with `opacity: 0 !important` (the largest box around him without a painting: the sprite, his idle overlays such as the z's and the steam, his shadow); every place and light of AC6.1 (bedroom dark, morning light and night lamp; street; night-food street; the office, cafe and kitchen lunches); 5 screenshots 0.8 s apart | more than 0.2 % of the stage differs from the first frame by more than 6 RGB levels (a faint glow or steam counts; the ticking wall clock alone stays near 0.05 %, NC-33) | active (since a19929e the character counts for nothing: `visibility: hidden` on the SVG left its sprite layers visible, and that version passed NC-33 in 6 of 6 places) |
 
@@ -419,7 +419,8 @@ it yet is `notLanded` with that area; QA enables it after a `QA_STRICT=1` run.
 
 Run on the owner's phone (or an Android 13+ emulator) with each APK candidate before G3 and G4. `adb` commands are for a
 USB-connected phone with developer options; `<pkg>` = `io.github.quocthai254.sleepreminder`. Record the phone model,
-Android version and APK SHA in the verdict file.
+Android version and APK SHA in the verdict file. M-APK-02, M-APK-03 and M-DAT-01 need a real phone (an emulator runs on
+the computer's CPU and storage); for them also record the Android System WebView version (Settings › Apps).
 
 | Id | Set-up | Steps | Expected | AC |
 |---|---|---|---|---|
@@ -452,15 +453,24 @@ Android version and APK SHA in the verdict file.
 | M-PRV-01 | APK | `aapt2 dump permissions <apk>` (or `adb shell dumpsys package <pkg>`); check the merged manifest | Only POST_NOTIFICATIONS, USE_EXACT_ALARM / SCHEDULE_EXACT_ALARM, RECEIVE_BOOT_COMPLETED, WAKE_LOCK, PACKAGE_USAGE_STATS, VIBRATE; no INTERNET, location or contacts; `allowBackup=false` | AC9.4, ADR-006 |
 | M-PRV-02 | Airplane mode | Use every screen for a day | Everything works offline | AC9.2 |
 | M-APK-01 | APK | File size | ≤ 15 MB | AC9.2, §6 |
-| M-APK-02 | App not running | `adb shell am start -W <pkg>/.MainActivity` three times (cold) | TotalTime ≤ 2000 ms on a mid-range phone | AC9.2 |
+| M-APK-02 | Real phone; the app stopped (`adb shell am force-stop <pkg>`); Developer options › Show taps on | Five cold starts: `adb shell screenrecord --time-limit 5 /sdcard/sr-start.mp4`, tap the app icon on the home screen, `adb pull /sdcard/sr-start.mp4`, step through the frames; force-stop between the starts. Once: `adb shell am start -W -n <pkg>/.MainActivity` after a force-stop | Median from the tap (its touch dot) to the first frame with the painting and the character ≤ 2 s on a mid-range phone; record the five times and the `am start -W` TotalTime (the native part only: it ends at the first native frame, before the web content paints) | AC9.2 |
+| M-APK-03 | Real phone; debug APK (only a debug build lets chrome://inspect open its WebView) | For each E-MOT-04 scene (sleep 02:00, morning 09:30, lunch 11:30, evening 19:30, night-chill 22:30; set the phone time): open the app, wait 2 s, run the frame-rate snippet below twice in chrome://inspect › the app's WebView › Console; then `adb shell dumpsys gfxinfo <pkg> reset`, wait 10 s, `adb shell dumpsys gfxinfo <pkg>` | Both runs ≥ 55 fps in every scene (note the screen's refresh rate); record the janky-frame share and the 90th-percentile frame time of gfxinfo (the release APK offers gfxinfo only) | AC3.3 |
 | M-UPG-01 | Previous APK with data (outfit pick, diary entry, a switch off) | Install the new APK over it (`adb install -r`) | Data intact; no crash | AGENTS §7 |
 | M-UPG-02 | New APK with data | Install the previous APK over it (`adb install -r -d`) | The old app runs read-only with defaults and deletes nothing; reinstalling the new APK shows the data | AGENTS §7, ARCH §8 |
+| M-DAT-01 | Real phone; usage access on; a night slept with the phone (as M-DIA-02) and the app not opened since | 1. Open the app (the diary records the night); switch Lunch off and within a few seconds force a power-off with the app on screen (hold the power button, on many phones with volume down, until the phone goes off; or pull the battery where possible). 2. Start the phone and open the app (start 1): note the diary and the switches; switch Afternoon off. 3. Close the app from the recent apps and open it (start 2); restart the phone and open it (start 3) | Start 1: the night is listed (recorded again from the usage events if the power loss took it and Android kept the events) and Lunch is off (a change from the last seconds before a power loss may be lost). Starts 2 and 3: the night and both switches exactly as left at start 1. A change of start 1 that is gone later is the known limit R-QA-6: record what was lost, whether new changes keep disappearing at each start, the phone model and the Android and WebView versions | AC7.4, AC10.2, AGENTS §7, ARCH §8 |
 | M-UI-01 | — | Walk through every scene (change the phone time) | Edge to edge, no bars; nothing under the notch or the gesture bar; clock and lighting match; pose and outfit per PROJECT §3 | AC1.x, AC3.2, AC6.1, AC6.3 |
 | M-UI-02 | — | Every zone × tap, double, triple, long press, swipes; shake the phone | Reactions with lines; scene lines in evening, night-chill and sleep; a light haptic tick; no zoom or scroll | AC4.1–AC4.4 |
 | M-UI-03 | Developer options › Remove animations | Use the app | Calm motion, no large loops | AC3.4 |
 | M-UI-04 | — | Press Home with the app open; check CPU with `adb shell top` | No CPU use in the background | AC3.3 |
 | M-UI-05 | — | Pick an outfit in a stand scene; kill and reopen the app before the scene ends; wait for the boundary; open the wardrobe in a special pose | Outfit kept until the scene ends, then Auto; in a special pose the sheet says the pose keeps its outfit | AC5.2, ADR-018 |
 | M-REL-01 | Release candidate | Install the signed release APK on a clean phone | Installs and passes M-INS-01, M-NTF-01, M-PRV-01 | AC9.3, G4 |
+
+Frame-rate snippet for M-APK-03 (the measurement of E-MOT-04: animation frames per second over 3 s), for the console of
+the app's WebView in chrome://inspect:
+
+```js
+await new Promise((done) => { let n = 0, t0 = 0; const step = (t) => { if (n++ === 0) t0 = t; if (t - t0 < 3000) requestAnimationFrame(step); else done(((n - 1) * 1000) / (t - t0)); }; requestAnimationFrame(step); });
+```
 
 ## 7. Known defects and open questions
 
@@ -481,6 +491,7 @@ Android version and APK SHA in the verdict file.
 | QA-013 | 03 (`scenes/view.ts`) | The `scene-clock` `<time>` shipped with `datetime="HH:MM"` instead of the approved `YYYY-MM-DDTHH:MM` (TEST_PLAN §8); the approved format passes E-SCN-09 (PC-10). | E-SCN-09 | fixed in bc79997 |
 | QA-014 | 05 (`.github/workflows/android.yml`) | The release job puts the four signing secrets in job-level `env`: every step receives them, including `npm ci` (dependency install scripts), the web build, `npx cap sync` and the third-party `gradle/actions/setup-gradle`. | review of b2dcac5 (no test: Actions cannot run) | fixed in 6ec301e (secrets only in the check and signing steps; reviewed) |
 | QA-015 | 02 (wardrobe) | In a special pose the outfit cards are dimmed (label 3.16:1 against 11.64:1; WCAG 1.4.3) but remain active toggle buttons for assistive technology (no `aria-disabled`); activating one closes the sheet without a change. | E-WRD-09 (since a19929e; the probe at b2dcac5 found it) | fixed in f7f941d: the cards are `aria-disabled` and described by the note; a tap keeps the sheet open and points at the note |
+| QA-016 | 02 (`character.css`, the rig) | Major (AC3.3). Since dfc5e8e (breathing, z's and steam on the compositor) the sleep scene misses 55 fps at 4× CPU throttling on an idle machine: nine runs at b516b05 44.6–56.7 fps, median 51.8; b956a8e 58.3–60. Switching off the rig's breathing in `lie-sleep` gives 60 again (so does switching off the dark bedroom's ambient layer); the other scenes stay at 60. | E-MOT-04 sleep (`node tests/e2e/perf-run.ts`; verdict 2026-12-04-b516b05) | open (02) |
 
 Info from the scoped review of b51954a (no test): the usage-access button is named only "Open" (Android); the names
 "Open sleep diary ›" and "‹ Settings" include the chevron character; the diary's "Clear all" confirmation is only a new
@@ -489,11 +500,12 @@ the 24 px of WCAG 2.5.8); the debug panel's tabs have no `aria-controls` or arro
 speed badge are white on `--sr-color-accent-strong` at 3.33:1 (web preview only).
 
 Info from the review of b2dcac5 (no test): `data_extraction_rules.xml` has no `<device-transfer>` section (05); the
-collapsed debug chip covers part of the painted clock at 360 × 800 (04, web preview only). E-MOT-04 is inconclusive on
-the shared machine (CPU at 81–100 % from other sessions): re-measure on an idle machine or a phone. Fixed since: the
-Gradle checksum (6dbba41), `npx cap sync` in CI (6ec301e), and the sleep scene's layout on every frame (02's composited
-breathing, dfc5e8e: CDP `Performance.getMetrics` gives 2.0 layouts/s in sleep against 60.1 at b956a8e, and 3.7–9.0
-style recalculations/s per scene against about 60).
+collapsed debug chip covers part of the painted clock at 360 × 800 (04, web preview only). E-MOT-04 was inconclusive on
+the shared machine (CPU at 81–100 % from other sessions); on an idle machine at b516b05 (load 4 % before the run) four
+scenes hold 60 fps and sleep fails (QA-016). Fixed since: the Gradle checksum (6dbba41), `npx cap sync` in CI (6ec301e),
+and the sleep scene's layout on every frame (02's composited breathing, dfc5e8e: CDP `Performance.getMetrics` gives 2.0
+layouts/s in sleep against 60.1 at b956a8e, and 3.7–9.0 style recalculations/s per scene against about 60; the same
+change costs frames in sleep at 4× CPU throttling, QA-016).
 
 QA-001…QA-004 were confirmed fixed with `QA_STRICT=1` against `main` fe20fe1, QA-005 against 731ba3e and QA-013 against
 5be1bb5, QA-012 against ee4931e (E-WRD-07 and E-DBG-09, 10 of 10), QA-007, QA-008 and QA-011 against fd45e57
@@ -506,6 +518,10 @@ removes the marker after a `QA_STRICT=1` run against the fix SHA.
 Open questions and risks (owner of the decision in brackets):
 - Q-L3 [01] "Reset local data" (debug panel) erases the whole database, so it also forgets the chosen language; E-LNG-09
   holds that behaviour (an assumption, not written in PROJECT.md).
+- R-QA-6 [05] Known limit, accepted for now (supervisor, 2026-12-04; from 05's emulator work; ARCHITECTURE §8): after a
+  hard crash or a power loss in the middle of a write, the WebView's IndexedDB (LevelDB) log can keep a torn record, and
+  Chromium keeps appending to the same log, so later writes in that 32 KiB block are dropped again at every start until
+  the block fills. M-DAT-01 checks it on a real phone.
 - Closed with F12 and ADR-020: Q-L1 (no hook for the language control: the tests find it by role and by the endonyms
   "English" and "Tiếng Việt" of AC12.1; setting `language`, contract `LANGUAGE_SETTING`), Q-L2 (AC12.2: Vietnamese when
   the device lists Vietnamese before English), Q-L4 (AC12.3/AC12.4: the toast's time is chrome, the app name stays) and
@@ -536,5 +552,6 @@ hooks QA proposed are listed in `tests/e2e/support/hooks.ts`.
 - **G2 (core, web):** every active e2e test passes; the pending tests of T21–T24 (02) and T30–T33 (03) are enabled and
   pass; the required unit tests of those tasks exist; the owner reviews V-01/V-02 on localhost; QA verdict PASS.
 - **G3 (Android):** E-STA-03 and E-STA-04 pass (active since 16fcc35); device checklist items M-INS, M-ONB, M-NTF, M-DIA, M-PRV,
-  M-APK and M-UPG pass on a phone or an emulator; QA verdict PASS.
+  M-APK, M-UPG and M-DAT pass on a phone or an emulator, M-APK-02, M-APK-03 and M-DAT-01 on a real phone (a loss within
+  the known limit R-QA-6 is recorded, not failed); QA verdict PASS.
 - **G4 (release):** M-REL-01 and a repeat of M-NTF-01, M-NTF-02 and M-DIA-02 on the owner's phone with the signed APK.

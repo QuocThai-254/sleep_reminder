@@ -74,7 +74,10 @@ Then:
   of the preview (E-MOT-06: median of 5 cold starts to a painted stage ≤ 2.5 s at 4× CPU throttling, AC9.2 proxy), on
   an otherwise idle machine; note the CPU load when other work runs. On a busy machine fps is inconclusive (the same SHA
   passed and failed all five scenes within minutes): record it as such and add load-independent work counts per scene
-  (layouts and style recalculations per second from CDP `Performance.getMetrics`).
+  (layouts and style recalculations per second from CDP `Performance.getMetrics`). A scene that fails on a quiet machine
+  is reproduced alone, measured with the same suite at the last SHA that passed, and measured again with one layer at a
+  time switched off by an injected style sheet in a throwaway probe outside the repository: the layer that brings the
+  frame rate back names the owning area (QA-016).
 - Visual work: `$env:QA_SHOTS_DIR='<session files>\shots\<sha7>'; npx playwright test visual --workers=1` — screenshots
   for the owner and the supervisor (never inside the repository).
 
