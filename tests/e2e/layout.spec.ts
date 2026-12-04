@@ -3,7 +3,7 @@
  * portrait phones edge to edge (no bars); wider screens show a centred, full-height 9:16 column.
  * Includes the former stage-geometry.spec.ts written by session 01.
  */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { TEST_IDS } from '../../src/contracts/index.ts';
 import {
   DAY,
@@ -15,9 +15,10 @@ import {
   openApp,
   stage,
 } from './support/app';
-import { expect, knownDefect, test } from './support/fixtures';
+import { expect, test } from './support/fixtures';
 import { Gestures, requireZonePoint } from './support/gestures';
-import { distinctImages } from './support/motion';
+import { SCENE_HOOKS } from './support/hooks';
+import { compareImages } from './support/motion';
 
 interface Box {
   x: number;
@@ -38,6 +39,48 @@ async function box(page: Page, testId: string): Promise<Box> {
   }
   if (!previous) throw new Error(`${testId} is not rendered.`);
   return previous;
+}
+
+/** Resolves once every `<img>` and SVG `<image>` inside `scope` has loaded (or failed) and painted. */
+async function imagesLoaded(scope: Locator): Promise<void> {
+  await scope.evaluate(async (root) => {
+    const urls = [
+      ...[...root.querySelectorAll('img')].map((img) => img.currentSrc || img.src),
+      ...[...root.querySelectorAll('image')].map((image) => image.getAttribute('href') ?? ''),
+    ].filter((url) => url !== '');
+    await Promise.all(
+      urls.map((url) => {
+        // Same URL, same cache entry: resolves when the page's own request has finished.
+        const probe = new Image();
+        probe.src = url;
+        return probe.decode().catch(() => undefined);
+      }),
+    );
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+}
+
+/**
+ * The box of the scene clock: the `scene-clock` `<time>`'s own box, which 03 sizes to the painted clock
+ * face (its text is clipped away, the box stays). A 1 × 1 px visually hidden mirror counts through its
+ * container when that is clock-sized; `null` when there is nothing to measure.
+ */
+async function clockBox(page: Page): Promise<Box | null> {
+  const time = stage(page).getByTestId(SCENE_HOOKS.sceneClock).or(stage(page).locator('time'));
+  if ((await time.count()) === 0) return null;
+  return time.first().evaluate((element) => {
+    const asBox = (rect: DOMRect): { x: number; y: number; width: number; height: number } => ({
+      x: rect.x,
+      y: rect.y,
+      width: rect.width,
+      height: rect.height,
+    });
+    const own = element.getBoundingClientRect();
+    if (own.width * own.height > 1) return asBox(own);
+    const parent = element.parentElement?.getBoundingClientRect();
+    const area = parent ? parent.width * parent.height : 0;
+    return parent && area > 1 && area < 0.25 * innerWidth * innerHeight ? asBox(parent) : null;
+  });
 }
 
 /** Fails when `inner` sticks out of `outer` by more than half a pixel. */
@@ -66,7 +109,7 @@ async function expectNoOverflow(page: Page, width: number, height: number): Prom
     if (found)
       expectInside(found, screen, `toolbar button ${await button.getAttribute('aria-label')}`);
   }
-  const clock = await stage(page).locator('time').first().boundingBox();
+  const clock = await clockBox(page);
   if (clock) expectInside(clock, screen, 'scene clock');
   const panel = page.getByTestId(TEST_IDS.debugPanel);
   if (await panel.isVisible())
@@ -93,6 +136,7 @@ for (const size of PHONES) {
     });
 
     test('E-LAY-02 nothing overflows the screen in any scene', async ({ page }) => {
+      test.slow(); // every scene loads its painting; slow under the full parallel run
       for (const { time, scene } of SCENE_TIMES) {
         await test.step(scene, async () => {
           await page.goto(appUrl({ at: `${DAY}T${time}` }));
@@ -213,7 +257,7 @@ test.describe('safe areas (AC6.3)', () => {
       if (found)
         expectInside(found, safe, `toolbar button ${await button.getAttribute('aria-label')}`);
     }
-    const clock = await stage(page).locator('time').first().boundingBox();
+    const clock = await clockBox(page);
     if (clock) expectInside(clock, safe, 'scene clock');
 
     const gestures = await Gestures.attach(page);
@@ -244,29 +288,136 @@ test.describe('safe areas (AC6.3)', () => {
   });
 });
 
-test.describe('sheets on a small phone', () => {
+test.describe('sheets and stacking on a small phone', () => {
   test.use({ viewport: { width: 360, height: 800 } });
 
   test('E-LAY-08 the speech bubble never paints over an open sheet', async ({ page }) => {
-    knownDefect(
-      'QA-005',
-      '01: .sr-bubble has z-index 1, .sr-sheet none, so the bubble covers sheets',
-    );
+    // Regression guard for QA-005 (fixed in 282f56d). Only the stacking is under test: the bubble is
+    // pinned inside the sheet's opaque panel and kept shown (its place and lifetime do not matter), the
+    // panel is measured once it stops changing (thumbnails load on the first open), and a control lifts
+    // the bubble on top to prove the screenshots would see it there.
+    test.slow();
+    const SAME = 0.0005;
     await openApp(page, { at: `${DAY}T22:30` });
     const gestures = await Gestures.attach(page);
     await gestures.tap(await requireZonePoint(page, 'body'));
     await expect(bubble(page)).toBeVisible();
     await page.getByTestId(TEST_IDS.wardrobeButton).click();
-    // The opaque panel of the sheet: behind the translucent backdrop the bubble may stay visible.
     const panel = page.getByTestId(TEST_IDS.wardrobe).locator(':scope > section');
     await box(page, TEST_IDS.wardrobe); // wait until the sheet has settled
-    const withBubble = (await panel.screenshot()).toString('base64');
-    await bubble(page).evaluate((element) => {
-      element.style.visibility = 'hidden';
-    });
-    const withoutBubble = (await panel.screenshot()).toString('base64');
-    // The same panel with and without the bubble: it is hidden or painted below the sheet.
-    expect(await distinctImages(page, [withBubble, withoutBubble], 0.002)).toEqual([[0, 1]]);
+    const area = await panel.boundingBox();
+    if (!area) throw new Error('The wardrobe panel is not rendered.');
+    await bubble(page).evaluate(
+      (element, at) => {
+        const node = element as HTMLElement;
+        const host = (node.offsetParent ?? document.body).getBoundingClientRect();
+        node.style.right = 'auto';
+        node.style.marginInline = '0';
+        node.style.left = `${at.x - host.left}px`;
+        node.style.top = `${at.y - host.top}px`;
+      },
+      { x: area.x + 24, y: area.y + area.height * 0.4 },
+    );
+    const show = (state: 'hidden' | 'shown' | 'on-top'): Promise<void> =>
+      bubble(page).evaluate((element, wanted) => {
+        const node = element as HTMLElement;
+        node.hidden = false; // its own timer may have hidden it meanwhile
+        for (const animation of node.getAnimations()) animation.finish();
+        node.style.visibility = wanted === 'hidden' ? 'hidden' : 'visible';
+        node.style.zIndex = wanted === 'on-top' ? '2147483647' : '';
+      }, state);
+    const shot = async (): Promise<string> => (await panel.screenshot()).toString('base64');
+    // [panel unchanged by itself, control, bubble shown in its own stacking]
+    let ratios = [1, 0, 1];
+    for (let attempt = 0; attempt < 5 && ratios[0]! >= SAME; attempt++) {
+      await imagesLoaded(panel);
+      await show('hidden');
+      const before = await shot();
+      await show('shown');
+      const shown = await shot();
+      await show('on-top');
+      const onTop = await shot();
+      await show('hidden');
+      const after = await shot();
+      ratios = await compareImages(
+        page,
+        [before, shown, onTop, after],
+        [
+          [0, 3],
+          [0, 2],
+          [0, 1],
+        ],
+      );
+    }
+    const [unsettled, control, stacked] = ratios;
+    expect(unsettled, 'the panel kept changing by itself').toBeLessThan(SAME);
+    expect(control, 'control: the pinned bubble shows when lifted on top').toBeGreaterThan(0.01);
+    expect(stacked, 'the bubble paints over the open sheet').toBeLessThan(SAME);
+  });
+
+  test('E-LAY-09 a scene layer with any z-index stays below the toolbar', async ({ page }) => {
+    // The stage is its own stacking context (shell.css, QA-005 fix), so nothing in the scene can paint
+    // over the toolbar or the overlay above it. Today's scene layers use z-index 0–3, so only a layer
+    // added for the test shows the guarantee: a full-stage layer with the highest z-index inside the
+    // stage must leave the buttons alone; the same layer next to the stage (control) covers them.
+    const SAME = 0.0005;
+    await openApp(page, { at: `${DAY}T09:30` });
+    // The middle of each round button: opaque, clear of the scene showing around the circle.
+    const centres = async (): Promise<string[]> => {
+      const shots: string[] = [];
+      for (const id of [TEST_IDS.wardrobeButton, TEST_IDS.settingsButton]) {
+        const found = await page.getByTestId(id).boundingBox();
+        if (!found) throw new Error(`${id} is not rendered.`);
+        const side = Math.min(found.width, found.height) / 2;
+        const clip = {
+          x: found.x + (found.width - side) / 2,
+          y: found.y + (found.height - side) / 2,
+          width: side,
+          height: side,
+        };
+        shots.push((await page.screenshot({ clip })).toString('base64'));
+      }
+      return shots;
+    };
+    const layer = (where: 'in-stage' | 'beside-stage' | null): Promise<void> =>
+      page.evaluate(
+        ({ where: place, stageId }) => {
+          document.getElementById('qa-layer')?.remove();
+          const stage = document.querySelector(`[data-testid="${stageId}"]`);
+          const host = place === 'in-stage' ? stage : stage?.parentElement;
+          if (!place || !host) return;
+          const node = document.createElement('div');
+          node.id = 'qa-layer';
+          node.style.cssText =
+            'position:absolute;inset:0;z-index:2147483647;background:#f00;pointer-events:none';
+          host.append(node);
+        },
+        { where, stageId: TEST_IDS.stage },
+      );
+    const plain = await centres();
+    await layer('in-stage');
+    const inStage = await centres();
+    await layer('beside-stage');
+    const besideStage = await centres();
+    await layer(null);
+    const [wardrobe, settings, wardrobeControl, settingsControl] = await compareImages(
+      page,
+      [...plain, ...inStage, ...besideStage],
+      [
+        [0, 2],
+        [1, 3],
+        [0, 4],
+        [1, 5],
+      ],
+    );
+    expect(wardrobeControl, 'control: a layer next to the stage covers the button').toBeGreaterThan(
+      0.5,
+    );
+    expect(settingsControl, 'control: a layer next to the stage covers the button').toBeGreaterThan(
+      0.5,
+    );
+    expect(wardrobe, 'a scene layer paints over the wardrobe button').toBeLessThan(SAME);
+    expect(settings, 'a scene layer paints over the settings button').toBeLessThan(SAME);
   });
 
   test('E-LAY-07 the wardrobe and settings fit and scroll inside themselves', async ({ page }) => {

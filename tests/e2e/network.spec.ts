@@ -14,6 +14,7 @@ const CSP =
 
 test.describe('local only (PROJECT §6, ARCHITECTURE §10)', () => {
   test('E-NET-01 a tour of every screen sends nothing off the machine', async ({ page }) => {
+    test.slow(); // every scene with its painting, the sheets and a notification
     const requests: string[] = [];
     page.on('request', (request) => requests.push(new URL(request.url()).host));
     await openApp(page, { debug: true });
@@ -24,7 +25,7 @@ test.describe('local only (PROJECT §6, ARCHITECTURE §10)', () => {
       for (const { point } of await touchableZones(page)) await gestures.tap(point);
     }
     await page.getByTestId(TEST_IDS.wardrobeButton).click();
-    await page.getByTestId('outfit-ao-dai').click();
+    await page.getByTestId('outfit-beach').click();
     await page.getByTestId(TEST_IDS.settingsButton).click();
     await page
       .getByTestId(TEST_IDS.settings)

@@ -31,6 +31,7 @@ test.describe('Android build target', () => {
   let out = '';
 
   test.beforeAll(() => {
+    test.setTimeout(120_000); // about 20 s with the painted art under the full parallel run
     out = mkdtempSync(join(tmpdir(), 'sr-qa-android-'));
     execFileSync(
       process.execPath,

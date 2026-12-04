@@ -6,9 +6,10 @@ import type { Locator, Page } from '@playwright/test';
 import type { OutfitId } from '../../src/contracts/index.ts';
 import { OUTFIT_IDS, TEST_IDS } from '../../src/contracts/index.ts';
 import { DAY, appUrl, character, expectScene, local, openApp, stage } from './support/app';
-import { expect, notLanded, test } from './support/fixtures';
-import { PROPOSED_HOOKS } from './support/hooks';
+import { expect, knownDefect, test } from './support/fixtures';
+import { CHARACTER_HOOKS } from './support/hooks';
 import { distinctImages } from './support/motion';
+import { putSettings } from './support/storage';
 
 type Choice = OutfitId | 'auto';
 
@@ -99,10 +100,7 @@ test.describe('wardrobe (AC5.1, AC5.2)', () => {
   test('E-WRD-04 in special poses the sheet shows the note and a pick keeps the scene outfit', async ({
     page,
   }) => {
-    notLanded(
-      `ADR-018 (02): picks still apply in every pose; the sheet has no ${PROPOSED_HOOKS.wardrobeNote} yet.`,
-    );
-    const note = sheet(page).getByTestId(PROPOSED_HOOKS.wardrobeNote);
+    const note = sheet(page).getByTestId(CHARACTER_HOOKS.wardrobeNote);
     await openApp(page, { at: `${DAY}T09:30` });
     await expectScene(page, 'morning');
     await openWardrobe(page);
@@ -163,5 +161,19 @@ test.describe('wardrobe (AC5.1, AC5.2)', () => {
       similar.map(([a, b]) => `${OUTFIT_IDS[a]} ≈ ${OUTFIT_IDS[b]}`),
       'outfits that look the same',
     ).toEqual([]);
+  });
+
+  test('E-WRD-07 a saved pick whose end cannot be read does not outlast its scene', async ({
+    page,
+  }) => {
+    knownDefect(
+      'QA-012',
+      '01, main.ts: Date.parse of the saved end is NaN, so the pick never ends.',
+    );
+    await openApp(page, { at: `${DAY}T09:30` });
+    await putSettings(page, { outfitOverride: { outfit: 'beach', until: 'not-a-date' } });
+    // Afternoon is a stand-pose scene, so the default outfit there proves the pick has ended.
+    await page.goto(appUrl({ at: `${DAY}T14:00` }));
+    await expectScene(page, 'afternoon');
   });
 });
