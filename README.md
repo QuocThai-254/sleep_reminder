@@ -76,6 +76,9 @@ column and rule; matched text is never printed.
 `npm run android:sync` builds the web app for Android and copies it into the Capacitor project in
 `android/`. `npm run android:build` does the same and then assembles the debug APK at
 `android/app/build/outputs/apk/debug/app-debug.apk`. Both work on Windows, macOS and Linux.
+The Android build (`VITE_TARGET=android`) leaves out the web-only files of `public/` (the web icons
+and the web app manifest) and their links in `index.html`: inside the app, the launcher, splash and
+notification icons are native resources in `android/`.
 
 The APK build needs **JDK 21** and the **Android SDK** on your computer. Set `JAVA_HOME` to the JDK
 folder and `ANDROID_HOME` to the SDK folder; the script checks both before it starts, and no path is
