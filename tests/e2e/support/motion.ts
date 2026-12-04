@@ -59,16 +59,18 @@ export async function characterDisplacement(page: Page, durationMs: number): Pro
 }
 
 /**
- * Share of pixels whose colour changed noticeably between two PNG screenshots, for each pair of
- * indexes in `pairs` (0 = identical, 1 = every pixel changed). Decoded in the page, no dependencies.
+ * Share of pixels whose colour changed between two PNG screenshots, for each pair of indexes in
+ * `pairs` (0 = identical, 1 = every pixel changed). A pixel counts when its summed RGB difference is
+ * above `minDelta` (48: a clear change; 6: a faint glow or steam). Decoded in the page, no dependencies.
  */
 async function compareImages(
   page: Page,
   images: readonly string[],
   pairs: readonly (readonly [number, number])[],
+  minDelta = 48,
 ): Promise<number[]> {
   return page.evaluate(
-    async ({ images: encoded, pairs: wanted }) => {
+    async ({ images: encoded, pairs: wanted, threshold }) => {
       const decode = async (base64: string): Promise<ImageData> => {
         const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
         const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
@@ -94,25 +96,28 @@ async function compareImages(
               Math.abs(a.data[ia]! - b.data[ib]!) +
               Math.abs(a.data[ia + 1]! - b.data[ib + 1]!) +
               Math.abs(a.data[ia + 2]! - b.data[ib + 2]!);
-            if (delta > 48) changed++;
+            if (delta > threshold) changed++;
           }
         }
         return changed / (width * height);
       });
     },
-    { images, pairs },
+    { images, pairs, threshold: minDelta },
   );
 }
 
 /**
  * Takes `frames` screenshots of `target`, `intervalMs` apart, and returns the share of changed
- * pixels for each consecutive pair.
+ * pixels for each consecutive pair, or with `from: 'first'` of each later frame against the first one
+ * (slow changes add up). `minDelta`: see `compareImages`.
  */
 export async function screenshotChanges(
   page: Page,
   target: Locator,
   frames: number,
   intervalMs: number,
+  minDelta = 48,
+  from: 'previous' | 'first' = 'previous',
 ): Promise<number[]> {
   const shots: string[] = [];
   for (let i = 0; i < frames; i++) {
@@ -122,7 +127,8 @@ export async function screenshotChanges(
   return compareImages(
     page,
     shots,
-    shots.slice(1).map((_, index) => [index, index + 1] as const),
+    shots.slice(1).map((_, index) => [from === 'first' ? 0 : index, index + 1] as const),
+    minDelta,
   );
 }
 

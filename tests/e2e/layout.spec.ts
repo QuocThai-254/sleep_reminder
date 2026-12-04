@@ -15,8 +15,9 @@ import {
   openApp,
   stage,
 } from './support/app';
-import { expect, knownDefect, test } from './support/fixtures';
+import { expect, test } from './support/fixtures';
 import { Gestures, requireZonePoint } from './support/gestures';
+import { SCENE_HOOKS } from './support/hooks';
 import { distinctImages } from './support/motion';
 
 interface Box {
@@ -38,6 +39,29 @@ async function box(page: Page, testId: string): Promise<Box> {
   }
   if (!previous) throw new Error(`${testId} is not rendered.`);
   return previous;
+}
+
+/**
+ * The box of the scene clock: the `scene-clock` `<time>`'s own box, which 03 sizes to the painted clock
+ * face (its text is clipped away, the box stays). A 1 × 1 px visually hidden mirror counts through its
+ * container when that is clock-sized; `null` when there is nothing to measure.
+ */
+async function clockBox(page: Page): Promise<Box | null> {
+  const time = stage(page).getByTestId(SCENE_HOOKS.sceneClock).or(stage(page).locator('time'));
+  if ((await time.count()) === 0) return null;
+  return time.first().evaluate((element) => {
+    const asBox = (rect: DOMRect): { x: number; y: number; width: number; height: number } => ({
+      x: rect.x,
+      y: rect.y,
+      width: rect.width,
+      height: rect.height,
+    });
+    const own = element.getBoundingClientRect();
+    if (own.width * own.height > 1) return asBox(own);
+    const parent = element.parentElement?.getBoundingClientRect();
+    const area = parent ? parent.width * parent.height : 0;
+    return parent && area > 1 && area < 0.25 * innerWidth * innerHeight ? asBox(parent) : null;
+  });
 }
 
 /** Fails when `inner` sticks out of `outer` by more than half a pixel. */
@@ -66,7 +90,7 @@ async function expectNoOverflow(page: Page, width: number, height: number): Prom
     if (found)
       expectInside(found, screen, `toolbar button ${await button.getAttribute('aria-label')}`);
   }
-  const clock = await stage(page).locator('time').first().boundingBox();
+  const clock = await clockBox(page);
   if (clock) expectInside(clock, screen, 'scene clock');
   const panel = page.getByTestId(TEST_IDS.debugPanel);
   if (await panel.isVisible())
@@ -93,6 +117,7 @@ for (const size of PHONES) {
     });
 
     test('E-LAY-02 nothing overflows the screen in any scene', async ({ page }) => {
+      test.slow(); // every scene loads its painting; slow under the full parallel run
       for (const { time, scene } of SCENE_TIMES) {
         await test.step(scene, async () => {
           await page.goto(appUrl({ at: `${DAY}T${time}` }));
@@ -213,7 +238,7 @@ test.describe('safe areas (AC6.3)', () => {
       if (found)
         expectInside(found, safe, `toolbar button ${await button.getAttribute('aria-label')}`);
     }
-    const clock = await stage(page).locator('time').first().boundingBox();
+    const clock = await clockBox(page);
     if (clock) expectInside(clock, safe, 'scene clock');
 
     const gestures = await Gestures.attach(page);
@@ -248,10 +273,7 @@ test.describe('sheets on a small phone', () => {
   test.use({ viewport: { width: 360, height: 800 } });
 
   test('E-LAY-08 the speech bubble never paints over an open sheet', async ({ page }) => {
-    knownDefect(
-      'QA-005',
-      '01: .sr-bubble has z-index 1, .sr-sheet none, so the bubble covers sheets',
-    );
+    // Regression guard for QA-005 (fixed in 282f56d).
     await openApp(page, { at: `${DAY}T22:30` });
     const gestures = await Gestures.attach(page);
     await gestures.tap(await requireZonePoint(page, 'body'));

@@ -17,10 +17,10 @@ import {
   stage,
   stageHooks,
 } from './support/app';
-import { expect, notLanded, setPageHidden, test } from './support/fixtures';
-import { PROPOSED_HOOKS } from './support/hooks';
+import { expect, setPageHidden, test } from './support/fixtures';
+import { SCENE_HOOKS } from './support/hooks';
 
-/** `HH:MM` of the scene clock: its `datetime` (the approved `scene-clock` hook, 03) or its text. */
+/** `HH:MM` of the scene clock: its `datetime` (the `scene-clock` hook, 03) or its text. */
 async function clockTime(clock: Locator): Promise<string | undefined> {
   const source = (await clock.getAttribute('datetime')) ?? (await clock.textContent()) ?? '';
   return /(\d{2}:\d{2})/.exec(source)?.[1];
@@ -92,16 +92,17 @@ test.describe('scene changes while the app is open (AC1.2)', () => {
   test('E-SCN-04 at debug speed ×60 the scene follows the clock across boundaries', async ({
     page,
   }) => {
-    await openApp(page, { at: `${DAY}T10:59`, speed: 60 });
+    test.slow(); // real time: ten seconds before each boundary, so a slow page load cannot miss it
+    await openApp(page, { at: `${DAY}T10:50`, speed: 60 });
     await expectScene(page, 'morning');
     await markDocument(page);
-    await expect(stage(page)).toHaveAttribute('data-scene', 'lunch', { timeout: 5_000 });
+    await expect(stage(page)).toHaveAttribute('data-scene', 'lunch', { timeout: 20_000 });
     await expectScene(page, 'lunch');
 
-    await page.goto(appUrl({ at: `${DAY}T17:59`, speed: 60 }));
+    await page.goto(appUrl({ at: `${DAY}T17:50`, speed: 60 }));
     await expectScene(page, 'afternoon');
     await markDocument(page);
-    await expect(stage(page)).toHaveAttribute('data-scene', 'evening', { timeout: 5_000 });
+    await expect(stage(page)).toHaveAttribute('data-scene', 'evening', { timeout: 20_000 });
     await expectScene(page, 'evening');
     await expectSameDocument(page);
   });
@@ -184,6 +185,7 @@ test.describe('daily locations (AC1.3, AC1.4)', () => {
   test('E-SCN-08 lunch locations vary by date; kitchen days cook in the chef outfit', async ({
     page,
   }) => {
+    test.slow(); // many dates, each with its painting; timed out once under the full parallel run
     const seen = new Map<string, string>();
     for (let day = 1; day <= 21; day++) {
       const date = `2026-12-${String(day).padStart(2, '0')}`;
@@ -210,12 +212,13 @@ test.describe('daily locations (AC1.3, AC1.4)', () => {
 
 test.describe('real-time details (AC1.5, AC6.2)', () => {
   test('E-SCN-09 the scene shows a clock with the current time', async ({ page }) => {
+    // Regression guard for QA-013 (`datetime` as YYYY-MM-DDTHH:MM since bc79997).
     await page.clock.install({ time: local(`${DAY}T19:07:00`) });
     await page.clock.pauseAt(local(`${DAY}T19:07:30`));
     await openApp(page, { debug: true });
-    // Until 03 ships the hook, the first <time> in the stage; an analog clock keeps `datetime`.
+    // The hook, else the first <time> in the stage; an analog clock keeps `datetime`.
     const clock = stage(page)
-      .getByTestId(PROPOSED_HOOKS.sceneClock)
+      .getByTestId(SCENE_HOOKS.sceneClock)
       .or(stage(page).locator('time'))
       .first();
     await expect(clock).toBeVisible();
@@ -228,7 +231,6 @@ test.describe('real-time details (AC1.5, AC6.2)', () => {
   });
 
   test('E-SCN-10 a scene change cross-fades in at most 800 ms', async ({ page }) => {
-    notLanded('T30 (03): the stub swaps backgrounds without a cross-fade.');
     await page.clock.install({ time: local(`${DAY}T20:59:50`) });
     await page.clock.pauseAt(local(`${DAY}T20:59:58`));
     await openApp(page, { debug: true });
