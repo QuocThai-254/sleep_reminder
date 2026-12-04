@@ -1,0 +1,155 @@
+/* First-run flow (session 05): a card over the whole app, clear of notches and system bars,
+   on the shared design tokens (base.css). Above the toasts so nothing covers the buttons. */
+
+.sr-onb {
+  position: absolute;
+  inset: 0;
+  z-index: calc(var(--sr-z-toast) + 10);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--sr-space-5) + var(--sr-safe-top))
+    calc(var(--sr-space-4) + var(--sr-safe-right)) calc(var(--sr-space-5) + var(--sr-safe-bottom))
+    calc(var(--sr-space-4) + var(--sr-safe-left));
+  background:
+    radial-gradient(circle at 18% 12%, var(--sr-lavender-100), transparent 58%),
+    radial-gradient(circle at 85% 88%, var(--sr-mint-100), transparent 55%),
+    radial-gradient(circle at 90% 20%, var(--sr-peach-100), transparent 45%), var(--sr-color-bg);
+}
+
+.sr-onb__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sr-space-3);
+  width: min(100%, 380px);
+  max-height: 100%;
+  overflow: auto;
+  padding: var(--sr-space-6) 22px 20px;
+  border-radius: var(--sr-radius-xl);
+  background: var(--sr-color-surface-solid);
+  box-shadow: var(--sr-shadow-lg);
+  text-align: center;
+  animation: sr-onb-in var(--sr-duration-slow) var(--sr-ease-out);
+}
+
+.sr-onb__art {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, var(--sr-pink-100), var(--sr-lavender-100));
+  box-shadow: inset 0 0 0 2px var(--sr-white);
+  color: var(--sr-color-outline);
+}
+
+.sr-onb__art .sr-icon {
+  width: 52px;
+  height: 52px;
+}
+
+.sr-onb__title {
+  margin: var(--sr-space-1) 0 0;
+  font-size: var(--sr-text-xl);
+  font-weight: var(--sr-font-weight-bold);
+  line-height: var(--sr-leading-tight);
+}
+
+.sr-onb__text {
+  margin: 0;
+  color: var(--sr-color-text-soft);
+  font-size: var(--sr-text-md);
+  line-height: var(--sr-leading-normal);
+}
+
+.sr-onb__status {
+  margin: 0;
+  padding: var(--sr-space-2) var(--sr-space-3);
+  border-radius: var(--sr-radius-md);
+  background: var(--sr-mint-100);
+  font-size: var(--sr-text-sm);
+  line-height: var(--sr-leading-normal);
+}
+
+.sr-onb__status[data-ok='false'] {
+  background: var(--sr-peach-100);
+}
+
+.sr-onb__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sr-space-2);
+  width: 100%;
+  margin-top: var(--sr-space-2);
+}
+
+.sr-onb__primary,
+.sr-onb__secondary {
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: var(--sr-radius-md);
+  color: var(--sr-color-text);
+  cursor: pointer;
+}
+
+.sr-onb__primary {
+  background: var(--sr-color-accent);
+  box-shadow: var(--sr-shadow-sm);
+  font-size: var(--sr-text-md);
+  font-weight: var(--sr-font-weight-bold);
+  transition: transform var(--sr-duration-fast) var(--sr-ease-out);
+}
+
+.sr-onb__primary:active {
+  transform: scale(0.98);
+}
+
+.sr-onb__primary:disabled {
+  opacity: 0.6;
+}
+
+.sr-onb__secondary {
+  background: transparent;
+  color: var(--sr-color-text-soft);
+}
+
+.sr-onb__dots {
+  display: flex;
+  gap: var(--sr-space-2);
+  margin-top: var(--sr-space-1);
+}
+
+.sr-onb__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sr-pink-200);
+  transition:
+    transform var(--sr-duration-base) var(--sr-ease-out),
+    background-color var(--sr-duration-base) var(--sr-ease-out);
+}
+
+.sr-onb__dot--on {
+  background: var(--sr-color-accent-strong);
+  transform: scale(1.45);
+}
+
+@keyframes sr-onb-in {
+  from {
+    transform: translateY(16px) scale(0.98);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sr-onb__card {
+    animation: none;
+  }
+
+  .sr-onb__primary,
+  .sr-onb__dot {
+    transition: none;
+  }
+}
