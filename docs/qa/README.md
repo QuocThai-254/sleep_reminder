@@ -100,8 +100,8 @@ Run the controls of pending tests with `QA_STRICT=1`. Controls so far:
 | NC-04 | afternoon notifications start at 18:00 (`src/core/planner.ts`) | E-NTF-02 |
 | NC-05 | one character changed in the evening line (`src/content/content.vi.json`) | E-INT-01, E-SMK-02 |
 | NC-06 | stage 92 % wide on phones | E-LAY-01 |
-| NC-07 | animations keep running while hidden | E-MOT-03 |
-| NC-08 | a large looping sway despite reduced motion | E-MOT-01 |
+| NC-07 | animations keep running while hidden (since a19929e: the rig's breathing is not removed while paused) | E-MOT-03 |
+| NC-08 | a large looping sway despite reduced motion (since a19929e: on the rig) | E-MOT-01 |
 | NC-09 | reduced-motion preference ignored | E-MOT-02 |
 | NC-10 | a `fetch` to an external host | E-NTF-01 (guard: CSP violation), E-STA-02 |
 | NC-11 | `innerHTML` for the bubble text | E-STA-01 |
@@ -136,7 +136,7 @@ Run the controls of pending tests with `QA_STRICT=1`. Controls so far:
 | PC-09 | a pick whose end `Date.parse` cannot read counts as ended (QA-012 fix, strict) | E-WRD-07 must pass |
 | NC-31 | the read-only fallback clears the diary | E-DIA-07 (nothing is deleted) |
 | NC-32 | the open app does not close its connection on `versionchange` | E-DIA-07 (the app gives way) |
-| NC-33 | no ambient layer (`.sr-fx` not displayed; the wall clock still ticks) | E-MOT-05, all six places |
+| NC-33 | no ambient layer (`.sr-fx` not displayed; the wall clock still ticks) | E-MOT-05, all six places (the E-MOT-05 of a19929e, which hid the SVG with `visibility`, passed all six: the character's sprite layers stay visible and his motion counted) |
 | NC-34 | ambient CSS animations paused | E-MOT-05 (five of six places; the sixth still moves through script-driven overlays) |
 | NC-35 | the `scene-clock` box (the painted face) moved 30 % left of the screen | E-LAY-02 at all three sizes (scene clock: left edge) |
 | PC-10 | `scene-clock` `datetime` as `YYYY-MM-DDTHH:MM` on 731ba3e (QA-013 fix, strict; landed as bc79997) | E-SCN-09 must pass |
@@ -153,6 +153,10 @@ Run the controls of pending tests with `QA_STRICT=1`. Controls so far:
 | NC-44 | the product at fce629a (before the language wiring 8ae5c84 and the painting texts 37659a0) under the suite of the 8ae5c84 tip, `QA_STRICT=1` | E-LNG-02 (`lang="en"`), E-LNG-04 and E-LNG-09 (the saved language is ignored), E-LNG-05 toolbar ("Settings", "Wardrobe"), scene ("Quiet street in the morning") and in-app notification ("now") |
 | NC-45 | the product at 8ae5c84 (before 05's picker and strings, 792089f) under the final suite, `QA_STRICT=1` | E-LNG-03 (no "Tiếng Việt" in Settings), E-LNG-05 Settings, sleep diary and first-run dialog |
 | NC-46 | one Vietnamese Settings string back in English (`reminders: 'Reminders'`) | E-LNG-05 settings (the loanword allow-list does not hide it) |
+| NC-47 | outfit cards in a special pose without `aria-disabled` (QA-015) | E-WRD-09 |
+| NC-48 | outfit cards in a special pose without `aria-describedby` on the note | E-WRD-09 |
+| NC-49 | a tap on an unavailable card picks the outfit and closes the sheet | E-WRD-09 |
+| NC-50 | the product at b956a8e (before 02's QA-015 fix and strings) under the suite of the a19929e tip, `QA_STRICT=1` | E-WRD-09 (QA-015), E-LNG-05 wardrobe and character; E-WRD-04 and E-NET-01 still pass |
 
 ### 3.5 Security review of new code paths
 `git diff --stat $prev $sha`, then read every changed file of `index.html`, `public/`, `src/`, `android/`,
