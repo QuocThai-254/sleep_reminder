@@ -82,9 +82,12 @@
   --sr-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --sr-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
-  /* Stacking inside the stage */
+  /* Stacking inside the stage, bottom to top. The overlay is one layer above the stage and the
+     toolbar; its children keep this order: speech bubble < sheets < debug panel < toasts (QA-005). */
   --sr-z-toolbar: 10;
   --sr-z-overlay: 20;
+  --sr-z-bubble: 25;
+  --sr-z-sheet: 30;
   --sr-z-debug: 40;
   --sr-z-toast: 60;
 
