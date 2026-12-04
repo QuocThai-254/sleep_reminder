@@ -38,6 +38,16 @@ describe('createToast', () => {
     );
   });
 
+  it('marks the title and text as Vietnamese, not the app name line (QA-004)', () => {
+    createToast(host).show('Tới giờ ăn trưa 🍱', 'Bé bi cưng iu của anh ơi đặt đồ ăn nè');
+    const [toast] = toasts();
+    const language = (selector: string): string | null | undefined =>
+      toast?.querySelector(selector)?.closest('[lang]')?.getAttribute('lang');
+    expect(language('.sr-toast__title')).toBe('vi');
+    expect(language('.sr-toast__body')).toBe('vi');
+    expect(language('.sr-toast__app')).toBeUndefined();
+  });
+
   it('keeps the newest three on top', () => {
     const toast = createToast(host);
     for (const n of [1, 2, 3, 4]) toast.show(`T${n}`, `B${n}`);

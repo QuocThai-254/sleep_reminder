@@ -7,6 +7,7 @@ import type { OutfitId } from '../../src/contracts/index.ts';
 import { OUTFIT_IDS, TEST_IDS } from '../../src/contracts/index.ts';
 import { DAY, appUrl, character, expectScene, local, openApp, stage } from './support/app';
 import { expect, notLanded, test } from './support/fixtures';
+import { PROPOSED_HOOKS } from './support/hooks';
 import { distinctImages } from './support/motion';
 
 type Choice = OutfitId | 'auto';
@@ -95,8 +96,20 @@ test.describe('wardrobe (AC5.1, AC5.2)', () => {
     await expectCurrent(page, 'auto');
   });
 
-  test('E-WRD-04 outside the stand pose a pick does not change the outfit', async ({ page }) => {
-    notLanded('ADR-018 (02): picks still show in every pose; the sheet has no pose note yet.');
+  test('E-WRD-04 in special poses the sheet shows the note and a pick keeps the scene outfit', async ({
+    page,
+  }) => {
+    notLanded(
+      `ADR-018 (02): picks still apply in every pose; the sheet has no ${PROPOSED_HOOKS.wardrobeNote} yet.`,
+    );
+    const note = sheet(page).getByTestId(PROPOSED_HOOKS.wardrobeNote);
+    await openApp(page, { at: `${DAY}T09:30` });
+    await expectScene(page, 'morning');
+    await openWardrobe(page);
+    await expect(note, 'stand pose: no note').toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(sheet(page)).toBeHidden();
+
     for (const { time, scene } of [
       { time: '22:30', scene: 'night-chill' },
       { time: '02:00', scene: 'sleep' },
@@ -104,12 +117,16 @@ test.describe('wardrobe (AC5.1, AC5.2)', () => {
     ] as const) {
       await page.goto(appUrl({ at: `${DAY}T${time}` }));
       await expectScene(page, scene);
-      const button = page.getByTestId(TEST_IDS.wardrobeButton);
-      // Either the wardrobe is not offered in this pose, or a pick leaves the default outfit.
-      if ((await button.isVisible()) && (await button.isEnabled())) {
-        await pick(page, 'beach');
-      }
+      await openWardrobe(page);
+      await expect(note, `${scene}: the sheet says this pose keeps its outfit`).toBeVisible();
+      const beach = item(page, 'beach');
+      if ((await beach.count()) > 0 && (await beach.isEnabled())) await beach.click();
+      // The pick is ignored (no onPick in special poses); the sheet may stay open.
+      if (await sheet(page).isVisible()) await page.keyboard.press('Escape');
+      await expect(sheet(page)).toBeHidden();
       await expectScene(page, scene);
+      await page.reload();
+      await expectScene(page, scene); // nothing was stored either
     }
   });
 

@@ -101,6 +101,26 @@ export interface SheetController {
   destroy(): void;
 }
 
+/** Controls the Tab key can reach (the app uses no positive tabindex, so this is also tab order). */
+const TABBABLE = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled]):not([type="hidden"])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ');
+
+/** Tabbable controls inside `container` that are shown (`checkVisibility` is missing in jsdom). */
+function tabbables(container: HTMLElement): HTMLElement[] {
+  return [...container.querySelectorAll<HTMLElement>(TABBABLE)].filter(
+    (node) =>
+      !node.closest('[hidden], [inert]') &&
+      (typeof node.checkVisibility !== 'function' ||
+        node.checkVisibility({ checkVisibilityCSS: true, visibilityProperty: true })),
+  );
+}
+
 /** Modal bottom sheet in the overlay (wardrobe, settings, diary). Closes on backdrop, × or Escape. */
 export function createSheet(
   host: HTMLElement,
@@ -111,6 +131,8 @@ export function createSheet(
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-label', opts.title);
+  // Focusable itself, so a tap on plain text inside the sheet keeps the focus in the dialog.
+  root.tabIndex = -1;
   root.hidden = true;
   const backdrop = element('div', 'sr-sheet__backdrop');
   const panel = element('section', 'sr-sheet__panel');
@@ -127,21 +149,55 @@ export function createSheet(
   root.append(backdrop, panel);
   host.append(root);
 
+  /** The control that had the focus when the sheet opened; it gets the focus back on close. */
+  let opener: HTMLElement | null = null;
   const close = (): void => {
     if (root.hidden) return;
+    const focusWasInside = root.contains(document.activeElement);
     root.hidden = true;
+    const target = opener;
+    opener = null;
+    if (target?.isConnected && (focusWasInside || document.activeElement === document.body)) {
+      target.focus({ preventScroll: true });
+    }
     opts.onClose?.();
   };
   backdrop.addEventListener('click', close);
   closeButton.addEventListener('click', close);
   root.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') close();
+    if (event.key === 'Escape') {
+      close();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    // Modal (QA-003): Tab and Shift+Tab cycle through the sheet's own controls and never reach the
+    // toolbar or the stage behind it. Between the ends the browser moves the focus as usual.
+    const items = tabbables(panel);
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (!first || !last) {
+      event.preventDefault();
+      return;
+    }
+    const active = document.activeElement;
+    const inList = items.some((item) => item === active);
+    if (event.shiftKey ? !inList || active === first : !inList || active === last) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
   });
 
   return {
     element: root,
     body,
     open() {
+      if (root.hidden) {
+        const active = document.activeElement;
+        opener =
+          active instanceof HTMLElement && active !== document.body && !root.contains(active)
+            ? active
+            : null;
+      }
       root.hidden = false;
       closeButton.focus();
     },

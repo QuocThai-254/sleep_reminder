@@ -3,7 +3,7 @@
 Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJECT.md` is traced here to unit tests
 (owned by the area that owns the code), end-to-end tests (owned by 06, `tests/e2e/`) and manual Android device checks
 (run by 06 with the owner's phone or an emulator). The validation procedure for each integration SHA is in
-`docs/qa/README.md`. Statuses are as of `main` b51954a (2026-12-04).
+`docs/qa/README.md`. Statuses are as of `main` 06dd382 (2026-12-04).
 
 ## 1. Scope and levels
 
@@ -60,7 +60,7 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 | AC | Checked | Unit (owner) | E2E | Device | Status |
 |---|---|---|---|---|---|
 | AC1.1 | scene of every minute; the 16 boundary minutes | U04-01, U04-02 exist (`src/core/schedule.test.ts`) | E-SCN-01 (8 times), E-SCN-02 (16 boundary minutes) | M-UI-01 | active |
-| AC1.2 | switch within 5 s, no reload; re-check on visibility, resume, clock or time-zone change | U01-07 required (01) | E-SCN-03 (00:20, 08:00, 21:00 at speed 1), E-SCN-04 (×60), E-SCN-05 (whole day, no flicker), E-SCN-06 (visibility) | M-NTF-08 | active |
+| AC1.2 | switch within 5 s, no reload; re-check on visibility, resume, clock or time-zone change | U01-07 covered end to end | E-SCN-03 (00:20, 08:00, 21:00 at speed 1), E-SCN-04 (×60), E-SCN-05 (whole day, no flicker), E-SCN-06 (visibility) | M-NTF-08 | active |
 | AC1.3 | lunch location per date and seed; afternoon rule | U04-04, U04-05 exist (`schedule.test.ts`) | E-SCN-07 (deterministic, afternoon rule), E-SCN-08 (varies by date; seed matters) | — | active |
 | AC1.4 | kitchen ⇒ chef outfit with hat and cooking idle | U04-04 exists | E-SCN-01 lunch and E-SCN-08 (kitchen ⇒ `chef` + `cook`), V-01 | M-UI-01 | active (hooks) + visual |
 | AC1.5 | live clock; lighting matches the scene | U03-02 required (T33) | E-SCN-09 (clock HH:MM advances), E-SCN-01 (`data-lighting`) | M-UI-01 | active |
@@ -73,7 +73,7 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 | AC2.3 | no-repeat cycle of 50; plan deterministic from (seed, date) | U04-12, U04-14 exist (`planner.test.ts`) | E-NTF-08 (plan = fired) | M-NTF-05 (idempotent re-sync) | active |
 | AC2.4 | local exact allow-while-idle alarms; rolling 30 days; idempotent re-sync; restored after reboot | U05-07 exists (`src/platform/android/android.test.ts`) | — | M-NTF-01, M-NTF-02, M-NTF-05 | unit + manual |
 | AC2.5 | icon, title, full text (big text); tap opens the app | — | E-NTF-01 (web toast shows the full text) | M-NTF-01 | active (web) / manual |
-| AC2.6 | POST_NOTIFICATIONS on 13+; USE_EXACT_ALARM; inexact fallback with a visible warning | U05-07 exists, U05-08 exists (warning) | E-STA-03 (manifest) | M-ONB-01, M-NTF-03, M-NTF-04 | pending T43 / manual |
+| AC2.6 | POST_NOTIFICATIONS on 13+; USE_EXACT_ALARM; inexact fallback with a visible warning | U05-07 exists, U05-08 exists (warning) | E-STA-03 (manifest) | M-ONB-01, M-NTF-03, M-NTF-04 | E-STA-03 active; device manual |
 | AC2.7 | web: plan in the debug panel; due item → toast, browser notification if permitted | U05-03 exists (`web-notifier.test.ts`, incl. ×600 without skips), U04-18 exists (`debug.test.ts`) | E-NTF-01, E-NTF-04, E-NTF-05, E-NTF-06, E-NTF-08 | — | active |
 | AC2.8 | on/off switch per category | U05-08 exists (`settings.test.ts`), U04-03 exists | E-NTF-07, E-SET-02, E-SET-04 | M-NTF-06 | active |
 
@@ -91,7 +91,7 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 | AC4.1 | six zones; tap, double, triple, long press ≥ 600 ms, four swipes, shake | U02-01 required (T23) | E-INT-01 (every visible zone), E-INT-02 (every gesture), E-INT-04 | M-UI-02 | taps active; gestures pending T23 |
 | AC4.2 | ≥ 12 reactions, each ≤ 2.5 s and interruptible, ≥ 3 lines each | U04-16, U04-17 exist (`content.test.ts`, `interactions.test.ts`: ≥ 12 base reactions while standing); U02-02 required (T23) | E-INT-03, E-INT-04 | M-UI-02 | E-INT-03 active; E-INT-04 pending T23 + hook |
 | AC4.3 | verbatim lines in evening, night-chill and sleep; asleep stays asleep | U04-03, U04-17 exist | E-INT-01, E-INT-02, E-SMK-02 | M-UI-02 | active (taps) |
-| AC4.4 | touch, mouse, pen; no zoom, scroll or selection; light haptic tick | U02-01 required | E-INT-05, E-INT-06, E-INT-07, E-INT-08 | M-UI-02 | active; E-INT-08 defect QA-001 |
+| AC4.4 | touch, mouse, pen; no zoom, scroll or selection; light haptic tick | U02-01 required | E-INT-05, E-INT-06, E-INT-07, E-INT-08 | M-UI-02 | active |
 
 ### F5 Wardrobe
 | AC | Checked | Unit (owner) | E2E | Device | Status |
@@ -104,7 +104,7 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 |---|---|---|---|---|---|
 | AC6.1 | six locations with lighting variants, raster art with code-driven ambient overlays | U03-01 required (T31/T32) | E-SCN-01 (`data-location`, `data-lighting`), E-MOT-05 (background moves), V-01 | M-UI-01 | hooks active; E-MOT-05 pending T32/T33 |
 | AC6.2 | cross-fade ≤ 800 ms | U03-01 required (T30) | E-SCN-10 | — | pending T30 |
-| AC6.3 | portrait phones 320–480 px edge to edge, 9:16 column on wider screens, safe areas | — | E-LAY-01…E-LAY-07 | M-UI-01 (notch, gesture bar) | active |
+| AC6.3 | portrait phones 320–480 px edge to edge, 9:16 column on wider screens, safe areas | — | E-LAY-01…E-LAY-08 | M-UI-01 (notch, gesture bar) | active; E-LAY-08 defect QA-005 |
 
 ### F7 Hidden sleep diary
 | AC | Checked | Unit (owner) | E2E | Device | Status |
@@ -125,10 +125,10 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 ### F9 Android app
 | AC | Checked | Unit (owner) | E2E / static | Device | Status |
 |---|---|---|---|---|---|
-| AC9.1 | Capacitor project, name, package id, icon and splash | — | E-STA-04 | M-INS-01 | pending T43 |
+| AC9.1 | Capacitor project, name, package id, icon and splash | — | E-STA-04 | M-INS-01 | E-STA-04 active; icon and splash manual |
 | AC9.2 | APK ≤ 15 MB; cold start ≤ 2 s; fully offline | — | E-NET-03 (no internet needed) | M-APK-01, M-APK-02, M-PRV-02 | manual |
 | AC9.3 | CI debug APK on push to main; signed release APK on tags `v*` | — | QA procedure (workflow review) | M-REL-01 | blocked: Actions unavailable (billing, Q6) |
-| AC9.4 | only the listed permissions; no INTERNET (ADR-006), no location or contacts | — | E-STA-03 (source manifest) | M-PRV-01 (merged manifest of the APK) | pending T43 |
+| AC9.4 | only the listed permissions (plus VIBRATE, supervisor decision 2026-12-04); no INTERNET (ADR-006), no location or contacts | `src/platform/android/manifest.test.ts` pins the set (05, merged in 06dd382) | E-STA-03 (source manifest: requested permissions, explicit INTERNET removal) | M-PRV-01 (merged manifest of the APK) | active |
 
 ### F10 Onboarding and settings (Should)
 | AC | Checked | Unit (owner) | E2E | Device | Status |
@@ -164,7 +164,7 @@ Unit tests belong to the owner of the code; QA checks in each validation that th
 | U01-01 | 01 | `parseDebugParams` (`params.test.ts`) | AC8.2 | exists |
 | U01-02…05 | 01 | bubble, toast, shell and sheet; guards (`guards.test.mjs`, `check-denylist.test.mjs`) | — | exist |
 | U01-06 | 01 | `claimSettingsChanges` claims only the keys it handles (`settings-events.test.ts`) | ARCH §5.1 | exists |
-| U01-07 | 01 | tick scheduling: switch within 5 s, re-check on clock jump, visibility, resume | AC1.2 | required |
+| U01-07 | 01 | tick scheduling of the composition root: switch within 5 s, re-check on clock jump, visibility, resume | AC1.2 | covered end to end (E-SCN-03…06, negative controls NC-01/NC-02); ARCH §13 unit-tests pure modules, not `main.ts` |
 | U02-01 | 02 | gesture recognition: tap, double, triple, long press ≥ 600 ms, swipes, shake; zones | AC4.1 | required (T23) |
 | U02-02 | 02 | reactions ≤ 2.5 s, interruptible; `play()` resolves on finish and on interrupt | AC4.2 | required (T23) |
 | U02-03 | 02 | every outfit in `stand` and the own outfit of every special pose render; chef hat | AC3.2, AC5.1 | required (T21, T22) |
@@ -222,7 +222,7 @@ Default set-up: fixed seed, 390 × 844 touch, `Asia/Ho_Chi_Minh`. "Opens at T" m
 | E-SCN-06 | Fake clock 07:59:30 (paused); hide the page; jump 2 min; show it | stays sleep while hidden; wake-up as soon as it is shown (no timer ran) | active |
 | E-SCN-07 | Open at 12:00, 12:45, reload, then 15:00 | same lunch location each time; afternoon = lunch location, or office/cafe after a kitchen lunch | active |
 | E-SCN-08 | Open at 12:00 and 15:00 on 21 dates; then another seed | all three locations appear; kitchen ⇒ chef + cook; afternoon rule; another seed gives another sequence | active |
-| E-SCN-09 | Fake clock 19:07:30; run 60 s | stage clock shows 19:07, then 19:08 | active |
+| E-SCN-09 | Fake clock 19:07:30; run 60 s | stage clock (`scene-clock`, else the first `<time>`; `datetime` if set, else text) shows 19:07, then 19:08 | active |
 | E-SCN-10 | Fake clock across 21:00 | a finite transition runs in the stage; every one ends within 800 ms | pending T30 |
 
 ### 5.3 Interactions (`interactions.spec.ts`)
@@ -235,7 +235,7 @@ Default set-up: fixed seed, 390 × 844 touch, `Asia/Ho_Chi_Minh`. "Opens at T" m
 | E-INT-05 | Evening: touch tap, mouse click and pen tap on the body | the line each time | active |
 | E-INT-06 | Evening: double and triple taps and 1 s long presses on body, face and background | no zoom, scroll or selection; same document; stage unmoved | active |
 | E-INT-07 | Evening: tap | `navigator.vibrate` called, ≤ 50 ms | active |
-| E-INT-08 | Evening: taps, long press and four swipes on body and face | `<html>` overscroll-behavior none/contain; no navigation, zoom or scroll | defect QA-001 |
+| E-INT-08 | Evening: taps, long press and four swipes on body and face | `<html>` overscroll-behavior none/contain; no navigation, zoom or scroll | active (QA-001 fixed in caa1986) |
 
 ### 5.4 Wardrobe (`wardrobe.spec.ts`)
 | Id | Steps | Expected | Status |
@@ -243,7 +243,7 @@ Default set-up: fixed seed, 390 × 844 touch, `Asia/Ho_Chi_Minh`. "Opens at T" m
 | E-WRD-01 | Open the wardrobe | 11 items: Auto + 10 outfits, each with a label and a thumbnail that loads | active |
 | E-WRD-02 | Morning (stand): pick beach; reopen; pick Auto | `data-outfit` beach and marked current; then hoodie and Auto marked | active |
 | E-WRD-03 | Fake clock 10:59:40: pick sporty; run to 10:59:55, then 11:00:05 | sporty until 11:00; then the lunch default; Auto marked | active |
-| E-WRD-04 | Night-chill, sleep, wake-up: pick beach (if offered) | the outfit stays the scene default (ADR-018); the "sheet says so" note is checked visually until 02 names a hook | pending ADR-018 (02) |
+| E-WRD-04 | Morning (stand): open the wardrobe; then night-chill, sleep, wake-up: open it, pick beach (if offered), close, reload | stand pose: no `wardrobe-note`; special poses: `wardrobe-note` visible, the pick is ignored (no `onPick`), the outfit stays the scene default, also after the reload (ADR-018) | pending ADR-018 (02) |
 | E-WRD-05 | Morning: pick streetwear; reload; open at 11:30 | still streetwear after the reload; lunch default after the scene end | active |
 | E-WRD-06 | Morning: pick every outfit | `data-outfit` follows; images load; every pair of outfits looks different (≥ 0.5 % of pixels) | active |
 
@@ -301,16 +301,17 @@ the app is reloaded at 2026-12-04 09:00, so `runSleepDiary` runs on start.
 | E-LAY-05 | 1280×800, 768×1024 (no touch) | centred full-height 9:16 column; no overflow | active |
 | E-LAY-06 | Safe-area insets top 48, bottom 34 (DevTools emulation) | toolbar, clock, bubble, toast, wardrobe close button and last item inside the safe area | active |
 | E-LAY-07 | 360×800: open wardrobe and settings | sheet inside the screen; last button reachable by scrolling inside the sheet | active |
+| E-LAY-08 | 360×800: tap in night-chill (long line), open the wardrobe; screenshot its panel with and without the bubble | identical: the bubble is hidden or painted below the sheet | defect QA-005 |
 
 ### 5.9 Accessibility (`a11y.spec.ts`)
 | Id | Steps | Expected | Status |
 |---|---|---|---|
 | E-A11Y-01 | Inspect the page and each sheet | `lang` set; main "Sleep Reminder"; nav "Actions" with Wardrobe and Settings; character `role=img` with a name; bubble `role=status`; sheets `role=dialog`, `aria-modal`, named, with a labelled close button | active |
 | E-A11Y-02 | Tab to each toolbar button; Enter; Escape | visible focus outline ≥ 2 px; focus moves into the dialog; Escape closes | active |
-| E-A11Y-03 | Open a sheet with the keyboard; Escape | focus returns to the opening button | defect QA-002 |
-| E-A11Y-04 | Open a sheet; Tab 16 times | focus stays inside the dialog | defect QA-003 |
+| E-A11Y-03 | Open a sheet with the keyboard; Escape | focus returns to the opening button | active (QA-002 fixed in 3537a6e) |
+| E-A11Y-04 | Open a sheet; Tab 16 times | focus stays inside the dialog | active (QA-003 fixed in d00123e) |
 | E-A11Y-05 | Measure every button in the toolbar and sheets | ≥ 24 × 24 px (WCAG 2.5.8); below 44 px is reported as an annotation | active |
-| E-A11Y-06 | Tap in the evening; show a toast | bubble and toast text inside an element with `lang="vi"` | defect QA-004 |
+| E-A11Y-06 | Tap in the evening; show a toast | bubble and toast text inside an element with `lang="vi"` | active (QA-004 fixed in fe20fe1) |
 
 ### 5.10 Motion (`motion.spec.ts`)
 | Id | Steps | Expected | Status |
@@ -329,8 +330,8 @@ the app is reloaded at 2026-12-04 09:00, so `runSleepDiary` runs on start.
 | E-NET-03 | Cut every host but 127.0.0.1; tap every zone, pick an outfit, open settings | everything works without the internet | active |
 | E-STA-01 | Scan shipped code (src without tests, public, index.html) | no `innerHTML`/`outerHTML` assignment, `insertAdjacentHTML`, `document.write`, `eval`, `new Function`, string timers | active |
 | E-STA-02 | Same files | no `fetch`, XHR, WebSocket, EventSource, `sendBeacon`, `importScripts`, external URLs (W3C namespaces allowed) | active |
-| E-STA-03 | Android source manifest | permissions ⊆ AC9.4; no INTERNET; `allowBackup="false"`; no cleartext; at most the launcher exported | pending T43 |
-| E-STA-04 | `capacitor.config.ts` | appId, appName, webDir of ARCHITECTURE §9 | pending T43 |
+| E-STA-03 | Android source manifest (XML comments ignored) | requested permissions (entries without `tools:node="remove"`) ⊆ AC9.4 plus VIBRATE; INTERNET not requested and removed explicitly with `tools:node="remove"`; `allowBackup="false"`; no cleartext; at most the launcher exported (removed components ignored) | active |
+| E-STA-04 | `capacitor.config.ts` | appId, appName, webDir of ARCHITECTURE §9 | active |
 | E-STA-05 | package.json, package-lock.json, ATTRIBUTIONS.md | code dependencies MIT, ISC, BSD, 0BSD or Apache-2.0; OFL/CC0 only for font or art packages listed in ATTRIBUTIONS.md | active |
 | E-STA-06 | vite.config.ts | dev and preview servers on 127.0.0.1 only (D1, AGENTS §9) | active |
 | E-BLD-01 | `VITE_TARGET=android` build into a temporary folder | no debug chunk, no debug-panel code | active |
@@ -381,7 +382,7 @@ Android version and APK SHA in the verdict file.
 | M-DIA-11 | Any | `adb shell dumpsys activity services <pkg>`; look at the notification shade overnight | No running service; no persistent notification | AC7.3 |
 | M-DIA-12 | Entries exist | Main screen; Settings › Sleep diary › Clear all (twice) | No diary on the main screen; list with date, time and "khò khò"; clearing empties it | AC7.5 |
 | M-DIA-13 | Phone without a lock screen (Screen lock: None) | Use and sleep as in M-DIA-02 | Entry close to the last use (no-lock heuristic, sessions ≥ 30 s) | R3 |
-| M-PRV-01 | APK | `aapt2 dump permissions <apk>` (or `adb shell dumpsys package <pkg>`); check the merged manifest | Only POST_NOTIFICATIONS, USE_EXACT_ALARM / SCHEDULE_EXACT_ALARM, RECEIVE_BOOT_COMPLETED, WAKE_LOCK, PACKAGE_USAGE_STATS; no INTERNET, location or contacts; `allowBackup=false` | AC9.4, ADR-006 |
+| M-PRV-01 | APK | `aapt2 dump permissions <apk>` (or `adb shell dumpsys package <pkg>`); check the merged manifest | Only POST_NOTIFICATIONS, USE_EXACT_ALARM / SCHEDULE_EXACT_ALARM, RECEIVE_BOOT_COMPLETED, WAKE_LOCK, PACKAGE_USAGE_STATS, VIBRATE; no INTERNET, location or contacts; `allowBackup=false` | AC9.4, ADR-006 |
 | M-PRV-02 | Airplane mode | Use every screen for a day | Everything works offline | AC9.2 |
 | M-APK-01 | APK | File size | ≤ 15 MB | AC9.2, §6 |
 | M-APK-02 | App not running | `adb shell am start -W <pkg>/.MainActivity` three times (cold) | TotalTime ≤ 2000 ms on a mid-range phone | AC9.2 |
@@ -396,22 +397,25 @@ Android version and APK SHA in the verdict file.
 
 ## 7. Known defects and open questions
 
-| Id | Area | Summary | Test |
-|---|---|---|---|
-| QA-001 | 01 (base.css), 02 (character) | A horizontal swipe on the character can trigger the browser's swipe-to-go-back and leave the app (3 of 6 serial runs). `overscroll-behavior: none` is set on `<body>`, but the root scroller uses the value of `<html>`; `touch-action: none` on the character also prevents it (0 of 6 each). The character needs `touch-action: none` anyway for pointer-based swipe recognition (T23). | E-INT-08 |
-| QA-002 | 01 (`createSheet`) | Closing a sheet loses the keyboard focus (WCAG 2.4.3). | E-A11Y-03 |
-| QA-003 | 01 (`createSheet`) | Tab leaves the modal sheet for the toolbar behind it (no focus containment). | E-A11Y-04 |
-| QA-004 | 01 (bubble, toast) | Vietnamese text inherits `lang="en"`; screen readers read it with an English voice (WCAG 3.1.2). | E-A11Y-06 |
+| Id | Area | Summary | Test | Status |
+|---|---|---|---|---|
+| QA-001 | 01 (base.css), 02 (character) | A horizontal swipe on the character can trigger the browser's swipe-to-go-back and leave the app (3 of 6 serial runs). `overscroll-behavior: none` is set on `<body>`, but the root scroller uses the value of `<html>`; `touch-action: none` on the character also prevents it (0 of 6 each). The character needs `touch-action: none` anyway for pointer-based swipe recognition (T23). | E-INT-08 | fixed in caa1986 (`<html>` overscroll); 6 of 6 serial runs pass |
+| QA-002 | 01 (`createSheet`) | Closing a sheet loses the keyboard focus (WCAG 2.4.3). | E-A11Y-03 | fixed in 3537a6e |
+| QA-003 | 01 (`createSheet`) | Tab leaves the modal sheet for the toolbar behind it (no focus containment). | E-A11Y-04 | fixed in d00123e |
+| QA-004 | 01 (bubble, toast) | Vietnamese text inherits `lang="en"`; screen readers read it with an English voice (WCAG 3.1.2). | E-A11Y-06 | fixed in fe20fe1 |
+| QA-005 | 01 (bubble.css, shell.css) | The speech bubble paints over an open sheet and covers its title, close button and rows: `.sr-bubble` has `z-index: 1` (added in ca81977), `.sr-sheet` none. With `.sr-sheet { z-index: 2 }` the check passes (positive control). | E-LAY-08 | open (01) |
+
+QA-001…QA-004 were confirmed fixed with `QA_STRICT=1` against `main` fe20fe1; their tests now run as normal tests. An
+open defect keeps its marker until the fix merges; then the test passes, Playwright reports "expected to fail", and QA
+removes the marker after a `QA_STRICT=1` run against the fix SHA.
 
 Open questions and risks (owner of the decision in brackets):
-- R-QA-1 [supervisor, 05] The Vibration API in the Android WebView needs `android.permission.VIBRATE`, which AC9.4 does
-  not list; without it the haptic tick of AC4.4 silently does nothing on the phone. Decide whether to allow VIBRATE
-  (E-STA-03 follows AC9.4 until then); M-UI-02 confirms on a device.
-- R-QA-4 [02, 04] The "stays asleep" part of AC4.3 and the reaction count of AC4.2 need the proposed `data-reaction` hook;
-  a reaction that wakes him (a hop) in the sleep scene is not detected without it (negative control NC-15).
-- Closed: R-QA-2 (raster art against the old 400 KB budget; PROJECT §6 now sets code, image and APK budgets), R-QA-3 (the
-  e2e port is now `E2E_PORT`, playwright.config.ts) and R-QA-5 (web notifier skipping items at ×600; fixed by the
-  catch-up window, unit test in `web-notifier.test.ts`).
+- R-QA-4 [02, 04] The "stays asleep" part of AC4.3 and the reaction count of AC4.2 need the `data-reaction` hook (approved,
+  02); a reaction that wakes him (a hop) in the sleep scene is not detected until then (negative control NC-15).
+- Closed: R-QA-1 (VIBRATE: allowed by the supervisor on 2026-12-04; AC9.4 lists it, 05 adds it to the manifest), R-QA-2
+  (raster art against the old 400 KB budget; PROJECT §6 now sets code, image and APK budgets), R-QA-3 (the e2e port is
+  now `E2E_PORT`, playwright.config.ts) and R-QA-5 (web notifier skipping items at ×600; fixed by the catch-up window,
+  unit test in `web-notifier.test.ts`).
 
 ## 8. Test hooks
 
@@ -422,13 +426,13 @@ hooks QA proposed are listed in `tests/e2e/support/hooks.ts`.
 |---|---|---|---|
 | `notify-<category>` (`role=switch` checkbox), `notification-status`, `notification-allow`, `exact-alarm-warning`, `test-notification`, `usage-status`, `usage-access`, `open-diary`, `reset-outfit`, `app-version`, `diary-list` (`li[data-night]`), `diary-clear` | 05 | shipped | E-SET-*, E-NTF-07, E-DIA-* |
 | Debug panel: `<details data-testid="debug-panel">` with tabs `[role=tab][data-tab=time\|plan\|diary\|app]`; `button[data-scene]`, `[data-speed]`, `[data-action=now\|next-scene\|next-notification\|run-diary\|clear-events\|clear-diary\|reset]`, `[data-notify=<category>]`, `[data-preset=<id>]`; `debug-datetime`, `debug-plan` (`[data-id]` rows), `debug-diary-entries`, `debug-diary-status`, `debug-seed`, `debug-link` | 04 | shipped | E-DBG-*, E-NTF-04/08, E-DIA-06 |
-| `data-reaction="<id>"` on the character root while a reaction plays | 02 (T23) | proposed | E-INT-04 |
-| a note element in the wardrobe sheet for special poses (ADR-018), e.g. `wardrobe-pose-note` | 02 (T24) | proposed | E-WRD-04 |
-| `scene-clock` on a `<time datetime>` element (keeps E-SCN-09 working if the clock becomes analog) | 03 (T33) | proposed | E-SCN-09 |
+| `data-reaction="<id>"` on the character root while a reaction plays | 02 (T23) | approved, not shipped | E-INT-04 |
+| `wardrobe-note`: the note in the wardrobe sheet for special poses (ADR-018) | 02 (T24) | approved, not shipped | E-WRD-04 |
+| `scene-clock` on a `<time datetime>` element (keeps E-SCN-09 working if the clock becomes analog) | 03 (T33) | approved, not shipped | E-SCN-09 |
 
 ## 9. Gates
 - **G2 (core, web):** every active e2e test passes; the pending tests of T21–T24 (02) and T30–T33 (03) are enabled and
   pass; the required unit tests of those tasks exist; the owner reviews V-01/V-02 on localhost; QA verdict PASS.
-- **G3 (Android):** E-STA-03 and E-STA-04 enabled and passing; device checklist items M-INS, M-ONB, M-NTF, M-DIA, M-PRV,
+- **G3 (Android):** E-STA-03 and E-STA-04 pass (active since 16fcc35); device checklist items M-INS, M-ONB, M-NTF, M-DIA, M-PRV,
   M-APK and M-UPG pass on a phone or an emulator; QA verdict PASS.
 - **G4 (release):** M-REL-01 and a repeat of M-NTF-01, M-NTF-02 and M-DIA-02 on the owner's phone with the signed APK.

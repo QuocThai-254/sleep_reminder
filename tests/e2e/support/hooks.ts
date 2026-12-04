@@ -48,12 +48,12 @@ export const DEBUG_HOOKS = {
   seed: 'debug-seed',
 } as const;
 
-/** Proposed to the supervisor; not shipped yet. */
+/** Requested by QA and approved by the supervisor (2026-12-04); not shipped yet. */
 export const PROPOSED_HOOKS = {
   /** Scenes (03): `<time data-testid="scene-clock" datetime="YYYY-MM-DDTHH:MM">`, digital or analog. */
   sceneClock: 'scene-clock',
   /** Wardrobe (02): the note shown in special poses (ADR-018). */
-  wardrobePoseNote: 'wardrobe-pose-note',
+  wardrobeNote: 'wardrobe-note',
 } as const;
 
 /** Attribute set on the character root while a reaction plays (02, T23): `data-reaction="<id>"`. */

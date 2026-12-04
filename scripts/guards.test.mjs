@@ -131,7 +131,10 @@ describe('size budgets', () => {
   const filled = (kb) => Buffer.alloc(Math.round(kb * 1024), 1);
   const noise = (kb) => randomBytes(Math.round(kb * 1024));
   const images = (count, kb, ext = 'webp') =>
-    Array.from({ length: count }, (_, i) => ({ path: `art/i${i}.${ext}`, bytes: filled(kb) }));
+    Array.from({ length: count }, (_, i) => ({
+      path: `art/i${i}.${ext}`,
+      bytes: Buffer.alloc(Math.round(kb * 1024), i + 1), // distinct content per image
+    }));
 
   it('splits code (raw and gzip) from images (as stored)', () => {
     const report = sizeReport([
@@ -158,6 +161,50 @@ describe('size budgets', () => {
     expect(checkSizeBudgets(over)).toEqual([
       expect.stringMatching(/^code: 151\.\d\d KB gzip > 150 KB$/),
       'big.webp: 351.00 KB > 350 KB per image',
+      'images: 6.15 MB > 6 MB in total',
+    ]);
+  });
+
+  it('counts committed art the build does not use yet, each image once by content', () => {
+    const sprite = noise(3);
+    const report = sizeReport(
+      [
+        { path: 'assets/index.js', bytes: filled(1) },
+        { path: 'assets/stand-a1b2.webp', bytes: sprite },
+      ],
+      [
+        { path: 'src/assets/character/stand.webp', bytes: sprite },
+        { path: 'src/assets/character/cook.webp', bytes: noise(2) },
+        { path: 'src/assets/character/sit-laptop.webp', bytes: noise(1) },
+        { path: 'src/assets/character/sprites.json', bytes: filled(5) },
+      ],
+    );
+    expect(report.images.rows.map(({ path, built }) => [path, built])).toEqual([
+      ['assets/stand-a1b2.webp', true],
+      ['src/assets/character/cook.webp', false],
+      ['src/assets/character/sit-laptop.webp', false],
+    ]);
+    expect(report.images.raw).toBe(6 * 1024);
+    expect(report.code.rows.map((row) => row.path)).toEqual(['assets/index.js']);
+
+    const twice = noise(2);
+    const duplicates = sizeReport(
+      [],
+      [
+        { path: 'src/assets/b.webp', bytes: twice },
+        { path: 'src/assets/a.webp', bytes: twice },
+      ],
+    );
+    expect(duplicates.images.rows.map((row) => row.path)).toEqual(['src/assets/a.webp']);
+  });
+
+  it('applies the image budgets to committed art that is not in the build yet', () => {
+    const report = sizeReport(
+      [{ path: 'assets/index.js', bytes: filled(1) }],
+      [{ path: 'src/assets/scenes/office.webp', bytes: filled(351) }, ...images(17, 350)],
+    );
+    expect(checkSizeBudgets(report)).toEqual([
+      'src/assets/scenes/office.webp: 351.00 KB > 350 KB per image',
       'images: 6.15 MB > 6 MB in total',
     ]);
   });

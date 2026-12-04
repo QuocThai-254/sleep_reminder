@@ -25,6 +25,11 @@ describe('createBubble', () => {
     expect(element()?.hidden).toBe(true);
   });
 
+  it('marks the line as Vietnamese (QA-004)', () => {
+    createBubble(host).say('có người thật kế bên ròi còn tìm tui chi pè');
+    expect(element()?.closest('[lang]')?.getAttribute('lang')).toBe('vi');
+  });
+
   it('keeps short lines readable for at least 2.5 s by default', () => {
     createBubble(host).say('hi');
     vi.advanceTimersByTime(2499);
