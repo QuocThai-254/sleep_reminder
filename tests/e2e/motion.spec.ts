@@ -251,7 +251,7 @@ test.describe('cold start (AC9.2) @perf', () => {
           viewport: { width: 390, height: 844 },
           isMobile: true,
           hasTouch: true,
-          locale: 'vi-VN',
+          locale: 'en-US',
           timezoneId: TIME_ZONE,
         });
         await context.clock.setFixedTime(local(`${DAY}T${time}`));

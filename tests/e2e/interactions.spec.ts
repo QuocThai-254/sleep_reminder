@@ -106,6 +106,7 @@ test.describe('fixed lines (AC4.3, J5)', () => {
     test(`E-INT-01 ${scene}: a tap on every visible zone shows the owner line verbatim`, async ({
       page,
     }) => {
+      test.slow(); // every zone waits until the character is still: up to 29 s when busy
       await openApp(page, { at: `${DAY}T${time}` });
       await expect(stage(page)).toHaveAttribute('data-scene', scene);
       const gestures = await Gestures.attach(page);
@@ -156,6 +157,7 @@ test.describe('reactions (AC4.1, AC4.2)', () => {
   test('E-INT-03 a tap on every zone in a daytime scene shows a short Vietnamese line', async ({
     page,
   }) => {
+    test.slow(); // every zone waits until the character is still: up to 25 s when busy
     await openApp(page, { at: `${DAY}T09:30` });
     const gestures = await Gestures.attach(page);
     const fixed: readonly string[] = Object.values(FIXED_LINES);
@@ -276,6 +278,7 @@ test.describe('input and comfort (AC4.4)', () => {
     // Regression guard for QA-001 (fixed in caa1986): about half of the serial runs of the swipe
     // sequence below navigated back (browser swipe-to-go-back) while only <body> had
     // `overscroll-behavior`; the root scroller takes it from <html>.
+    test.slow(); // two zones × eight gestures: 18–27 s, at the edge of the default 30 s when busy
     await openApp(page, { at: `${DAY}T19:30` });
     const root = await page.evaluate(
       () => getComputedStyle(document.documentElement).overscrollBehaviorX,
