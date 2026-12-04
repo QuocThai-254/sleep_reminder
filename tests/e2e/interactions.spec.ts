@@ -3,7 +3,7 @@
  * Gestures are real touch, mouse and pen events (support/gestures.ts).
  */
 import type { Page } from '@playwright/test';
-import type { ZoneId } from '../../src/contracts/index.ts';
+import type { ReactionId, ZoneId } from '../../src/contracts/index.ts';
 import {
   DAY,
   FIXED_LINES,
@@ -13,9 +13,55 @@ import {
   openApp,
   stage,
 } from './support/app';
-import { expect, notLanded, qaRecord, test } from './support/fixtures';
+import { expect, qaRecord, test } from './support/fixtures';
 import { Gestures, requireZonePoint, touchableZones, type Point } from './support/gestures';
-import { PROPOSED_REACTION_ATTRIBUTE } from './support/hooks';
+import { CHARACTER_HOOKS } from './support/hooks';
+
+const REACTION = CHARACTER_HOOKS.reactionAttribute;
+/** AC4.3: asleep, he may only turn over or mumble. */
+const ASLEEP: readonly ReactionId[] = ['turn-over', 'sleep-mumble'];
+
+/** In the sleep scene a running reaction must keep him asleep (checked while it plays). */
+async function expectStillAsleep(page: Page, what: string): Promise<void> {
+  const reaction = await page
+    .locator(`[${REACTION}]`)
+    .getAttribute(REACTION, { timeout: 2_000 })
+    .catch(() => null);
+  if (reaction !== null) expect(ASLEEP, `${what}: reaction while asleep`).toContain(reaction);
+}
+
+interface ReactionEntry {
+  id: string;
+  /** `performance.now()` when the attribute appeared and when it went or changed (`null`: running). */
+  start: number;
+  end: number | null;
+}
+
+/** Logs every reaction the character plays, from the `data-reaction` attribute, in the page. */
+async function recordReactions(page: Page): Promise<void> {
+  await page.evaluate((attribute) => {
+    const log: ReactionEntry[] = [];
+    (window as unknown as { __qaReactions: ReactionEntry[] }).__qaReactions = log;
+    new MutationObserver((records) => {
+      const now = performance.now();
+      for (const record of records) {
+        const value = (record.target as Element).getAttribute(attribute);
+        if (value === record.oldValue) continue;
+        const running = log.at(-1);
+        if (running && running.end === null) running.end = now;
+        if (value !== null) log.push({ id: value, start: now, end: null });
+      }
+    }).observe(document.body, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: [attribute],
+      attributeOldValue: true,
+    });
+  }, REACTION);
+}
+
+const reactionLog = (page: Page): Promise<ReactionEntry[]> =>
+  page.evaluate(() => (window as unknown as { __qaReactions: ReactionEntry[] }).__qaReactions);
 import { characterDisplacement } from './support/motion';
 
 const FIXED_SCENES = [
@@ -70,6 +116,7 @@ test.describe('fixed lines (AC4.3, J5)', () => {
         await gestures.tap(await pointFor(page, zone));
         await expect(bubble(page), `tap on ${zone}`).toBeVisible();
         await expect(bubble(page), `tap on ${zone}`).toHaveText(FIXED_LINES[scene]);
+        if (scene === 'sleep') await expectStillAsleep(page, `tap on ${zone}`);
       }
       // AC4.3: in the sleep scene he stays asleep.
       await expect(stage(page)).toHaveAttribute('data-scene', scene);
@@ -80,7 +127,7 @@ test.describe('fixed lines (AC4.3, J5)', () => {
   test('E-INT-02 every gesture shows the owner line in the evening, night-chill and sleep', async ({
     page,
   }) => {
-    notLanded('T23 (02): the stub recognises taps only (no swipes, long press or shake).');
+    test.slow(); // three scenes × eight gestures
     const gestures = await Gestures.attach(page);
     for (const { scene, time } of FIXED_SCENES) {
       await openApp(page, { at: `${DAY}T${time}` });
@@ -98,6 +145,7 @@ test.describe('fixed lines (AC4.3, J5)', () => {
         await resetBubble(page);
         await act(await pointFor(page, 'body'));
         await expect(bubble(page), `${scene}: ${name}`).toHaveText(FIXED_LINES[scene]);
+        if (scene === 'sleep') await expectStillAsleep(page, `${scene}: ${name}`);
       }
       if (scene === 'sleep') await expect(stage(page)).toHaveAttribute('data-pose', 'lie-sleep');
     }
@@ -125,42 +173,66 @@ test.describe('reactions (AC4.1, AC4.2)', () => {
   test('E-INT-04 at least 12 distinct reactions; each ≤ 2.5 s and interruptible', async ({
     page,
   }) => {
-    notLanded(
-      `T23 (02) and the proposed ${PROPOSED_REACTION_ATTRIBUTE} hook on the character root.`,
-    );
+    test.setTimeout(300_000); // about 29 gestures, each waiting for its reaction of 1–2 s to end (~110 s idle, 170 s busy)
     await openApp(page, { at: `${DAY}T15:00` });
     const gestures = await Gestures.attach(page);
-    const root = page.locator(`[${PROPOSED_REACTION_ATTRIBUTE}]`);
-    const seen = new Set<string>();
-    const zones = (await touchableZones(page)).map(({ zone }) => zone);
-    for (const zone of zones) {
-      for (const count of [1, 2, 3]) {
-        await gestures.multiTap(await pointFor(page, zone), count);
-        await expect(root).toHaveCount(1);
-        seen.add((await root.getAttribute(PROPOSED_REACTION_ATTRIBUTE)) ?? '');
-        const started = Date.now();
-        await expect(root).toHaveCount(0, { timeout: 4_000 });
-        expect(Date.now() - started, `reaction after ${count} tap(s) on ${zone}`).toBeLessThan(
-          2_700,
-        );
+    await recordReactions(page);
+    // Each gesture starts a reaction; the next one waits until it has ended.
+    const play = async (what: string, act: () => Promise<void>): Promise<void> => {
+      const before = (await reactionLog(page)).length;
+      await act();
+      await expect
+        .poll(async () => (await reactionLog(page)).length, {
+          message: `${what} starts a reaction`,
+          timeout: 3_000,
+        })
+        .toBeGreaterThan(before);
+      await expect
+        .poll(async () => (await reactionLog(page)).at(-1)?.end ?? null, {
+          message: `${what}: the reaction ends`,
+          timeout: 4_000,
+        })
+        .not.toBeNull();
+    };
+    for (const { zone } of await touchableZones(page)) {
+      for (const taps of [1, 2, 3]) {
+        await play(`${taps} tap(s) on ${zone}`, async () => {
+          await gestures.multiTap(await pointFor(page, zone), taps);
+        });
       }
-      await gestures.longPress(await pointFor(page, zone));
-      seen.add((await root.getAttribute(PROPOSED_REACTION_ATTRIBUTE)) ?? '');
+      await play(`long press on ${zone}`, async () => {
+        await gestures.longPress(await pointFor(page, zone));
+      });
     }
     for (const direction of ['left', 'right', 'up', 'down'] as const) {
-      await gestures.swipe(await pointFor(page, 'body'), direction);
-      seen.add((await root.getAttribute(PROPOSED_REACTION_ATTRIBUTE)) ?? '');
+      await play(`swipe ${direction}`, async () => {
+        await gestures.swipe(await pointFor(page, 'body'), direction);
+      });
     }
-    await gestures.shake();
-    seen.add((await root.getAttribute(PROPOSED_REACTION_ATTRIBUTE)) ?? '');
-    seen.delete('');
-    expect(seen.size, [...seen].join(', ')).toBeGreaterThanOrEqual(12);
+    await play('shake', () => gestures.shake());
+    const log = await reactionLog(page);
+    const ids = new Set(log.map((entry) => entry.id));
+    expect(ids.size, [...ids].join(', ')).toBeGreaterThanOrEqual(12);
+    for (const entry of log) {
+      expect((entry.end ?? Infinity) - entry.start, `${entry.id} lasts at most 2.5 s`).toBeLessThan(
+        2_500,
+      );
+    }
 
-    // A new gesture interrupts the running reaction.
+    // A new gesture interrupts the running reaction: it ends when the next one starts. A swipe is
+    // recognised on release (a single tap waits for a possible second tap).
+    const before = log.length;
     await gestures.longPress(await requireZonePoint(page, 'body'));
-    const first = await root.getAttribute(PROPOSED_REACTION_ATTRIBUTE);
-    await gestures.tap(await requireZonePoint(page, 'feet'));
-    await expect(root).not.toHaveAttribute(PROPOSED_REACTION_ATTRIBUTE, first ?? '');
+    await gestures.swipe(await requireZonePoint(page, 'body'), 'up');
+    await expect
+      .poll(async () => (await reactionLog(page)).length, { timeout: 3_000 })
+      .toBeGreaterThanOrEqual(before + 2);
+    const [first, second] = (await reactionLog(page)).slice(before);
+    expect(second?.id, 'the swipe starts another reaction').not.toBe(first?.id);
+    expect(first?.end, 'the long-press reaction ends when the swipe reaction starts').toBeCloseTo(
+      second?.start ?? 0,
+      -2,
+    );
   });
 });
 

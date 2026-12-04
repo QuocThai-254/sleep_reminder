@@ -5,13 +5,29 @@
 import type { Locator, Page } from '@playwright/test';
 import { TEST_IDS } from '../../src/contracts/index.ts';
 import { DAY, FIXED_LINES, bubble, character, openApp } from './support/app';
-import { expect, test } from './support/fixtures';
+import { openDebugPanel } from './support/debug';
+import { expect, knownDefect, test } from './support/fixtures';
 import { Gestures, requireZonePoint } from './support/gestures';
+import { AREA_HOOKS, DEBUG_HOOKS } from './support/hooks';
 
 const SHEETS = [
   { button: TEST_IDS.wardrobeButton, sheet: TEST_IDS.wardrobe, name: 'Wardrobe' },
   { button: TEST_IDS.settingsButton, sheet: TEST_IDS.settings, name: 'Settings' },
 ] as const;
+
+/** The value of the nearest `lang` attribute. */
+const language = (locator: Locator): Promise<string> =>
+  locator.evaluate((element) => element.closest('[lang]')?.getAttribute('lang') ?? '');
+
+/** Shows the first-run flow from the debug panel (on Android it runs at the first start). */
+async function showOnboarding(page: Page): Promise<Locator> {
+  const panel = await openDebugPanel(page, 'app');
+  await panel.locator(DEBUG_HOOKS.action('onboarding')).click();
+  const dialog = page.getByTestId(AREA_HOOKS.onboarding);
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByTestId(AREA_HOOKS.onboardingNext)).toBeEnabled();
+  return dialog;
+}
 
 /** The `data-testid` of the focused element itself. */
 const focusedTestId = (page: Page): Promise<string | null> =>
@@ -140,8 +156,6 @@ test.describe('accessibility', () => {
     const gestures = await Gestures.attach(page);
     await gestures.tap(await requireZonePoint(page, 'body'));
     await expect(bubble(page)).toHaveText(FIXED_LINES.evening);
-    const language = (locator: Locator): Promise<string> =>
-      locator.evaluate((element) => element.closest('[lang]')?.getAttribute('lang') ?? '');
     expect(await language(bubble(page)), 'speech bubble').toMatch(/^vi\b/);
 
     await page.evaluate(() => {
@@ -157,5 +171,62 @@ test.describe('accessibility', () => {
     });
     const body = page.getByTestId(TEST_IDS.toast).first().getByText('Bé bi cưng iu');
     expect(await language(body), 'notification text').toMatch(/^vi\b/);
+  });
+
+  test('E-A11Y-07 the first-run flow takes the focus and keeps it from step to step', async ({
+    page,
+  }) => {
+    knownDefect(
+      'QA-007',
+      '05, onboarding: focus() runs while the button is still disabled, so the focus stays outside.',
+    );
+    await openApp(page, { at: `${DAY}T19:30` });
+    const dialog = await showOnboarding(page);
+    const inside = (): Promise<boolean> => focusInside(page, AREA_HOOKS.onboarding);
+    await expect.poll(inside, { message: 'focus moves into the dialog when it opens' }).toBe(true);
+    await page.keyboard.press('Enter');
+    await expect(dialog).toHaveAttribute('data-step', '2');
+    await expect.poll(inside, { message: 'focus stays in the dialog on step 2' }).toBe(true);
+    // "Not now" leads to a step without that button: the focus must not vanish with it.
+    await dialog.getByTestId(AREA_HOOKS.onboardingSkip).focus();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toHaveAttribute('data-step', '3');
+    await expect.poll(inside, { message: 'focus stays in the dialog on step 3' }).toBe(true);
+  });
+
+  test('E-A11Y-08 Tab never reaches the controls behind the first-run dialog', async ({ page }) => {
+    knownDefect(
+      'QA-008',
+      '05, onboarding: Tab reaches the toolbar and the debug panel behind the modal dialog.',
+    );
+    await openApp(page, { at: `${DAY}T19:30` });
+    const dialog = await showOnboarding(page);
+    await dialog.getByTestId(AREA_HOOKS.onboardingNext).focus();
+    // Inside the dialog, or out of the page (a background made `inert`): both keep the dialog modal.
+    const escaped = (): Promise<string | null> =>
+      page.evaluate((id) => {
+        const active = document.activeElement;
+        const root = document.querySelector(`[data-testid="${id}"]`);
+        if (!active || active === document.body || root?.contains(active)) return null;
+        return active.getAttribute('data-testid') ?? active.tagName.toLowerCase();
+      }, AREA_HOOKS.onboarding);
+    for (const key of ['Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab']) {
+      await page.keyboard.press(key);
+      expect(await escaped(), `${key} reaches a control behind the dialog`).toBeNull();
+    }
+  });
+
+  test('E-A11Y-09 the diary value "khò khò" is marked lang="vi"', async ({ page }) => {
+    knownDefect('QA-009', '05, diary: the value inherits lang="en".');
+    await openApp(page, { at: `${DAY}T09:00` });
+    const panel = await openDebugPanel(page, 'diary');
+    await panel.locator(DEBUG_HOOKS.preset('asleep-2310')).click();
+    await expect(panel.getByTestId(DEBUG_HOOKS.diaryEntries)).toContainText('23:10');
+    await panel.locator('summary').first().click();
+    await page.getByTestId(TEST_IDS.settingsButton).click();
+    await page.getByTestId(AREA_HOOKS.openDiary).click();
+    const value = page.getByTestId(TEST_IDS.diary).getByText('khò khò');
+    await expect(value).toBeVisible();
+    expect(await language(value), 'diary value').toMatch(/^vi\b/);
   });
 });
