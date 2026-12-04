@@ -20,13 +20,11 @@
   display: flex;
   gap: var(--sr-space-3);
   width: 100%;
-  max-width: 420px;
-  padding: var(--sr-space-3) var(--sr-space-4) 14px var(--sr-space-3);
+  max-width: var(--sr-toast-max-width);
+  padding: var(--sr-space-3) var(--sr-space-4) var(--sr-toast-padding-bottom) var(--sr-space-3);
   border-radius: var(--sr-radius-lg);
   background: var(--sr-color-surface-solid);
-  box-shadow:
-    var(--sr-shadow-lg),
-    0 0 0 1px rgb(74 50 38 / 0.06);
+  box-shadow: var(--sr-shadow-lg), var(--sr-shadow-hairline);
   color: var(--sr-color-text);
   cursor: grab;
   touch-action: none;
@@ -52,15 +50,15 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
+  width: var(--sr-toast-icon-size);
+  height: var(--sr-toast-icon-size);
+  border-radius: var(--sr-radius-icon);
   background: linear-gradient(140deg, var(--sr-peach-200), var(--sr-pink-400));
 }
 
 .sr-toast__icon > svg {
-  width: 22px;
-  height: 22px;
+  width: var(--sr-toast-glyph-size);
+  height: var(--sr-toast-glyph-size);
   fill: var(--sr-white);
 }
 
@@ -71,31 +69,31 @@
 
 .sr-toast__meta {
   display: flex;
-  gap: 6px;
-  margin: 0 0 2px;
+  gap: var(--sr-toast-meta-gap);
+  margin: 0 0 var(--sr-toast-meta-spacing);
   color: var(--sr-color-text-soft);
   font-size: var(--sr-text-xs);
   line-height: var(--sr-leading-tight);
 }
 
 .sr-toast__time::before {
-  margin-right: 6px;
+  margin-right: var(--sr-toast-meta-gap);
   content: '·';
 }
 
 .sr-toast__title {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--sr-text-notification);
   font-weight: var(--sr-font-weight-bold);
   line-height: var(--sr-leading-tight);
 }
 
 .sr-toast__body {
   display: -webkit-box;
-  margin: 3px 0 0;
+  margin: var(--sr-toast-body-spacing) 0 0;
   overflow: hidden;
-  font-size: 15px;
-  line-height: 1.4;
+  font-size: var(--sr-text-notification);
+  line-height: var(--sr-leading-snug);
   overflow-wrap: break-word;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
@@ -104,7 +102,7 @@
 
 @keyframes sr-toast-in {
   from {
-    transform: translateY(-24px) scale(0.98);
+    transform: translateY(calc(-1 * var(--sr-space-5))) scale(0.98);
     opacity: 0;
   }
 }

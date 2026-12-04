@@ -1,8 +1,10 @@
 /* Design system (session 01): tokens shared by every area, the app font and global resets.
-   Use the semantic tokens (--sr-color-*, --sr-radius-*, --sr-shadow-*, --sr-space-*, --sr-text-*,
-   --sr-duration-*, --sr-ease-*) rather than raw palette steps, and never hard-code colours that the
-   palette already has. Warm pastel palette matching the approved concept art: cream background,
-   soft pink accent, peach, mint, lavender and dark-brown text like the art outlines. */
+   Use the semantic tokens (--sr-color-*, --sr-radius-*, --sr-shadow-*, --sr-border-*, --sr-space-*,
+   --sr-text-*, --sr-leading-*, --sr-icon-*, --sr-duration-*, --sr-ease-*) rather than raw palette steps,
+   and never hard-code colours that the palette already has. Sizes that belong to one piece of UI
+   chrome (toolbar, sheets, speech bubble, toasts) are the component metrics at the end of :root.
+   Warm pastel palette matching the approved concept art: cream background, soft pink accent, peach,
+   mint, lavender and dark-brown text like the art outlines. */
 @import './fonts.css';
 
 :root {
@@ -41,6 +43,8 @@
   --sr-color-accent-soft: var(--sr-pink-100);
   --sr-color-focus: var(--sr-pink-600);
   --sr-color-backdrop: rgb(74 50 38 / 0.32);
+  /* brown-900 at 6 %: the faint ring around cards on light surfaces */
+  --sr-color-hairline: rgb(74 50 38 / 0.06);
 
   /* Shape and depth (warm brown shadows) */
   --sr-radius-xs: 6px;
@@ -49,9 +53,18 @@
   --sr-radius-lg: 22px;
   --sr-radius-xl: 28px;
   --sr-radius-pill: 999px;
+  /* corners of an app-icon tile */
+  --sr-radius-icon: 12px;
   --sr-shadow-sm: 0 2px 6px rgb(110 70 50 / 0.12);
   --sr-shadow-md: 0 6px 18px rgb(110 70 50 / 0.16);
   --sr-shadow-lg: 0 14px 36px rgb(110 70 50 / 0.2);
+  --sr-shadow-hairline: 0 0 0 1px var(--sr-color-hairline);
+
+  /* Lines */
+  /* the dark-brown outline drawn like the art's ink lines (speech bubble and its tail) */
+  --sr-border-outline: 2.5px;
+  /* the white ring around round buttons */
+  --sr-border-ring: 3px;
 
   /* Spacing */
   --sr-space-1: 4px;
@@ -72,8 +85,19 @@
   --sr-text-md: 16px;
   --sr-text-lg: 18px;
   --sr-text-xl: 22px;
+  /* notification title and text, between sm and md */
+  --sr-text-notification: 15px;
+  /* the character's speech, between md and lg */
+  --sr-text-speech: 17px;
   --sr-leading-tight: 1.25;
+  --sr-leading-snug: 1.4;
   --sr-leading-normal: 1.45;
+
+  /* Icons: two-tone line icons drawn on a 24-unit grid */
+  --sr-icon-sm: 20px;
+  --sr-icon-md: 24px;
+  --sr-icon-lg: 28px;
+  --sr-icon-stroke: 1.7;
 
   /* Motion; honour prefers-reduced-motion where it moves things around. */
   --sr-duration-fast: 120ms;
@@ -81,6 +105,8 @@
   --sr-duration-slow: 400ms;
   --sr-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --sr-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  /* how far a raised button rises on hover */
+  --sr-hover-lift: 2px;
 
   /* Stacking inside the stage, bottom to top. The overlay is one layer above the stage and the
      toolbar; its children keep this order: speech bubble < sheets < debug panel < toasts (QA-005). */
@@ -97,6 +123,29 @@
   --sr-safe-right: env(safe-area-inset-right, 0px);
   --sr-safe-bottom: env(safe-area-inset-bottom, 0px);
   --sr-safe-left: env(safe-area-inset-left, 0px);
+  /* Floating UI (speech bubble, debug panel) stays this far below --sr-safe-top, clear of the toasts. */
+  --sr-top-clearance: 56px;
+
+  /* Component metrics of the UI chrome (session 01) */
+  --sr-toolbar-button-size: 54px;
+  --sr-sheet-padding-top: 22px;
+  --sr-sheet-handle-width: 40px;
+  --sr-sheet-handle-height: 5px;
+  --sr-sheet-close-size: 40px;
+  --sr-bubble-max-width: 320px;
+  --sr-bubble-padding: 11px 18px 12px;
+  /* the tail is a square turned 45°: its size, how far it hangs below the bubble, and its tip */
+  --sr-bubble-tail-size: 16px;
+  --sr-bubble-tail-drop: 9px;
+  --sr-bubble-tail-tip: 12px;
+  --sr-bubble-tail-radius: 4px;
+  --sr-toast-max-width: 420px;
+  --sr-toast-padding-bottom: 14px;
+  --sr-toast-icon-size: 38px;
+  --sr-toast-glyph-size: 22px;
+  --sr-toast-meta-gap: 6px;
+  --sr-toast-meta-spacing: 2px;
+  --sr-toast-body-spacing: 3px;
 
   /* Aliases for code written before the design system; prefer the tokens above. */
   --sr-ink: var(--sr-color-text);

@@ -61,10 +61,10 @@
 
   display: grid;
   place-items: center;
-  width: 54px;
-  height: 54px;
+  width: var(--sr-toolbar-button-size);
+  height: var(--sr-toolbar-button-size);
   padding: 0;
-  border: 3px solid var(--sr-white);
+  border: var(--sr-border-ring) solid var(--sr-white);
   border-radius: var(--sr-radius-pill);
   background: var(--sr-button-bg);
   color: var(--sr-color-outline);
@@ -94,7 +94,7 @@
 @media (hover: hover) {
   .sr-toolbar__button:hover {
     box-shadow: var(--sr-shadow-lg);
-    transform: translateY(-2px);
+    transform: translateY(calc(-1 * var(--sr-hover-lift)));
   }
 }
 
@@ -103,27 +103,27 @@
 }
 
 .sr-toolbar__button .sr-icon {
-  width: 28px;
-  height: 28px;
+  width: var(--sr-icon-lg);
+  height: var(--sr-icon-lg);
 }
 
 /* Two-tone icons: pastel-filled shapes with the dark-brown outline of the art. */
 .sr-icon {
-  width: 24px;
-  height: 24px;
+  width: var(--sr-icon-md);
+  height: var(--sr-icon-md);
 }
 
 .sr-icon__body {
   fill: var(--sr-white);
   stroke: currentColor;
-  stroke-width: 1.7;
+  stroke-width: var(--sr-icon-stroke);
   stroke-linejoin: round;
 }
 
 .sr-icon__line {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.7;
+  stroke-width: var(--sr-icon-stroke);
   stroke-linecap: round;
 }
 
@@ -169,7 +169,7 @@
   position: relative;
   max-height: 80%;
   overflow: auto;
-  padding: 22px calc(var(--sr-space-4) + var(--sr-safe-right))
+  padding: var(--sr-sheet-padding-top) calc(var(--sr-space-4) + var(--sr-safe-right))
     calc(var(--sr-space-4) + var(--sr-safe-bottom)) calc(var(--sr-space-4) + var(--sr-safe-left));
   border-radius: var(--sr-radius-xl) var(--sr-radius-xl) 0 0;
   background: var(--sr-color-surface-solid);
@@ -180,10 +180,10 @@
 /* Grab handle. */
 .sr-sheet__panel::before {
   position: absolute;
-  top: 8px;
+  top: var(--sr-space-2);
   left: 50%;
-  width: 40px;
-  height: 5px;
+  width: var(--sr-sheet-handle-width);
+  height: var(--sr-sheet-handle-height);
   border-radius: var(--sr-radius-pill);
   background: var(--sr-brown-400);
   opacity: 0.45;
@@ -210,8 +210,8 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: var(--sr-sheet-close-size);
+  height: var(--sr-sheet-close-size);
   padding: 0;
   border: 0;
   border-radius: var(--sr-radius-pill);
@@ -221,13 +221,13 @@
 }
 
 .sr-sheet__close .sr-icon {
-  width: 20px;
-  height: 20px;
+  width: var(--sr-icon-sm);
+  height: var(--sr-icon-sm);
 }
 
 @keyframes sr-sheet-in {
   from {
-    transform: translateY(24px);
+    transform: translateY(var(--sr-space-5));
     opacity: 0;
   }
 }

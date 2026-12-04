@@ -84,6 +84,9 @@ Show that every new guard, check or test fails without the fix (run it against t
 ## 12. Browsers for tests
 - Unit tests: Vitest + jsdom (+ fake-indexeddb). E2E: Playwright.
 - Locally, Playwright uses the installed Edge browser (`channel: 'msedge'`) because browser downloads may be blocked; CI installs Chromium. Do not commit downloaded browsers.
+- Each session runs e2e on its own port so worktrees never share a server: `$env:E2E_PORT = '<port>'; npm run e2e`
+  (01: 4173, 02: 4182, 03: 4183, 04: 4184, 05: 4185, 06: 4186, supervisor: 4199). Playwright never reuses a running
+  server (`reuseExistingServer: false`), so a busy port fails loudly instead of testing another branch.
 
 ## 13. Clean up
 Stop your servers, delete temporary files, test output and config entries you created. Leave the worktree clean except for your commits.
@@ -101,4 +104,13 @@ Short: SHAs, what changed, evidence, decisions you took (with reasons), open ris
 - The stage fills phones edge to edge; use the stage box and `--sr-safe-top/right/bottom/left` (src/styles/base.css)
   for anything near the screen edges.
 - GitHub Actions may be unavailable (owner account billing); local verification and local Android builds are the gate.
+- Android builds: `npm run android:sync` / `npm run android:build` (scripts/android.mjs; JDK 21 + Android SDK via
+  JAVA_HOME / ANDROID_HOME set per process). Never run the Capacitor CLI interactively or through `npx cap`: its
+  telemetry is opt-out and sends usage data when it runs in an interactive terminal; the script runs it
+  non-interactively from node_modules.
+- Stop every dev server, preview server, emulator and Gradle daemon you start as soon as you no longer need it.
+- The Android tools (AGP, emulator, adb) may create `~/.android` (analytics settings, adb keys) even when
+  `ANDROID_USER_HOME` points into the toolchain folder; delete it after builds and emulator runs.
+- Git's default merge message contains the branch name (a blocked term here): every merge, including merges of `main`
+  into your own branch, uses an explicit neutral `-m` message.
 - The debug panel (`?debug=1`) must never ship in the Android build (`import.meta.env.VITE_TARGET === 'android'`).
