@@ -6,7 +6,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { SCENE_IDS, TEST_IDS } from '../../src/contracts/index.ts';
 import { DAY, SEED, appUrl, expectScene, local, openApp, stage } from './support/app';
-import { expect, knownDefect, test } from './support/fixtures';
+import { expect, test } from './support/fixtures';
 import { openDebugPanel as openPanel } from './support/debug';
 import { DEBUG_HOOKS } from './support/hooks';
 import { putSettings } from './support/storage';
@@ -113,7 +113,7 @@ test.describe('debug panel (AC8.2)', () => {
   });
 
   test('E-DBG-09 an unreadable saved debug clock is ignored', async ({ page }) => {
-    knownDefect('QA-012', '01, main.ts: a debugClock offset that is not a number stops the start.');
+    // Regression guard for QA-012 (fixed in ee4931e).
     await openApp(page, { at: `${DAY}T09:30` });
     await putSettings(page, { debugClock: { offsetMs: 'x', speed: 1 } });
     await page.goto(appUrl({ at: `${DAY}T19:30` }));
