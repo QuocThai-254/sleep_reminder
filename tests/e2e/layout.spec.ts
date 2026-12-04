@@ -15,8 +15,9 @@ import {
   openApp,
   stage,
 } from './support/app';
-import { expect, test } from './support/fixtures';
+import { expect, knownDefect, test } from './support/fixtures';
 import { Gestures, requireZonePoint } from './support/gestures';
+import { distinctImages } from './support/motion';
 
 interface Box {
   x: number;
@@ -245,6 +246,28 @@ test.describe('safe areas (AC6.3)', () => {
 
 test.describe('sheets on a small phone', () => {
   test.use({ viewport: { width: 360, height: 800 } });
+
+  test('E-LAY-08 the speech bubble never paints over an open sheet', async ({ page }) => {
+    knownDefect(
+      'QA-005',
+      '01: .sr-bubble has z-index 1, .sr-sheet none, so the bubble covers sheets',
+    );
+    await openApp(page, { at: `${DAY}T22:30` });
+    const gestures = await Gestures.attach(page);
+    await gestures.tap(await requireZonePoint(page, 'body'));
+    await expect(bubble(page)).toBeVisible();
+    await page.getByTestId(TEST_IDS.wardrobeButton).click();
+    // The opaque panel of the sheet: behind the translucent backdrop the bubble may stay visible.
+    const panel = page.getByTestId(TEST_IDS.wardrobe).locator(':scope > section');
+    await box(page, TEST_IDS.wardrobe); // wait until the sheet has settled
+    const withBubble = (await panel.screenshot()).toString('base64');
+    await bubble(page).evaluate((element) => {
+      element.style.visibility = 'hidden';
+    });
+    const withoutBubble = (await panel.screenshot()).toString('base64');
+    // The same panel with and without the bubble: it is hidden or painted below the sheet.
+    expect(await distinctImages(page, [withBubble, withoutBubble], 0.002)).toEqual([[0, 1]]);
+  });
 
   test('E-LAY-07 the wardrobe and settings fit and scroll inside themselves', async ({ page }) => {
     await openApp(page, { at: `${DAY}T09:30` });

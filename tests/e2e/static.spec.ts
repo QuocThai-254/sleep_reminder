@@ -112,10 +112,14 @@ test.describe('static checks', () => {
   test('E-STA-03 Android manifest: only the permitted permissions, no backup, nothing exported', () => {
     const manifestPath = join(ROOT, 'android/app/src/main/AndroidManifest.xml');
     if (!existsSync(manifestPath)) notLanded('T43 (05): no Android project yet.');
-    const manifest = readFileSync(manifestPath, 'utf8');
-    const permissions = [...manifest.matchAll(/<uses-permission[^>]*android:name="([^"]+)"/g)].map(
-      (match) => match[1]!.replace(/^android\.permission\./, ''),
-    );
+    const manifest = readFileSync(manifestPath, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+    // `tools:node="remove"` entries strip what a library would merge in; they request nothing.
+    const isRemoval = (tag: string): boolean => /\btools:node="remove(All)?"/.test(tag);
+    const nameOf = (tag: string): string =>
+      (/android:name="([^"]+)"/.exec(tag)?.[1] ?? tag).replace(/^android\.permission\./, '');
+    const tags = [...manifest.matchAll(/<uses-permission[^>]*>/g)].map((match) => match[0]);
+    const requested = tags.filter((tag) => !isRemoval(tag)).map(nameOf);
+    const removed = tags.filter(isRemoval).map(nameOf);
     const allowed = [
       'POST_NOTIFICATIONS',
       'USE_EXACT_ALARM',
@@ -123,17 +127,23 @@ test.describe('static checks', () => {
       'RECEIVE_BOOT_COMPLETED',
       'WAKE_LOCK',
       'PACKAGE_USAGE_STATS',
+      // Supervisor decision 2026-12-04: haptics (AC4.4) need it in the WebView; AC9.4 lists it.
+      'VIBRATE',
     ];
     expect(
-      permissions.filter((name) => !allowed.includes(name)),
+      requested.filter((name) => !allowed.includes(name)),
       'permissions outside AC9.4',
     ).toEqual([]);
-    expect(permissions, 'ADR-006: no INTERNET permission').not.toContain('INTERNET');
+    expect(requested, 'ADR-006: no INTERNET permission').not.toContain('INTERNET');
+    expect(
+      removed,
+      'ADR-006: INTERNET removed explicitly, so no library can merge it in',
+    ).toContain('INTERNET');
     expect(manifest).toMatch(/android:allowBackup="false"/);
     expect(manifest).not.toMatch(/android:usesCleartextTraffic="true"/);
     const exported = [...manifest.matchAll(/<(activity|service|receiver|provider)\b[^>]*>/g)]
       .map((match) => match[0])
-      .filter((tag) => /android:exported="true"/.test(tag));
+      .filter((tag) => !isRemoval(tag) && /android:exported="true"/.test(tag));
     expect(exported.length, 'only the launcher activity is exported').toBeLessThanOrEqual(1);
   });
 

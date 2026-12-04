@@ -66,11 +66,15 @@ Then:
 When a guard, a test hook or the e2e suite changed, show that the checks still fail on bad input, in the snapshot:
 ```powershell
 Set-Content leak.txt ('ghp_' + 'a' * 36); npm run check:denylist; $LASTEXITCODE; Remove-Item leak.txt   # expect 1
-node scripts/check-size.mjs --max-kb 1; $LASTEXITCODE                                                  # expect 1
+node scripts/check-size.mjs --max-code-kb 50; $LASTEXITCODE                                            # expect 1
 ```
-Lockfile guard: add `"resolved": "https://registry.example.com/x.tgz"` to a package entry of `package-lock.json`, run
-`npm run check:lockfile` (expect 1), restore the file. For e2e changes, apply one deliberate defect at a time to a copy
-of the snapshot, show that the test fails, then discard the copy. Controls used for the first version of the suite:
+Read `$LASTEXITCODE` right after the command; piping the output through `Select-Object -First` can stop the command
+early and hide its exit code. An unknown flag of `check-size.mjs` falls back to the default budget, so use the flags of
+its usage line. Lockfile guard: add `"resolved": "https://registry.example.com/x.tgz"` to a package entry of
+`package-lock.json`, run `npm run check:lockfile` (expect 1), restore the file. For e2e changes, apply one deliberate
+defect at a time to a copy of the snapshot, show that the test fails, then discard the copy. A positive control (PC)
+applies the intended behaviour of a pending feature and must pass, so the test does not block the feature when it lands.
+Run the controls of pending tests with `QA_STRICT=1`. Controls so far:
 
 | Control | Deliberate defect | Test that must fail |
 |---|---|---|
@@ -97,6 +101,17 @@ of the snapshot, show that the test fails, then discard the copy. Controls used 
 | NC-21 | lunch never in the kitchen | E-SCN-08 |
 | NC-22 | reactions without a line | E-INT-03 |
 | NC-23 | the "Asleep 23:10" preset actually locks at 23:50 | E-DIA-06 (the expectation is independent of the preset) |
+| NC-24 | the scene clock never updates after the first render | E-SCN-09 |
+| NC-25 | an analog clock (`scene-clock`, `datetime`) whose `datetime` never updates | E-SCN-09 |
+| PC-01 | an analog clock with a correct `datetime` and no digits in its text | E-SCN-09 must pass |
+| NC-26 | the INTERNET removal entry removes another name | E-STA-03 (INTERNET removed explicitly) |
+| NC-27 | `<uses-permission android:name="android.permission.INTERNET" />` | E-STA-03 |
+| NC-28 | ACCESS_FINE_LOCATION requested (multi-line tag) | E-STA-03 |
+| NC-29 | an exported service | E-STA-03 |
+| PC-02 | VIBRATE requested, a permission inside an XML comment | E-STA-03 must pass |
+| NC-30 | special poses show `wardrobe-note` but a pick still applies (strict) | E-WRD-04 |
+| PC-03 | special poses show `wardrobe-note` and ignore picks (strict) | E-WRD-04 must pass |
+| — | QA-005 fix `.sr-sheet { z-index: 2 }` (positive) / no fix (negative) | E-LAY-08 passes / fails |
 
 ### 3.5 Security review of new code paths
 `git diff --stat $prev $sha`, then read every changed file of `index.html`, `public/`, `src/`, `android/`,
@@ -144,8 +159,9 @@ The Android-target web build is checked by the suite (E-BLD-*). For an APK candi
 TEST_PLAN §6 that the change touches (all of them before G3 and G4) and record phone model, Android version and results.
 
 ## 4. Verdict
-- **PASS** when every command of §3.1–§3.3 succeeds (expected failures only for listed known defects) and there is no
-  Blocker or Major finding.
+- **PASS** when every command of §3.1–§3.3 succeeds (expected failures only for listed known defects) and the SHA adds no
+  Blocker or Major finding. A Major finding that is already listed in TEST_PLAN §7 with an owner and an approved fix, and
+  that the SHA neither introduced nor worsened, is reported again but does not block. A Blocker always blocks.
 - **FAIL** otherwise. Severities:
   - Blocker: a gate command fails; a Must AC is broken; data loss or an unsafe upgrade; a security or privacy problem
     (network request, secret, personal data, extra permission); a forbidden identity or term in the history.

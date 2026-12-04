@@ -3,6 +3,7 @@
  * Time comes from the debug URL parameters (`at`, `speed`, `seed`) or from Playwright's fake clock,
  * which drives the app's own timers at speed 1 without waiting in real time.
  */
+import type { Locator } from '@playwright/test';
 import type { SceneId } from '../../src/contracts/index.ts';
 import {
   DAY,
@@ -17,6 +18,13 @@ import {
   stageHooks,
 } from './support/app';
 import { expect, notLanded, setPageHidden, test } from './support/fixtures';
+import { PROPOSED_HOOKS } from './support/hooks';
+
+/** `HH:MM` of the scene clock: its `datetime` (the approved `scene-clock` hook, 03) or its text. */
+async function clockTime(clock: Locator): Promise<string | undefined> {
+  const source = (await clock.getAttribute('datetime')) ?? (await clock.textContent()) ?? '';
+  return /(\d{2}:\d{2})/.exec(source)?.[1];
+}
 
 test.describe('scene per time (PROJECT §3, AC1.1)', () => {
   for (const { time, scene } of SCENE_TIMES) {
@@ -205,11 +213,18 @@ test.describe('real-time details (AC1.5, AC6.2)', () => {
     await page.clock.install({ time: local(`${DAY}T19:07:00`) });
     await page.clock.pauseAt(local(`${DAY}T19:07:30`));
     await openApp(page, { debug: true });
-    const clock = stage(page).locator('time').first();
+    // Until 03 ships the hook, the first <time> in the stage; an analog clock keeps `datetime`.
+    const clock = stage(page)
+      .getByTestId(PROPOSED_HOOKS.sceneClock)
+      .or(stage(page).locator('time'))
+      .first();
     await expect(clock).toBeVisible();
-    await expect(clock).toHaveText(/\b19:07\b/);
+    await expect.poll(() => clockTime(clock)).toBe('19:07');
     await page.clock.runFor(60_000);
-    await expect(clock).toHaveText(/\b19:08\b/);
+    await expect.poll(() => clockTime(clock)).toBe('19:08');
+    if ((await clock.getAttribute('datetime')) !== null) {
+      await expect(clock).toHaveAttribute('datetime', new RegExp(`^${DAY}T19:08`));
+    }
   });
 
   test('E-SCN-10 a scene change cross-fades in at most 800 ms', async ({ page }) => {

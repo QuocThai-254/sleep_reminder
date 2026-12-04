@@ -13,7 +13,7 @@ import {
   openApp,
   stage,
 } from './support/app';
-import { expect, knownDefect, notLanded, qaRecord, test } from './support/fixtures';
+import { expect, notLanded, qaRecord, test } from './support/fixtures';
 import { Gestures, requireZonePoint, touchableZones, type Point } from './support/gestures';
 import { PROPOSED_REACTION_ATTRIBUTE } from './support/hooks';
 import { characterDisplacement } from './support/motion';
@@ -201,10 +201,9 @@ test.describe('input and comfort (AC4.4)', () => {
   });
 
   test('E-INT-08 swipes never navigate the browser back, zoom or scroll', async ({ page }) => {
-    // QA-001: about half of the serial runs of the swipe sequence below navigated back to the
-    // previous page (browser swipe-to-go-back). The root scroller takes `overscroll-behavior` from
-    // <html>, but base.css sets it on <body>; `touch-action: none` on the character also prevents it.
-    knownDefect('QA-001', '01, base.css; 02 for touch-action on the character');
+    // Regression guard for QA-001 (fixed in caa1986): about half of the serial runs of the swipe
+    // sequence below navigated back (browser swipe-to-go-back) while only <body> had
+    // `overscroll-behavior`; the root scroller takes it from <html>.
     await openApp(page, { at: `${DAY}T19:30` });
     const root = await page.evaluate(
       () => getComputedStyle(document.documentElement).overscrollBehaviorX,
