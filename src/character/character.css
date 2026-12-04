@@ -1,5 +1,16 @@
 /* Character (session 02): raster sprites animated in code (ADR-017). */
 
+/* The HTML wrapper around the SVG: it carries the idle body motion (composited; Chrome cannot
+   composite `scale`/`rotate` on an SVG element) and the looping idle overlays. */
+.sr-char-rig {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  /* Ground contact (200, 590) of the 400 × 600 viewBox: he breathes and sways from his feet. */
+  transform-origin: 50% 98.333%;
+}
+
 .sr-char {
   display: block;
   width: 100%;
@@ -13,7 +24,7 @@
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
-  /* Ground contact (200, 590) of the 400 × 600 viewBox: he breathes, hops and sways from his feet. */
+  /* Ground contact (200, 590) of the 400 × 600 viewBox: reactions hop, squash and spin from his feet. */
   transform-origin: 50% 98.333%;
 }
 
@@ -42,27 +53,33 @@
   transform-origin: center;
 }
 
-/* Idle motion of the whole figure (full motion only). The values follow an ease-in-out curve in
-   sub-pixel steps (about 0.3 px every 0.2–0.5 s): it looks continuous, stays composited, and the
-   element still holds still between two frames, which screenshot tools wait for. */
-.sr-char[data-motion='full'][data-pose='stand'] {
+/* Idle motion of the whole figure (full motion only), on the rig. The values follow an ease-in-out
+   curve in sub-pixel steps (about 0.3 px every 0.2–0.5 s): it looks continuous, runs on the
+   compositor, and the element still holds still between two frames, which screenshot tools wait for. */
+.sr-char-rig[data-motion='full'] {
+  /* Its own layer at one raster scale: without it, the layer is drawn again at a new scale a moment
+     after a pause takes the animation off the compositor, and the hidden app changes (E-MOT-03). */
+  will-change: transform;
+}
+
+.sr-char-rig[data-motion='full'][data-pose='stand'] {
   animation:
     sr-char-breathe 3.6s steps(4, jump-none) infinite alternate,
     sr-char-sway 7.4s steps(4, jump-none) infinite alternate;
 }
 
-.sr-char[data-motion='full'][data-pose='sleepy'] {
+.sr-char-rig[data-motion='full'][data-pose='sleepy'] {
   animation:
     sr-char-breathe 4.4s steps(4, jump-none) infinite alternate,
     sr-char-drowse 9s steps(4, jump-none) infinite alternate;
 }
 
-.sr-char[data-motion='full'][data-pose='cook'],
-.sr-char[data-motion='full'][data-pose='sit-laptop'] {
+.sr-char-rig[data-motion='full'][data-pose='cook'],
+.sr-char-rig[data-motion='full'][data-pose='sit-laptop'] {
   animation: sr-char-breathe 4s steps(4, jump-none) infinite alternate;
 }
 
-.sr-char[data-motion='full'][data-pose='lie-sleep'] {
+.sr-char-rig[data-motion='full'][data-pose='lie-sleep'] {
   animation: sr-char-breathe-asleep 4.8s steps(4, jump-none) infinite alternate;
 }
 
@@ -154,11 +171,40 @@
   }
 }
 
-/* Floating z's while he sleeps. */
-.sr-char__z {
-  transform-box: fill-box;
-  transform-origin: center;
+/* Looping idle overlays (z's, steam): HTML boxes over the SVG, in a box that matches its viewBox
+   (`xMidYMax meet`). Only `transform` and `opacity` change, so they run on the compositor without a
+   layout per frame; the travel is in % of each item's own box (viewBox units in the comments). */
+.sr-char-ambient {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  pointer-events: none;
+}
+
+.sr-char-ambient__box {
+  position: absolute;
+  inset: auto 0 0;
+  width: min(100cqw, 100cqh * 2 / 3);
+  height: min(100cqh, 100cqw * 3 / 2);
+  margin-inline: auto;
+}
+
+.sr-char-ambient__z,
+.sr-char-ambient__steam {
+  position: absolute;
   opacity: 0;
+}
+
+.sr-char-ambient__z > svg,
+.sr-char-ambient__steam > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Floating z's while he sleeps: a 24 × 24 box around the anchor. */
+.sr-char-ambient__z {
   animation: sr-char-z 3.6s linear infinite;
   animation-delay: calc(var(--sr-char-i, 0) * -1.2s);
 }
@@ -174,24 +220,24 @@
     opacity: 1;
   }
 
+  /* 30 units right, 56 units up. */
   100% {
-    transform: translate(30px, -56px) scale(1.15);
+    transform: translate(125%, -233.333%) scale(1.15);
     opacity: 0;
   }
 }
 
-/* Steam above the pot. */
-.sr-char__steam {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  opacity: 0;
+/* Steam above the pot: a 20 × 60 box with the anchor 54 units below its top. */
+.sr-char-ambient__steam {
+  transform-origin: 50% 90%;
   animation: sr-char-steam 2.6s ease-out infinite;
   animation-delay: calc(var(--sr-char-i, 0) * -0.87s);
 }
 
 @keyframes sr-char-steam {
+  /* From 6 units below the anchor to 30 units above it. */
   0% {
-    transform: translateY(6px) scaleY(0.6);
+    transform: translateY(10%) scaleY(0.6);
     opacity: 0;
   }
 
@@ -200,7 +246,7 @@
   }
 
   100% {
-    transform: translateY(-30px) scaleY(1.1);
+    transform: translateY(-50%) scaleY(1.1);
     opacity: 0;
   }
 }
@@ -231,7 +277,7 @@
 }
 
 /* Reduced motion (AC3.4): no travel, only slow fades. */
-.sr-char[data-motion='reduced'] .sr-char__z {
+.sr-char-rig[data-motion='reduced'] .sr-char-ambient__z {
   animation: sr-char-z-calm 4.8s ease-in-out infinite;
   animation-delay: calc(var(--sr-char-i, 0) * -1.6s);
 }
@@ -247,13 +293,13 @@
   }
 }
 
-.sr-char[data-motion='reduced'] .sr-char__steam {
+.sr-char-rig[data-motion='reduced'] .sr-char-ambient__steam {
   animation: none;
   opacity: 0.45;
 }
 
 /* Hidden app: everything stands still (AC3.3). */
-.sr-char[data-paused],
-.sr-char[data-paused] * {
+.sr-char-rig[data-paused],
+.sr-char-rig[data-paused] * {
   animation-play-state: paused !important;
 }

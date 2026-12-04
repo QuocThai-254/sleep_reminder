@@ -114,7 +114,8 @@ anchors and six zones, that every pose × outfit resolves, and that patches lie 
 ## How the code uses the art
 
 - `src/character/controller.ts` stacks the sprites as SVG `<image>` layers inside the root
-  `<svg data-testid="character">`. A sprite is decoded (`HTMLImageElement.decode`) before it shows,
+  `<svg data-testid="character">`, wrapped in an HTML rig (`.sr-char-rig`) that carries the idle body
+  motion and the looping idle overlays. A sprite is decoded (`HTMLImageElement.decode`) before it shows,
   so swaps never flicker; the hit-zone polygons (`data-zone`) come from the metadata at once.
 - Loading (AC9.2): nothing loads before the first `setPose`/`setOutfit`, and a cold start decodes
   only the sprite on screen (`fetchpriority="high"`). After its first frame is painted, the rest of
@@ -127,9 +128,15 @@ anchors and six zones, that every pose × outfit resolves, and that patches lie 
   opens with its pictures from memory. The first sprite on screen sets the performance mark
   `sr:character-shown`, for startup measurements on a device
   (`performance.getEntriesByName('sr:character-shown')[0].startTime`).
-- Idle per pose: breathing and a small sway on the root (CSS `scale`/`rotate`, composited, stepped
-  in sub-pixel increments); blinks and glances (patches); drowsy yawns, stretches and dozes; stirring
-  (base/stir frames) with steam; typing bursts (patch); floating z's.
+- Idle per pose: breathing and a small sway (CSS `scale`/`rotate`, stepped in sub-pixel increments)
+  on the HTML rig, not on the SVG: Chrome cannot composite `scale`/`rotate` on an SVG element, and a
+  main-thread animation there draws a main frame on every vsync. The rig keeps its own layer
+  (`will-change: transform`), so pausing does not redraw it at a new scale while the app is hidden.
+  Blinks and glances (patches); drowsy yawns, stretches and dozes; stirring (base/stir frames) with
+  steam; typing bursts (patch); floating z's. The steam and the z's loop for minutes, so they are HTML
+  boxes over the SVG (`.sr-char-ambient`, placed in % of the viewBox) that animate only `transform`
+  and `opacity`: an animated SVG child costs a layout on every frame the page draws (60 layouts/s in
+  the sleep and cook scenes before; 1/s now).
 - Reactions (`src/character/reactions.ts`): every reaction lasts at most 2.5 s, can be interrupted
   and marks the root with `data-reaction`. Whole-figure hero variants show when they are decoded;
   otherwise a generic version uses figure motion, patches and vector overlays (`src/character/fx.ts`:
