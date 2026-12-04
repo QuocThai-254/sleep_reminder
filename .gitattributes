@@ -1,6 +1,9 @@
 # Normalise line endings: LF in the repository and in every working tree.
 * text=auto eol=lf
 
+# Windows batch files (gradlew.bat) only run reliably with CRLF.
+*.bat text eol=crlf
+
 # Binary files: never convert line endings or diff them as text.
 *.png binary
 *.jpg binary
