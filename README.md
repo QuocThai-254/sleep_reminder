@@ -57,6 +57,11 @@ npm run dev        # http://127.0.0.1:5173/
 
 Every change is validated with `npm ci && npm run verify && npm run e2e`.
 
+`check:denylist` also applies private patterns (company, account, machine and host names) from an
+untracked `.denylist.local`, one case-insensitive regex per line, in this checkout and in the main
+worktree, so every linked worktree inherits the main checkout's list. Findings show the file, line,
+column and rule; matched text is never printed.
+
 ## Documentation
 
 - [AGENTS.md](AGENTS.md): rules for everyone working on the repository

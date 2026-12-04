@@ -1,29 +1,33 @@
 /**
  * check:denylist — scans the files git would commit (tracked plus untracked, not ignored) for
  * secrets, tokens, local paths, real e-mail addresses, private registries and keystores
- * (AGENTS.md §10). Also applies the untracked `.denylist.local` (one regex per line) when present.
+ * (AGENTS.md §10). It also applies the private patterns of the untracked `.denylist.local` (one
+ * regex per line) of this checkout and of the main worktree, so every linked worktree inherits the
+ * main checkout's list. Matched text is never printed: findings show file, line, column and rule,
+ * and private terms in file paths are redacted.
  * Outside a git checkout (a `git archive` snapshot) it walks the tree and applies .gitignore.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import {
   DENYLIST_RULES,
+  LOCAL_DENYLIST_FILE,
   gitignoreMatcher,
   isBinaryPath,
   isKeystorePath,
   looksBinary,
   parseLocalRules,
+  redact,
   scanText,
 } from './lib/guards.mjs';
 
-const LOCAL_FILE = '.denylist.local';
+const git = (args) =>
+  execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 
 function listFiles() {
   try {
-    return execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    })
+    return git(['ls-files', '-z', '--cached', '--others', '--exclude-standard'])
       .split('\0')
       .filter((path) => path !== '' && existsSync(path));
   } catch {
@@ -43,16 +47,56 @@ function listFiles() {
   }
 }
 
-const files = listFiles();
+/** Absolute common git directory shared by all worktrees, or `null` without git metadata. */
+function gitCommonDir() {
+  try {
+    return git(['rev-parse', '--path-format=absolute', '--git-common-dir']);
+  } catch {
+    try {
+      return resolve(git(['rev-parse', '--git-common-dir'])); // git older than 2.31
+    } catch {
+      return null;
+    }
+  }
+}
 
-const local = existsSync(LOCAL_FILE)
-  ? parseLocalRules(readFileSync(LOCAL_FILE, 'utf8'))
-  : { rules: [], errors: [] };
-if (local.errors.length > 0) {
-  for (const error of local.errors) console.error(error);
+/** Private lists of this checkout and of the main worktree (parent of the common git dir), once each. */
+function privateLists() {
+  const commonDir = gitCommonDir();
+  const candidates = [
+    { source: 'local', label: 'this checkout', path: resolve(LOCAL_DENYLIST_FILE) },
+  ];
+  if (commonDir) {
+    candidates.push({
+      source: 'main',
+      label: 'main worktree',
+      path: join(dirname(commonDir), LOCAL_DENYLIST_FILE),
+    });
+  }
+  const seen = new Set();
+  const lists = [];
+  for (const candidate of candidates) {
+    if (!existsSync(candidate.path)) continue;
+    const real = realpathSync.native(candidate.path);
+    const key = process.platform === 'win32' ? real.toLowerCase() : real;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const parsed = parseLocalRules(readFileSync(candidate.path, 'utf8'), candidate.source);
+    lists.push({ ...candidate, ...parsed });
+  }
+  return lists;
+}
+
+const files = listFiles();
+const lists = privateLists();
+const errors = lists.flatMap((list) => list.errors);
+if (errors.length > 0) {
+  for (const error of errors) console.error(`  ${error}`);
+  console.error('check:denylist FAILED: fix the private patterns first.');
   process.exit(2);
 }
-const rules = [...DENYLIST_RULES, ...local.rules];
+const privateRules = lists.flatMap((list) => list.rules);
+const rules = [...DENYLIST_RULES, ...privateRules];
 
 const violations = [];
 for (const path of files) {
@@ -60,7 +104,7 @@ for (const path of files) {
     violations.push({ path, line: 0, column: 0, rule: 'keystore', sample: 'signing key file' });
     continue;
   }
-  for (const rule of local.rules) {
+  for (const rule of privateRules) {
     if (rule.pattern.test(path)) {
       violations.push({ path, line: 0, column: 0, rule: rule.id, sample: 'file path' });
     }
@@ -71,10 +115,13 @@ for (const path of files) {
   violations.push(...scanText(path, bytes.toString('utf8'), rules));
 }
 
-const summary = `${files.length} files, ${DENYLIST_RULES.length} built-in + ${local.rules.length} local rules`;
+const sources = lists.map((list) => `${list.label} ${list.rules.length}`).join(', ');
+const summary =
+  `${files.length} files, ${DENYLIST_RULES.length} built-in + ${privateRules.length} private rules` +
+  ` (${LOCAL_DENYLIST_FILE}: ${sources || 'none'})`;
 if (violations.length > 0) {
   for (const v of violations) {
-    console.error(`  ${v.path}:${v.line}:${v.column}  ${v.rule}  ${v.sample}`);
+    console.error(`  ${redact(v.path, rules)}:${v.line}:${v.column}  ${v.rule}  ${v.sample}`);
   }
   console.error(`check:denylist FAILED: ${violations.length} finding(s) in ${summary}.`);
   process.exit(1);

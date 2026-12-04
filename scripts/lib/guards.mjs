@@ -46,7 +46,8 @@ const isAllowedEmail = (address) => {
 
 /**
  * Built-in rules. Company names, internal hosts and tool names are not listed here (they must not
- * appear in the repository at all); put them in the untracked `.denylist.local`, one regex per line.
+ * appear in the repository at all); put them in the untracked `.denylist.local` of the main
+ * checkout, one regex per line (linked worktrees inherit it).
  */
 export const DENYLIST_RULES = [
   { id: 'private-key', pattern: /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----/ },
@@ -80,26 +81,46 @@ export const DENYLIST_RULES = [
   },
 ];
 
-/** `.denylist.local` → rules (one regex per line, case-insensitive; blank lines and `#` comments skipped). */
-export function parseLocalRules(text) {
+/** Name of the untracked file with private patterns (company, accounts, hosts), one regex per line. */
+export const LOCAL_DENYLIST_FILE = '.denylist.local';
+
+/**
+ * `.denylist.local` → rules (one regex per line, case-insensitive; blank lines and `#` comments
+ * skipped). Rule ids are `<source>:<line>`.
+ */
+export function parseLocalRules(text, source = 'local') {
   const rules = [];
   const errors = [];
   text.split(/\r?\n/).forEach((raw, index) => {
     const line = raw.trim();
     if (line === '' || line.startsWith('#')) return;
     try {
-      rules.push({ id: `local:${index + 1}`, pattern: new RegExp(line, 'i') });
-    } catch (error) {
-      errors.push(`.denylist.local:${index + 1}: invalid regex (${error.message})`);
+      rules.push({ id: `${source}:${index + 1}`, pattern: new RegExp(line, 'i') });
+    } catch {
+      // The engine's message repeats the pattern, which is private: report the line only.
+      errors.push(`${source}:${index + 1}: invalid regular expression in ${LOCAL_DENYLIST_FILE}`);
     }
   });
   return { rules, errors };
 }
 
-/** Shows only the start of a match so that the guard never prints a whole secret. */
+/** Stands in for matched text in the guard's output: secrets and private terms are never printed. */
 export function mask(value) {
-  const chars = [...value];
-  return chars.length <= 4 ? '****' : `${chars.slice(0, 4).join('')}… (${chars.length} chars)`;
+  return `*** (${[...value].length} chars)`;
+}
+
+const globalOf = (pattern) =>
+  new RegExp(pattern.source, pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`);
+
+/** `text` with every disallowed match of `rules` replaced by `***` (for paths in the output). */
+export function redact(text, rules) {
+  return rules.reduce(
+    (out, rule) =>
+      out.replace(globalOf(rule.pattern), (match) =>
+        match === '' || rule.allow?.(match) ? match : '***',
+      ),
+    text,
+  );
 }
 
 /** Violations of `rules` in `text`, one per rule and line. */
@@ -107,8 +128,7 @@ export function scanText(path, text, rules) {
   const violations = [];
   text.split(/\r?\n/).forEach((line, index) => {
     for (const rule of rules) {
-      const global = new RegExp(rule.pattern.source, `${rule.pattern.flags.replace('g', '')}g`);
-      for (const match of line.matchAll(global)) {
+      for (const match of line.matchAll(globalOf(rule.pattern))) {
         if (rule.allow?.(match[0])) continue;
         violations.push({
           path,

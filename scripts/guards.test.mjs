@@ -6,8 +6,8 @@ import {
   checkNpmrc,
   gitignoreMatcher,
   isKeystorePath,
-  mask,
   parseLocalRules,
+  redact,
   scanText,
   sizeReport,
 } from './lib/guards.mjs';
@@ -48,19 +48,24 @@ describe('denylist rules', () => {
     expect(scanText('clean.txt', clean, DENYLIST_RULES)).toEqual([]);
   });
 
-  it('never prints a whole match', () => {
+  it('never prints matched text', () => {
     const token = j('gh', 'p_', 'Z9'.repeat(18));
     const [finding] = scanText('x.txt', `a\n  ${token}`, DENYLIST_RULES);
     expect(finding).toMatchObject({ line: 2, column: 3, rule: 'github-token' });
-    expect(finding?.sample).toBe(mask(token));
-    expect(finding?.sample).not.toContain(token.slice(4));
+    expect(finding?.sample).toBe('*** (40 chars)');
   });
 
   it('reads .denylist.local: one case-insensitive regex per line, comments and blanks skipped', () => {
-    const { rules, errors } = parseLocalRules('# local terms\n\nfoo-?corp\n(unclosed\n');
-    expect(errors).toHaveLength(1);
-    expect(errors[0]).toMatch(/^\.denylist\.local:4: invalid regex/);
-    expect(rulesHit('Made by FOOCORP', rules)).toEqual(['local:3']);
+    const { rules, errors } = parseLocalRules('# local terms\n\nfoo-?corp\n(unclosed\n', 'main');
+    expect(rulesHit('Made by FOOCORP', rules)).toEqual(['main:3']);
+    // An invalid pattern is reported by line only: the engine's message would repeat it.
+    expect(errors).toEqual(['main:4: invalid regular expression in .denylist.local']);
+  });
+
+  it('redacts private terms in printed paths', () => {
+    const { rules } = parseLocalRules('foo-?corp\n');
+    expect(redact('docs/FooCorp/notes-foo-corp.md', rules)).toBe('docs/***/notes-***.md');
+    expect(redact('src/main.ts', [...DENYLIST_RULES, ...rules])).toBe('src/main.ts');
   });
 
   it('recognises keystore files', () => {
