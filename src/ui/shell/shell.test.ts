@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { addToolbarButton, createSheet, createShell } from '.';
+import shellCss from './shell.css?raw';
 
 describe('createShell', () => {
   it('replaces the root content with stage, toolbar and overlay', () => {
@@ -11,6 +12,20 @@ describe('createShell', () => {
     expect(stage.parentElement).toBe(toolbar.parentElement);
     expect(overlay.parentElement).toBe(stage.parentElement);
     expect(root.contains(stage)).toBe(true);
+  });
+
+  it('gives the stage its own stacking context, below the toolbar and the overlay', () => {
+    const style = document.createElement('style');
+    style.textContent = shellCss;
+    document.head.append(style);
+    const root = document.createElement('div');
+    document.body.append(root);
+    const { stage } = createShell(root);
+    // Scene layers use z-index inside the stage; isolation keeps all of them below the toolbar
+    // (--sr-z-toolbar) and the overlay (--sr-z-overlay), which are positioned siblings with z-index.
+    expect(getComputedStyle(stage).isolation).toBe('isolate');
+    root.remove();
+    style.remove();
   });
 
   it('adds labelled pastel toolbar buttons', () => {

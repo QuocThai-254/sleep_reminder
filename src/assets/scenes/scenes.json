@@ -13,8 +13,8 @@
         "x1": 0.83,
         "back": 0.533,
         "edge": 0.614,
-        "sit": { "x": 0.53, "scale": 0.5 },
-        "lie": { "left": 0.215, "scale": 0.6 }
+        "sit": { "x": 0.5, "scale": 0.5 },
+        "lie": { "left": 0.215, "scale": 0.632 }
       },
       "fx": [
         { "kind": "glow", "x": 0.505, "y": 0.37, "r": 0.16, "tone": "sun", "mode": "pulse" },
@@ -50,8 +50,8 @@
         "x1": 0.83,
         "back": 0.533,
         "edge": 0.617,
-        "sit": { "x": 0.53, "scale": 0.5 },
-        "lie": { "left": 0.215, "scale": 0.6 }
+        "sit": { "x": 0.5, "scale": 0.5 },
+        "lie": { "left": 0.215, "scale": 0.632 }
       },
       "fx": [
         {
@@ -106,8 +106,8 @@
         "x1": 0.83,
         "back": 0.533,
         "edge": 0.614,
-        "sit": { "x": 0.53, "scale": 0.5 },
-        "lie": { "left": 0.215, "scale": 0.6 }
+        "sit": { "x": 0.5, "scale": 0.5 },
+        "lie": { "left": 0.215, "scale": 0.632 }
       },
       "fx": [
         { "kind": "glow", "x": 0.5465, "y": 0.3042, "r": 0.07, "tone": "moon", "mode": "pulse" },
@@ -127,7 +127,7 @@
       "file": "street-morning.webp",
       "light": { "x": 0.075, "y": 0.03 },
       "clock": { "x": 0.7246, "y": 0.3685, "r": 0.0469, "ink": "#4a3226" },
-      "floor": { "x": 0.47, "y": 0.885, "scale": 0.58 },
+      "floor": { "x": 0.5, "y": 0.885, "scale": 0.58 },
       "fx": [
         { "kind": "glow", "x": 0.075, "y": 0.03, "r": 0.28, "tone": "sun", "mode": "pulse" },
         {
@@ -277,7 +277,7 @@
       "file": "night-food-street.webp",
       "light": { "x": 0.358, "y": 0.342 },
       "clock": { "x": 0.6221, "y": 0.252, "r": 0.0537, "ink": "#3b2418" },
-      "floor": { "x": 0.47, "y": 0.87, "scale": 0.56 },
+      "floor": { "x": 0.5, "y": 0.87, "scale": 0.56 },
       "fx": [
         { "kind": "stars", "x": 0.03, "y": 0.04, "w": 0.22, "h": 0.18, "n": 6 },
         { "kind": "glow", "x": 0.135, "y": 0.095, "r": 0.05, "tone": "moon", "mode": "pulse" },

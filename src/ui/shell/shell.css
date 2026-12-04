@@ -42,6 +42,8 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
+  /* Own stacking context: no z-index inside the scene can paint over the toolbar or the overlay. */
+  isolation: isolate;
 }
 
 /* Toolbar: round pastel buttons with a white ring, bottom right. */

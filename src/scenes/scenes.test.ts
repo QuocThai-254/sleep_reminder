@@ -17,7 +17,7 @@ import {
 import { POSE_ANCHORS, figureBounds, placeCharacter, slotWidthOf } from './placement';
 import { TINTS, tintOpacity } from './tints';
 import { FADE_MS, SCENE_CLOCK_TEST_ID, createSceneViewWith, nextBackgrounds } from './view';
-import { clockAngles, clockText } from './wall-clock';
+import { clockAngles, clockDateTime, clockText } from './wall-clock';
 
 const ASSETS = join(process.cwd(), 'src', 'assets', 'scenes');
 const SCENES_DIR = join(process.cwd(), 'src', 'scenes');
@@ -223,6 +223,15 @@ describe('character placement', () => {
     }
   });
 
+  it('centres every produced figure on the screen (TEST_PLAN E-LAY-02)', () => {
+    for (const state of produced) {
+      const meta = BACKGROUNDS[backgroundFor(state.location, state.lighting)];
+      const box = placeCharacter(meta, state.pose);
+      // The board is centred on the stage: within 0.5 % of its width is at most 3 px on any phone.
+      expect(Math.abs(box.left - 50), `${state.location}/${state.pose}`).toBeLessThan(0.5);
+    }
+  });
+
   it('stands on the floor line', () => {
     for (const id of [
       'street-morning',
@@ -292,9 +301,12 @@ describe('wall clock', () => {
     expect(clockAngles(new Date(2026, 11, 4, 23, 59, 59)).hour).toBeLessThan(360);
   });
 
-  it('formats the time as HH:MM for the hidden clock text', () => {
+  it('formats the time as HH:MM for the hidden clock text and with the local date for its datetime', () => {
     expect(clockText(new Date(2026, 11, 4, 7, 5))).toBe('07:05');
     expect(clockText(new Date(2026, 11, 4, 23, 59, 59))).toBe('23:59');
+    expect(clockDateTime(new Date(2026, 11, 4, 7, 5))).toBe('2026-12-04T07:05');
+    expect(clockDateTime(new Date(2026, 11, 31, 23, 59, 59))).toBe('2026-12-31T23:59');
+    expect(clockDateTime(new Date(2027, 0, 1, 0, 0))).toBe('2027-01-01T00:00');
   });
 });
 
@@ -432,16 +444,42 @@ describe('scene view', () => {
       );
     const time = host.querySelector<HTMLTimeElement>(`[data-testid="${SCENE_CLOCK_TEST_ID}"]`);
     expect(host.querySelectorAll(`[data-testid="${SCENE_CLOCK_TEST_ID}"]`)).toHaveLength(1);
-    expect(time?.dateTime).toBe('09:30');
+    expect(time?.dateTime).toBe('2026-12-04T09:30');
     expect(time?.textContent).toBe('09:30');
     expect(hands()).toContain('rotate(285.00)');
     // The painted clock is decorative; the time element carries the text.
     expect(host.querySelector('.sr-clock')?.getAttribute('aria-hidden')).toBe('true');
     clock.set(new Date(2026, 11, 4, 22, 15, 0));
     clock.jump();
-    expect(time?.dateTime).toBe('22:15');
+    expect(time?.dateTime).toBe('2026-12-04T22:15');
     expect(time?.textContent).toBe('22:15');
     expect(hands()).toContain('rotate(307.50)');
+    // A jump of a whole day keeps the hands and the text but not the date.
+    clock.set(new Date(2026, 11, 5, 22, 15, 0));
+    clock.jump();
+    expect(time?.dateTime).toBe('2026-12-05T22:15');
+    expect(time?.textContent).toBe('22:15');
+    view.destroy();
+  });
+
+  it('lays the hidden time over the painted clock face of the current painting', async () => {
+    const { host, view, settle } = mountView();
+    const time = host.querySelector<HTMLElement>(`[data-testid="${SCENE_CLOCK_TEST_ID}"]`);
+    if (!time) throw new Error('no hidden time');
+    // One element for the view, on the board (not in a fading layer), so a cross-fade never doubles it.
+    expect(time.parentElement?.classList.contains('sr-scene__board')).toBe(true);
+    for (const [state, id] of [
+      [stateOf('lunch', 'office', 'day', 'stand'), 'office'],
+      [stateOf('evening', 'night-food-street', 'night', 'stand'), 'night-food-street'],
+    ] as const) {
+      view.show(state);
+      await settle(id);
+      const face = BACKGROUNDS[id].clock;
+      expect(parseFloat(time.style.left), id).toBeCloseTo(face.x * 100, 2);
+      expect(parseFloat(time.style.top), id).toBeCloseTo(face.y * 100, 2);
+      expect(parseFloat(time.style.width), id).toBeCloseTo(face.r * 200, 2);
+    }
+    expect(host.querySelectorAll(`[data-testid="${SCENE_CLOCK_TEST_ID}"]`)).toHaveLength(1);
     view.destroy();
   });
 
@@ -467,9 +505,9 @@ describe('scene view', () => {
       expect(root.classList.contains('is-paused')).toBe(true);
       clock.set(new Date(2026, 11, 4, 10, 45, 0));
       vi.advanceTimersByTime(5000);
-      expect(time?.dateTime).toBe('09:30');
+      expect(time?.dateTime).toBe('2026-12-04T09:30');
       view.setPaused(false);
-      expect(time?.dateTime).toBe('10:45');
+      expect(time?.dateTime).toBe('2026-12-04T10:45');
       view.destroy();
       expect(host.querySelector('.sr-scene')).toBeNull();
       expect(vi.getTimerCount()).toBe(0);

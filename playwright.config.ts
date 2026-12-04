@@ -16,12 +16,20 @@ function resolvePort(value: string | undefined): number {
 const isCI = Boolean(process.env.CI);
 const PORT = resolvePort(process.env.E2E_PORT);
 const BASE_URL = `http://127.0.0.1:${PORT}/`;
+/**
+ * Local runs share the machine with other worktrees and the Android emulator, so they use at most 4
+ * workers (Playwright's default is half the logical cores, which machines with up to 8 cores keep).
+ * CI keeps the default. `--workers=N` on the command line overrides both.
+ */
+const LOCAL_MAX_WORKERS = 4;
+const defaultWorkers = Math.max(1, Math.floor(navigator.hardwareConcurrency / 2));
 
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
+  workers: isCI ? undefined : Math.min(LOCAL_MAX_WORKERS, defaultWorkers),
   reporter: isCI ? [['list'], ['html', { open: 'never' }]] : [['list']],
   use: {
     baseURL: BASE_URL,
