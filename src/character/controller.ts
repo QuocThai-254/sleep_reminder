@@ -396,8 +396,8 @@ export function createCharacter(
     if (sprite.pose === 'cook') {
       const pot = sprite.anchors.pot;
       if (pot) {
-        [-22, 0, 22].forEach((dx, i) =>
-          addIdleFx(steam(0.9 + i * 0.1), [pot[0] + dx, pot[1] - 8], 'sr-char__steam', i),
+        [-24, 0, 24].forEach((dx, i) =>
+          addIdleFx(steam(1.25 + (i % 2) * 0.2), [pot[0] + dx, pot[1] - 6], 'sr-char__steam', i),
         );
       }
       if (!reduced) {

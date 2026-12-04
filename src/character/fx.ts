@@ -274,15 +274,24 @@ export function mumble(): SVGGElement {
 }
 
 export function steam(size = 1): SVGGElement {
+  const d = 'M0 0C-6-6 6-11 0-17S6-28 0-34';
   return group(
     [
+      // A soft lilac rim keeps the white wisp visible on light walls.
       svgEl('path', {
-        d: 'M0 0C-6-6 6-11 0-17S6-28 0-34',
+        d,
+        fill: 'none',
+        stroke: '#8f86b0',
+        'stroke-width': 7.5,
+        'stroke-linecap': 'round',
+        opacity: 0.7,
+      }),
+      svgEl('path', {
+        d,
         fill: 'none',
         stroke: '#fff',
-        'stroke-width': 3.6,
+        'stroke-width': 4,
         'stroke-linecap': 'round',
-        opacity: 0.85,
       }),
     ],
     { transform: `scale(${size})` },
