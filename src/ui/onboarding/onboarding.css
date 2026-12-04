@@ -106,8 +106,10 @@
   transform: scale(0.98);
 }
 
-.sr-onb__primary:disabled {
+/* Busy while a step prepares or asks for a permission (aria-disabled keeps the focus, QA-007). */
+.sr-onb__primary[aria-disabled='true'] {
   opacity: 0.6;
+  cursor: progress;
 }
 
 .sr-onb__secondary {
