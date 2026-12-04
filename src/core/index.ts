@@ -1,26 +1,21 @@
 /**
  * STUB written by session 01; owner: session 04 (T10, T11, T13, T14).
- * Implements the PROJECT §3 time table WITHOUT daily randomness: lunch and afternoon are always at the
- * office, the afternoon notifications have fixed times and every message pool uses its first message.
- * `createClock` (./clock.ts), `rngFor` (./rng.ts) and the day helpers (./day.ts) are done (T10).
+ * Done: `createClock` (./clock.ts), `rngFor` (./rng.ts), the day helpers (./day.ts) (T10) and the scene
+ * timeline with the seeded daily locations (./schedule.ts, T11). Still stubs: the afternoon notifications
+ * have fixed times and every message pool uses its first message; the reactions follow the zone only.
  */
 import type {
   InteractionDecision,
   InteractionEvent,
-  LightingId,
-  LocationId,
   NotificationCategory,
   NotificationPrefs,
   NotificationSlot,
-  OutfitId,
   PlannedNotification,
-  PoseId,
   ReactionId,
-  SceneId,
   SceneState,
   ZoneId,
 } from '../contracts';
-import { FIXED_LINES, MESSAGES, NOTIFICATION_TITLES, REACTION_LINES } from '../content';
+import { MESSAGES, NOTIFICATION_TITLES, REACTION_LINES } from '../content';
 import { dayKeyOf } from './day';
 
 export { createClock } from './clock';
@@ -40,107 +35,18 @@ export {
   startOfLocalDay,
 } from './day';
 export { pick, randomIndex, rngFor, shuffle } from './rng';
-interface SceneLook {
-  location: LocationId;
-  lighting: LightingId;
-  pose: PoseId;
-  outfit: OutfitId;
-  fixedLine: string | null;
-}
 
-const SCENE_LOOKS: Record<SceneId, SceneLook> = {
-  sleep: {
-    location: 'bedroom',
-    lighting: 'dark',
-    pose: 'lie-sleep',
-    outfit: 'pajamas',
-    fixedLine: FIXED_LINES.sleep,
-  },
-  'wake-up': {
-    location: 'bedroom',
-    lighting: 'morning',
-    pose: 'sleepy',
-    outfit: 'pajamas',
-    fixedLine: null,
-  },
-  morning: {
-    location: 'street-morning',
-    lighting: 'morning',
-    pose: 'stand',
-    outfit: 'hoodie',
-    fixedLine: null,
-  },
-  lunch: {
-    location: 'office',
-    lighting: 'day',
-    pose: 'stand',
-    outfit: 'casual-jacket',
-    fixedLine: null,
-  },
-  afternoon: {
-    location: 'office',
-    lighting: 'day',
-    pose: 'stand',
-    outfit: 'casual-jacket',
-    fixedLine: null,
-  },
-  evening: {
-    location: 'night-food-street',
-    lighting: 'night',
-    pose: 'stand',
-    outfit: 'casual-jacket',
-    fixedLine: FIXED_LINES.evening,
-  },
-  'night-chill': {
-    location: 'bedroom',
-    lighting: 'night-lamp',
-    pose: 'sit-laptop',
-    outfit: 'pajamas',
-    fixedLine: FIXED_LINES.nightChill,
-  },
-};
-
-/** Day rows of PROJECT §3 as [scene, start minute, end minute) after local midnight. */
-const DAY_ROWS: readonly (readonly [SceneId, number, number])[] = [
-  ['sleep', 20, 8 * 60],
-  ['wake-up', 8 * 60, 8 * 60 + 30],
-  ['morning', 8 * 60 + 30, 11 * 60],
-  ['lunch', 11 * 60, 13 * 60],
-  ['afternoon', 13 * 60, 18 * 60],
-  ['evening', 18 * 60, 21 * 60],
-];
-
-/** The scene at `now` (PROJECT §3; start inclusive, end exclusive). The stub ignores `seed`. */
-export function resolveScene(now: Date, _seed: string): SceneState {
-  const at = (dayOffset: number, minuteOfDay: number): Date =>
-    new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate() + dayOffset,
-      Math.floor(minuteOfDay / 60),
-      minuteOfDay % 60,
-    );
-  const minute = now.getHours() * 60 + now.getMinutes();
-  const row = DAY_ROWS.find(([, from, to]) => minute >= from && minute < to);
-  // Night-chill spans midnight: 21:00 → 00:20 next day (ADR-011).
-  const [scene, start, end] = row
-    ? [row[0], at(0, row[1]), at(0, row[2])]
-    : minute < 20
-      ? (['night-chill', at(-1, 21 * 60), at(0, 20)] as const)
-      : (['night-chill', at(0, 21 * 60), at(1, 20)] as const);
-  const look = SCENE_LOOKS[scene];
-  return {
-    scene,
-    location: look.location,
-    lighting: look.lighting,
-    pose: look.pose,
-    defaultOutfit: look.outfit,
-    fixedLine: look.fixedLine,
-    start,
-    end,
-    dayKey: dayKeyOf(now),
-  };
-}
+export {
+  AFTERNOON_LOCATIONS,
+  LUNCH_LOCATIONS,
+  SCENE_WINDOWS,
+  afternoonLocationOf,
+  lunchLocationOf,
+  nextLunchAt,
+  resolveScene,
+  sceneTimeOn,
+} from './schedule';
+export type { AfternoonLocation, LunchLocation, SceneWindow } from './schedule';
 
 const SLOTS: readonly {
   slot: NotificationSlot;
