@@ -1,0 +1,237 @@
+# Sleep Reminder — Project
+
+Status: Phase 0 complete (2026-12-03). Owner-facing language: Vietnamese. Repository language: English,
+except the character's lines and the notification texts, which are Vietnamese content (ADR-009).
+
+## 1. Vision
+
+A tiny, free, offline Android companion app made for one person. A chibi boy who looks 20–25 years old lives
+on her phone. His outfit, pose and background follow the real time of day: sleepy in bed in the morning, at the
+office, a café or cooking at home around lunch, working in the afternoon, at a night street-food stall in the
+evening, chilling on his laptop at night and fast asleep after midnight. She can poke and play with him like a
+"talking pet" app (without voice mimicry), dress him in ten outfits, and she receives cute Vietnamese reminders
+in the Android notification bar at fixed moments of the day.
+
+No server, no account, no background service, no cost.
+
+## 2. Users and journeys
+
+| Who | Description |
+|---|---|
+| User | One woman, Vietnamese speaker, Android phone. The app talks to her as "vợ", "bé bi" from "anh". |
+| Owner | Builds and gifts the app, reviews it in the web preview during development, installs the APK on her phone. |
+
+- **J1 Install and onboard** — the owner sideloads the APK; first launch shows a short intro, asks for the
+  notification permission and checks exact alarms; the chibi appears in the scene of the current time.
+- **J2 Daily reminders** — at 08:00 (good morning), 11:00 (order lunch) and twice in the afternoon a
+  notification appears in the notification bar; tapping it opens the app.
+- **J3 Play** — she touches the chibi (head, face, body, hands, feet) with taps, long presses, swipes or a
+  shake; he reacts with an animation and a short speech bubble.
+- **J4 Dress up** — she opens the wardrobe and picks one of ten outfits; at the next scene change the outfit
+  follows the time again.
+- **J5 Night** — in the evening, night-chill and sleep scenes any interaction shows a fixed line chosen by the owner.
+- **J6 Sleep diary (hidden)** — the app records when she puts the phone down for the night (the start of the first
+  phone-free stretch of ≥ 20 minutes that covers 00:20 or starts later) with the value "khò khò", one entry per
+  night. The diary is reachable only from Settings.
+- **J7 Owner preview** — during development the owner opens the GitHub Pages preview, uses `?debug=1` to jump
+  through the day and test notifications, and gives feedback before the APK is exported.
+
+## 3. Daily timeline (local device time; start inclusive, end exclusive)
+
+| Scene id | From | To | Default outfit | Pose and mood | Location (background) | Notifications | Interaction line |
+|---|---|---|---|---|---|---|---|
+| `sleep` | 00:20 | 08:00 | pajamas | asleep in bed under a blanket, slow breathing, floating "z" | bedroom, dark (moon, stars) | none | fixed: `zzzzzz` |
+| `wake-up` | 08:00 | 08:30 | pajamas | still sleepy: yawns, rubs eyes, droopy eyelids, stretches | bedroom with the bed, morning light | 08:00 morning message | reaction lines |
+| `morning` | 08:30 | 11:00 | hoodie (a different casual outfit) | awake and fresh | street-morning | none | reaction lines |
+| `lunch` | 11:00 | 13:00 | casual-jacket; **chef with chef hat** when the location is kitchen | alert, standing and moving (stirring a pot in the kitchen) | daily random: office, cafe or kitchen (home) | 11:00 lunch message | reaction lines |
+| `afternoon` | 13:00 | 18:00 | casual-jacket | alert, standing and moving | office or cafe (same as lunch; if lunch was kitchen, a daily random pick of office or cafe) | 2 messages at random minutes, at least 60 min apart | reaction lines |
+| `evening` | 18:00 | 21:00 | casual-jacket | alert, standing and moving | night street-food stall | none | fixed: `có người thật kế bên ròi còn tìm tui chi pè` |
+| `night-chill` | 21:00 | 00:20 | pajamas | awake, sitting and typing on a laptop | bedroom, night lamp | none | fixed: `Đang giờ tự chill, cần gì kím người thiệc đi, nó gảnh tui thì hong` |
+
+Notes:
+- The owner specified 21:00–24:00 for night-chill and 00:20–08:00 for sleep; the 00:00–00:20 gap extends
+  night-chill (assumption A2, ADR-011).
+- "casual-jacket" is a T-shirt, jeans and a jacket, as specified by the owner.
+
+## 4. Features, priorities and acceptance criteria
+
+Priorities: **Must**, **Should**, **Could** (MoSCoW).
+
+### F1 Scene engine — Must
+- AC1.1 `resolveScene(now, seed)` returns the scene of §3 for every minute of the day. Unit tests cover every
+  boundary minute: 00:00, 00:19, 00:20, 07:59, 08:00, 08:29, 08:30, 10:59, 11:00, 12:59, 13:00, 17:59, 18:00,
+  20:59, 21:00, 23:59.
+- AC1.2 While the app is open the scene changes within 5 s of a boundary without a reload (timer to the next
+  boundary plus a re-check on visibility change, resume and clock or time-zone change).
+- AC1.3 The lunch location is chosen per local date from {office, cafe, kitchen} with a seeded RNG: the same
+  install and date always give the same location; the afternoon location is the lunch location when it is office
+  or cafe, otherwise a seeded pick of office or cafe.
+- AC1.4 Kitchen means outfit `chef` with the chef hat and a cooking idle.
+- AC1.5 Real-time details: each scene shows a clock with the current time, and the window or sky lighting
+  matches the scene.
+
+### F2 Notifications in the notification bar — Must
+- AC2.1 Every day: one morning message at 08:00, one lunch message at 11:00, two afternoon messages at random
+  minutes in [13:00, 18:00) that are at least 60 minutes apart and have different texts. No other notifications;
+  nothing between 18:00 and 08:00.
+- AC2.2 Each category has exactly 50 Vietnamese messages. The owner's sentence is message #1 of its pool, verbatim:
+  - morning: `Chào vợ iu buổi sáng, dậy thui nè, anh hun cái hehe`
+  - lunch: `Bé bi cưng iu của anh ơi đặt đồ ăn nè`
+  - afternoon: `Vợ bi xinh iu nhớ lâu lâu nghỉ tay xíu nha, anh nhớ vợ lausmmm iu em nhứt chên đời`
+- AC2.3 Selection is a no-repeat cycle: within any cycle of 50 draws of a category no text repeats. The plan is
+  deterministic from (install seed, date), so the web preview and the Android app produce identical plans.
+- AC2.4 Android uses local scheduled notifications (exact, allow-while-idle alarms): no server, no background
+  service. The app keeps a rolling 30-day plan that is re-synced idempotently on every start and resume and
+  restored after a reboot.
+- AC2.5 A notification shows the app icon, a title and the full text (big-text style); tapping it opens the app.
+- AC2.6 Permissions: POST_NOTIFICATIONS on Android 13+; exact alarms via USE_EXACT_ALARM (sideloaded app) with a
+  graceful fallback to inexact alarms and a visible warning if exact alarms are unavailable.
+- AC2.7 Web preview: the debug panel lists the plan; when a planned time passes while the page is open, an in-app
+  toast appears and, if permitted, a browser notification.
+- AC2.8 Settings has an on/off switch per category.
+
+### F3 Chibi character — Must
+- AC3.1 Original male chibi who looks 20–25, about 2.5 heads tall, drawn as layered inline SVG (no raster),
+  with a parametric appearance config (skin, hair style and colour, eyes, brows, accessories). The default look
+  follows the owner's reference photo (received 2026-12-04) and the approved concept sheet: dark brown-black hair
+  with soft middle-parted curtain bangs and fluffy volume on top, browline glasses (black top rim, thin silver lower
+  rim), warm light-tan skin, straight dark brows, calm gentle smile. The photo and the concept sheet are kept
+  outside the repository and are never committed or published.
+- AC3.2 Poses: `stand` (breathing, blinking, small sway, looking around), `sleepy` (yawn, rub eyes, droopy
+  eyelids, stretch), `cook` (stirring), `sit-laptop` (typing loop), `lie-sleep` (in bed under a blanket, slow
+  breathing, floating "z").
+- AC3.3 Idle animation keeps ≥ 55 fps with 4× CPU throttling on a 390×844 viewport and pauses while the page is hidden.
+- AC3.4 Honours `prefers-reduced-motion` (smaller amplitudes, no large looping motion).
+
+### F4 Touch interactions — Must
+- AC4.1 Hit zones: head, face, body, left hand, right hand, feet. Gestures: tap, double-tap, triple-tap,
+  long-press (≥ 600 ms), swipe left/right/up/down, device shake where supported.
+- AC4.2 At least 12 distinct reactions (for example happy squint on a head pat, blush on a cheek poke, puffed
+  cheeks, giggle on a belly poke, hop on a foot tap, hug with hearts on a long press, spin then dizzy on a swipe,
+  laugh on a triple tap, wave on a double tap, high-five on a hand tap, dizzy stars on a shake, surprised jump).
+  Each lasts ≤ 2.5 s, can be interrupted, and shows a short Vietnamese line from a pool of at least 3 lines per reaction.
+- AC4.3 Scene overrides, verbatim: `evening` → `có người thật kế bên ròi còn tìm tui chi pè`;
+  `night-chill` → `Đang giờ tự chill, cần gì kím người thiệc đi, nó gảnh tui thì hong`;
+  `sleep` → `zzzzzz` and he stays asleep (may turn over or mumble).
+- AC4.4 Works with touch, mouse and pen; no accidental zoom, scroll or text selection; a light haptic tick where supported.
+
+### F5 Wardrobe — Must
+- AC5.1 Ten outfits styled for a man aged 20–25, each correct in every pose:
+  `pajamas`, `casual-jacket` (white T-shirt, grey-sage zip-up harrington jacket with a darker green-grey collar,
+  blue jeans, white sneakers — the outfit of the owner's reference photo), `chef` (chef coat, apron, chef hat), `hoodie`
+  (hoodie, joggers, sneakers), `office` (shirt, tie, slacks), `sporty` (tee, shorts, headband, running shoes),
+  `streetwear` (oversized tee, cargo pants, cap), `ao-dai` (men's áo dài), `beach` (Hawaiian shirt, shorts,
+  sunglasses), `date-suit` (suit for a date night).
+- AC5.2 A wardrobe sheet shows ten thumbnails plus "Auto (follow time)". A chosen outfit overrides the scene
+  default until the next scene boundary, then Auto resumes. The choice survives a reload until then.
+
+### F6 Live backgrounds — Must
+- AC6.1 Locations: bedroom (morning, night-lamp and dark lighting), street-morning, office, cafe, kitchen,
+  night-food-street. Inline SVG/CSS with ambient animation (sunbeams and dust, a passing bicycle, monitor glow,
+  coffee steam, pot steam, lantern flicker and passing motorbike lights, moon and twinkling stars).
+- AC6.2 Scene changes cross-fade in ≤ 800 ms.
+- AC6.3 Fits portrait phones 320–480 px wide and letterboxes on tablets and desktop; safe-area aware.
+
+### F7 Hidden sleep diary ("khò khò") — Must (privacy rules in §6)
+- AC7.1 For each night (evening date N) at most one entry `{date and time, "khò khò"}` is stored: the start of the
+  first **phone-free stretch** (no unlock) lasting at least **20 minutes** that is still going on at 00:20 or starts
+  after 00:20 and before 08:00. A stretch starts when the screen goes off after real use or the phone is powered
+  off. If she was already asleep before 00:20, the real start of that stretch is logged (owner decision 2026-12-04),
+  but never one that began before 18:00 of day N. If no such stretch exists, nothing is stored.
+- AC7.2 Screen wake-ups caused by notifications (screen on without an unlock) never count as use.
+- AC7.3 No background service and no persistent notification: detection is retroactive from Android usage events
+  when the app is opened (backfills up to 7 nights), plus a foreground fallback when the app itself is open at the
+  moment the screen turns off. Analysis in ARCHITECTURE §7.
+- AC7.4 Stored only on the device (IndexedDB); never sent anywhere.
+- AC7.5 No visible entry on the main screen; reachable from Settings → "Sleep diary" (list of date, time and
+  "khò khò"; clear all).
+- AC7.6 The detection is a pure TypeScript function with unit tests for: already asleep before 00:20 (start time
+  logged), a short break before 00:20 followed by use past 00:20, a session spanning 00:20, a stretch shorter than
+  20 minutes, notification wake-ups, a phone without a lock screen, power-off, several sessions, a night without use,
+  a phone untouched since the afternoon (nothing logged), use all night until 08:00 (nothing logged).
+
+### F8 Web preview and debug tools — Must during development
+- AC8.1 Every push to `main` deploys the web build to GitHub Pages: https://quocthai-254.github.io/sleep_reminder/
+- AC8.2 `?debug=1` shows a debug panel: time travel (set date and time, jump to each scene, speed ×1/×60/×600),
+  trigger a notification of any category, view the 30-day plan, inject synthetic screen events for the sleep
+  diary, reset local data. The panel is excluded from the Android build.
+
+### F9 Android app — Must (export gated by the owner's approval)
+- AC9.1 Capacitor Android project; app name "Sleep Reminder"; package id `io.github.quocthai254.sleepreminder`;
+  icon and splash made from the chibi.
+- AC9.2 APK ≤ 8 MB; cold start ≤ 2 s on a mid-range phone; fully offline.
+- AC9.3 GitHub Actions builds a debug APK artifact on every push to `main`; a signed release APK is attached to a
+  GitHub Release when the owner approves (tag `v*`).
+- AC9.4 Permissions limited to POST_NOTIFICATIONS, USE_EXACT_ALARM (or SCHEDULE_EXACT_ALARM), RECEIVE_BOOT_COMPLETED,
+  WAKE_LOCK (plugin) and PACKAGE_USAGE_STATS (sleep diary, granted by the user in system settings).
+  No INTERNET permission if the WebView works without it (ADR-006), no location, no contacts.
+
+### F10 Onboarding and settings — Should
+- AC10.1 First launch: short intro, notification permission, exact-alarm check, battery-optimisation tip.
+- AC10.2 Settings: notification switch per category, "send a test notification", sleep diary (usage-access
+  status, button to open the system setting, diary viewer), reset outfit, about and version.
+
+### F11 Action bar — Could
+- AC11.1 Three quick actions (heart → hug, milk tea → happy sip, pillow → pillow toss) with animations that fit the
+  scene (in `sleep` only a soft pillow pat).
+
+## 5. Non-goals
+Voice recording or mimicry; iOS; Play Store publishing; accounts; any backend or cloud sync; analytics; ads;
+in-app purchases; more than one user; localisation beyond the owner's Vietnamese content.
+
+## 6. Limits, content, IP and privacy
+- **Cost and hosting:** free and permanent only — GitHub Pages (web preview), GitHub Actions (CI and APK builds)
+  and GitHub Releases (APK), all free for this public repository. No paid service, no server.
+- **Weight:** first web load ≤ 400 KB gzipped (JS, CSS, HTML, art); APK ≤ 8 MB.
+- **Content and IP:** original character, art and text only. Talking-pet apps are a reference for the interaction
+  style only; no third-party character names, art, sounds or UI. Third-party fonts or art only with a permissive
+  licence (OFL, MIT, CC0) recorded in `ATTRIBUTIONS.md`.
+- **Reference photo:** used by the character designer as visual input only; never committed, never published.
+- **Privacy:** all data stays on the device (IndexedDB): settings, outfit override, sleep diary. No network
+  requests, no analytics. The sleep diary requires the user to grant "Usage access"; it reads only screen, lock and
+  power events (no app names, no content) and keeps one timestamp per night; the user can view and clear it.
+  The public web preview contains no personal data.
+
+## 7. Roadmap and milestone gates
+| Gate | Content | Closed when |
+|---|---|---|
+| G0 Docs | PROJECT, ARCHITECTURE, PROGRESS, AGENTS, handoff | committed and pushed |
+| G1 Foundation | scaffold, contracts, stubs, CI, Pages, denylist and lockfile guards | CI green on `main`, Pages URL serves the shell |
+| G2 Core (web) | scene engine, content, planner, character, wardrobe, interactions, backgrounds, debug panel | QA verdict PASS on the merged SHA, Pages updated, owner can review |
+| G3 Integration (Android) | Capacitor project, notifications, storage and migrations, sleep diary, onboarding, settings, APK artifact | QA verdict PASS, CI builds the debug APK |
+| G4 Release | owner approval, signed APK on GitHub Releases, user guide | owner confirms install and notifications on the phone |
+
+## 8. Assumptions (reversible; owner may override)
+- A1 All times are the phone's local time (Asia/Ho_Chi_Minh expected).
+- A2 00:00–00:20 extends night-chill.
+- A3 The two afternoon notifications use two different messages.
+- A4 "Random one per day" is a no-repeat cycle over the 50 messages of each category.
+- A5 Lunch location is uniform over office, cafe, kitchen; afternoon follows §3.
+- A6 Morning 08:30–11:00 uses the hoodie outfit and the street-morning background.
+- A7 "Turning the phone off" means the screen goes off after real use (power button or timeout) or the phone is
+  powered off; the diary logs the start of the first phone-free stretch of ≥ 20 minutes that covers 00:20 or starts
+  between 00:20 and 08:00 (owner decision 2026-12-04: sleeping before 00:20 also counts; 20-minute quiet period).
+- A8 UI chrome is English and mostly icons; all Vietnamese content is the character's voice.
+- A9 The chibi follows the owner's reference photo (received 2026-12-04); a concept sheet (v1) was shared with the
+  owner for feedback; both stay outside the repository.
+- A10 The APK is sideloaded, not published on the Play Store.
+
+## 9. Open questions for the owner
+- Q1 ~~Reference photo for the chibi~~ — received 2026-12-04; concept v1 shared; waiting for feedback on the look.
+- Q2 Sleep diary privacy: the default is local-only, opt-in "Usage access", viewer in Settings. Confirm.
+- Q3 Morning 08:30–11:00 look (A6) — change if you prefer another outfit or background.
+- Q4 Approval to export the APK after reviewing the web preview (G4).
+
+## 10. Glossary
+- **Scene** — one row of §3 (time range, outfit, pose, location, line).
+- **Location** — the background place; **lighting** — its time-of-day variant.
+- **Pose** — the character's body arrangement; **reaction** — a short animation triggered by an interaction.
+- **Zone / gesture** — where and how the user touched the character.
+- **Plan** — the list of notifications for the next 30 days; **slot** — 1 morning, 2 lunch, 3–4 afternoon.
+- **Day key** — local date `YYYY-MM-DD`; **night key** — the date of the evening a night belongs to.
+- **Unlocked session** — the time between an unlock and the next screen-off or shutdown.
+- **Quiet period / phone-free stretch** — time without a new unlocked session after a screen-off; it counts as sleep
+  from 20 minutes on.
+- **Usage access** — Android special permission that lets the app read usage events.
+- **Exact alarm** — Android alarm that fires at the exact minute, even in Doze.
+- **Web preview** — the GitHub Pages build; **debug panel** — its `?debug=1` tools.

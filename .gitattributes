@@ -1,0 +1,15 @@
+# Normalise line endings: LF in the repository and in every working tree.
+* text=auto eol=lf
+
+# Binary files: never convert line endings or diff them as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.jar binary
+*.jks binary
+*.keystore binary
