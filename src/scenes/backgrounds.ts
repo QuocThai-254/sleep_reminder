@@ -108,10 +108,15 @@ export const BACKGROUNDS: Readonly<Record<BackgroundId, BackgroundMeta>> = SCENE
 /** Width / height of the board (and of the character slot, 400 × 600). */
 export const BOARD_ASPECT = SCENES.image.width / SCENES.image.height;
 
-// Bundled URLs of every scene image; nothing is fetched until an image element uses one.
+// Bundled URLs of every scene image; nothing is fetched until an image element uses one. `?no-inline`
+// keeps the small light maps out of the code bundle (Vite would inline files under 4 KB as base64).
 const IMAGE_URLS: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(
-    import.meta.glob<string>('../assets/scenes/*.webp', { eager: true, import: 'default' }),
+    import.meta.glob<string>('../assets/scenes/*.webp', {
+      eager: true,
+      import: 'default',
+      query: '?no-inline',
+    }),
   ).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1), url]),
 );
 
