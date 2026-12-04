@@ -117,9 +117,9 @@ test.describe('wardrobe (AC5.1, AC5.2)', () => {
       await expectScene(page, scene);
       await openWardrobe(page);
       await expect(note, `${scene}: the sheet says this pose keeps its outfit`).toBeVisible();
+      // The card is unavailable (aria-disabled, QA-015) but still there: a tap on it changes nothing.
       const beach = item(page, 'beach');
-      if ((await beach.count()) > 0 && (await beach.isEnabled())) await beach.click();
-      // The pick is ignored (no onPick in special poses); the sheet may stay open.
+      if ((await beach.count()) > 0) await beach.click({ force: true });
       if (await sheet(page).isVisible()) await page.keyboard.press('Escape');
       await expect(sheet(page)).toBeHidden();
       await expectScene(page, scene);
@@ -193,5 +193,51 @@ test.describe('wardrobe (AC5.1, AC5.2)', () => {
       .poll(() => readSetting(page, 'outfitOverride'), { message: 'the stale pick is cleared' })
       .toBeFalsy();
     await expectCurrent(page, 'auto');
+  });
+
+  test('E-WRD-09 in a special pose the outfit cards are unavailable, also to assistive technology', async ({
+    page,
+  }) => {
+    // Regression guard for QA-015 (fixed in f7f941d): the cards were dimmed but stayed active buttons.
+    await openApp(page, { at: `${DAY}T09:30` });
+    await openWardrobe(page);
+    await expect(
+      sheet(page).locator('[aria-disabled="true"]'),
+      'stand pose: every card available',
+    ).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(sheet(page)).toBeHidden();
+
+    await page.goto(appUrl({ at: `${DAY}T22:30` }));
+    await expectScene(page, 'night-chill');
+    await openWardrobe(page);
+    const note = sheet(page).getByTestId(CHARACTER_HOOKS.wardrobeNote);
+    await expect(note).toBeVisible();
+    const why = ((await note.textContent()) ?? '').replace(/\s+/g, ' ').trim();
+    for (const outfit of OUTFIT_IDS) {
+      await expect(item(page, outfit), `${outfit} is unavailable`).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
+      await expect(item(page, outfit), `${outfit} says why`).toHaveAccessibleDescription(why);
+    }
+    await expect(item(page, 'auto'), 'Auto stays available').not.toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+
+    // A tap or Enter on an unavailable card changes nothing; the sheet stays open with the focus on it.
+    await item(page, 'beach').click({ force: true });
+    await expect(sheet(page), 'open after a tap on an unavailable card').toBeVisible();
+    await item(page, 'sporty').focus();
+    await page.keyboard.press('Enter');
+    await expect(sheet(page), 'open after Enter on an unavailable card').toBeVisible();
+    await expect(item(page, 'sporty')).toBeFocused();
+    await expect(
+      sheet(page).locator('[aria-pressed="true"], [aria-checked="true"], [aria-current="true"]'),
+    ).toHaveAttribute('data-testid', TEST_IDS.outfitAuto);
+    await expectScene(page, 'night-chill');
+    await item(page, 'auto').click();
+    await expect(sheet(page), 'Auto is a working choice').toBeHidden();
   });
 });

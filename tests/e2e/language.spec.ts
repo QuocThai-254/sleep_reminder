@@ -174,7 +174,6 @@ const SURFACES: readonly Surface[] = [
   },
   {
     name: 'wardrobe',
-    pending: '02: wardrobe title, outfit names, Auto and the special-pose note',
     async show(page) {
       await openApp(page, { at: `${DAY}T22:30` }); // a special pose, so the note shows too
       await openSheet(page, TEST_IDS.wardrobeButton, TEST_IDS.wardrobe);
@@ -219,7 +218,6 @@ const SURFACES: readonly Surface[] = [
   },
   {
     name: 'character',
-    pending: "02: the character's accessible name",
     async show(page) {
       await openApp(page, { at: `${DAY}T09:30` });
       return { scope: byTestId(TEST_IDS.character) };

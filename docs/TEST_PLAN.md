@@ -3,7 +3,7 @@
 Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJECT.md` is traced here to unit tests
 (owned by the area that owns the code), end-to-end tests (owned by 06, `tests/e2e/`) and manual Android device checks
 (run by 06 with the owner's phone or an emulator). The validation procedure for each integration SHA is in
-`docs/qa/README.md`. Statuses are as of `main` 792089f (2026-12-04).
+`docs/qa/README.md`. Statuses are as of a19929e (2026-12-04): `main` b956a8e with 02's wardrobe and character commits.
 
 ## 1. Scope and levels
 
@@ -55,7 +55,7 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 |---|---|---|---|
 | D1 | The web build is reviewed on localhost only; nothing is published | AC8.1, ADR-007 | E-STA-06, QA procedure |
 | D2 | The stage fills portrait phones edge to edge (9:16 to 9:21, no bars); a 9:16 column only on wider screens | AC6.3 | E-LAY-01, E-LAY-04, E-LAY-05 |
-| D3 | Wardrobe picks show only in the `stand` pose; special poses keep their outfit and the sheet says so | AC5.2, ADR-018 | E-WRD-02, E-WRD-04 |
+| D3 | Wardrobe picks show only in the `stand` pose; special poses keep their outfit and the sheet says so | AC5.2, ADR-018 | E-WRD-02, E-WRD-04, E-WRD-09 |
 | D4 | Sleep diary: first ≥ 20-minute phone-free stretch that covers 00:20 or starts before 08:00, never before 18:00 | AC7.1, ADR-015, ARCH §7.4 | U05-04, E-DIA-02 |
 | D5 | Raster art (WebP sprites and backgrounds) animated in code; budgets: code ≤ 150 KB gzip, each image ≤ 350 KB, all images ≤ 6 MB, APK ≤ 15 MB | AC3.1, AC6.1, AC9.2, §6, ADR-017 | `check:size`, E-WRD-06, V-01, V-02, M-APK-01 |
 | D6 | Outfits (owner request, later on 2026-12-04): áo dài removed, the date suit becomes `suit` without the rose and the tie, new `date-night`; still ten. A stored outfit choice with an id that no longer exists is dropped | AC5.1, AC5.2, ADR-021 (02: ef90080; guard: f320bd0) | E-WRD-01, E-WRD-06, E-WRD-08, V-02, U02-08, U01-11 |
@@ -104,7 +104,7 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 | AC | Checked | Unit (owner) | E2E | Device | Status |
 |---|---|---|---|---|---|
 | AC5.1 | ten outfits for a man aged 20–25 (in `stand`; special poses keep their outfit, ADR-018); from 02's outfit change (D6): casual jacket, hoodie, office, streetwear, sporty, beach, suit (no rose, no tie), date night, chef, pajamas | U02-03 required (T22), U02-08 exists (`sprites.test.ts`, `wardrobe.test.ts`) | E-WRD-06 (each renders, all look different; the ids come from `OUTFIT_IDS`, so the new set needed no test change), V-02 | M-UI-01 | active + visual (D6 landed in ef90080) |
-| AC5.2 | sheet: ten thumbnails + Auto; a pick shows in `stand` until the scene ends; special poses keep their outfit and the sheet says so; survives a reload; a stored pick of an outfit that no longer exists is dropped (D6) | U02-07 required (T24), U01-11 exists (`outfit-override.test.ts`) | E-WRD-01, E-WRD-02, E-WRD-03, E-WRD-04, E-WRD-05, E-WRD-07, E-WRD-08, E-SET-03 | M-UI-05 | active |
+| AC5.2 | sheet: ten thumbnails + Auto; a pick shows in `stand` until the scene ends; special poses keep their outfit and the sheet says so; survives a reload; a stored pick of an outfit that no longer exists is dropped (D6); in special poses the outfit cards are unavailable, also to assistive technology (QA-015) | U02-07 required (T24), U01-11 exists (`outfit-override.test.ts`) | E-WRD-01, E-WRD-02, E-WRD-03, E-WRD-04, E-WRD-05, E-WRD-07, E-WRD-08, E-WRD-09, E-SET-03 | M-UI-05 | active |
 
 ### F6 Live backgrounds
 | AC | Checked | Unit (owner) | E2E | Device | Status |
@@ -153,7 +153,7 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 |---|---|---|---|---|---|
 | AC12.1 | Settings has a "Language · Ngôn ngữ" control with "English" and "Tiếng Việt"; a switch updates the visible chrome at once, without a reload, and is saved on the device | U05-10 exists (`settings.test.ts`: names each language in itself, saves it and switches), U01-10 exists (`src/app/language.test.ts`: the app follows a saved change at once) | E-LNG-03 | M-LNG-01 | active (792089f) |
 | AC12.2 | no saved choice: the device decides (Vietnamese when the device lists Vietnamese before English, otherwise English); a saved choice wins; `<html lang>` follows the active language | U01-09 exists (`src/i18n/i18n.test.ts`, `src/app/language.test.ts`) | E-LNG-01, E-LNG-02, E-LNG-04, E-LNG-09 | M-LNG-01 | active |
-| AC12.3 | every chrome string translated, including `aria-label`, `title` and `alt`: toolbar, sheets, wardrobe and outfit names, Settings, first-run dialog, diary, toasts, scene descriptions; the Android notification channel's name and description | U01-08 exists (`src/i18n/catalogs.test.ts`), U01-10 exists (channel renamed at each change), U03-04 and U05-10 exist, U02-09 required | E-LNG-05 (per surface), E-LNG-06, E-LNG-07, V-03 | M-LNG-01 (texts and the channel in Android's app settings) | E-LNG-05 active for the shell, toolbar, Settings, diary, first-run dialog, scene and toast; wardrobe and character pending 02; E-LNG-06/07 active |
+| AC12.3 | every chrome string translated, including `aria-label`, `title` and `alt`: toolbar, sheets, wardrobe and outfit names, Settings, first-run dialog, diary, toasts, scene descriptions; the Android notification channel's name and description | U01-08 exists (`src/i18n/catalogs.test.ts`), U01-10 exists (channel renamed at each change), U02-09, U03-04 and U05-10 exist | E-LNG-05 (per surface), E-LNG-06, E-LNG-07, V-03 | M-LNG-01 (texts and the channel in Android's app settings) | active: E-LNG-05 for every surface (wardrobe and character since a19929e), E-LNG-06/07 |
 | AC12.4 | not translated: the character's lines and the notification titles and texts (marked `lang="vi"`), the app name "Sleep Reminder", the debug panel | U04-15 (content lock), U01-10 (toast `lang`) | E-LNG-08 | M-LNG-02 | active |
 | AC12.5 | the build fails on a string missing or empty in either language or with other placeholders; the Vietnamese chrome avoids second-person pronouns and calls the character "anh ấy" | U01-08 exists (`catalogs.test.ts`: missing, empty and extra keys, placeholders, "bạn"; every `strings.ts` is checked) | — | — | exists; the wording is reviewed with each new catalogue (QA procedure §3.6) |
 
@@ -193,7 +193,7 @@ Unit tests belong to the owner of the code; QA checks in each validation that th
 | U02-06 | 02 | appearance defaults and sprite metadata (`sprites.json`) complete for every pose and outfit used | AC3.1 | required |
 | U02-07 | 02 | wardrobe: Auto + ten outfits, current choice marked, note in special poses, pick and Auto callbacks | AC5.2 | required (T24) |
 | U02-08 | 02 | `OUTFIT_IDS` is the ten outfits of D6; stand sprite, sprite metadata and thumbnail for each, including `suit` and `date-night`; no art or metadata left for removed outfits | AC5.1 | exists (`src/character/sprites.test.ts`, `src/ui/wardrobe/wardrobe.test.ts`) |
-| U02-09 | 02 | the wardrobe (title, Auto, outfit names, the special-pose note) and the character's accessible name in the active language, switching at once | AC12.3 | required (D7) |
+| U02-09 | 02 | the wardrobe (title, Auto, outfit names, the special-pose note) and the character's accessible name in the active language, switching at once | AC12.3 | exists (`src/character/character.test.ts`, `src/ui/wardrobe/wardrobe.test.ts`) |
 | U03-01 | 03 | `show()` per location and lighting; cross-fade ≤ 800 ms; character slot per (location, pose) | AC6.1, AC6.2 | required (T30–T32) |
 | U03-02 | 03 | live clock shows the clock's HH:MM and follows jumps | AC1.5 | required (T33) |
 | U03-03 | 03 | ambient overlays pause and honour reduced motion | AC3.3, AC3.4 | required (T33) |
@@ -268,11 +268,12 @@ Default set-up: fixed seed, 390 × 844 touch, `Asia/Ho_Chi_Minh`. "Opens at T" m
 | E-WRD-01 | Open the wardrobe | 11 items: Auto + 10 outfits, each with a label and a thumbnail that loads | active |
 | E-WRD-02 | Morning (stand): pick beach; reopen; pick Auto | `data-outfit` beach and marked current; then hoodie and Auto marked | active |
 | E-WRD-03 | Fake clock 10:59:40: pick sporty; run to 10:59:55, then 11:00:05 | sporty until 11:00; then the lunch default; Auto marked | active |
-| E-WRD-04 | Morning (stand): open the wardrobe; then night-chill, sleep, wake-up: open it, pick beach (if offered), close, reload | stand pose: no `wardrobe-note`; special poses: `wardrobe-note` visible, the pick is ignored (no `onPick`), the outfit stays the scene default, also after the reload (ADR-018) | active |
+| E-WRD-04 | Morning (stand): open the wardrobe; then night-chill, sleep, wake-up: open it, tap the beach card (unavailable since QA-015's fix, still there to tap), close, reload | stand pose: no `wardrobe-note`; special poses: `wardrobe-note` visible, the tap changes nothing, the outfit stays the scene default, also after the reload (ADR-018) | active |
 | E-WRD-05 | Morning: pick streetwear; reload; open at 11:30 | still streetwear after the reload; lunch default after the scene end | active |
 | E-WRD-06 | Morning: pick every outfit | `data-outfit` follows; images load; every pair of outfits looks different (≥ 0.5 % of pixels) | active |
 | E-WRD-07 | store `outfitOverride` beach with `until` "not-a-date" in the morning; open 14:00 | the afternoon default outfit (a stand-pose scene, so ADR-018 cannot hide the pick) | active (QA-012 fixed in f320bd0) |
 | E-WRD-08 | Morning: store `outfitOverride` beach with `until` 10:59 and reload (control); then the same with the removed id `ao-dai` (data of an older version) and reload | the control shows beach; then the scene default (hoodie), Auto marked, no page error, and the stored override cleared | active (guard f320bd0; NC-42, NC-43) |
+| E-WRD-09 | Morning: open the wardrobe; night-chill: open it, tap the beach card, focus the sporty card and press Enter, then pick Auto | stand pose: no card `aria-disabled`; special pose: every outfit card `aria-disabled="true"` and described by the visible note (`aria-describedby`), Auto available; after the tap and Enter the sheet stays open, the focus stays on the card, Auto still marked, the scene look unchanged; Auto closes the sheet | active (QA-015 fixed in f7f941d; NC-47…NC-49) |
 
 E-WRD-01, E-WRD-06 and V-02 take the outfits from the contract's `OUTFIT_IDS`, so 02's new set needed no test change;
 only E-WRD-08 names a removed outfit, as stored data.
@@ -358,12 +359,12 @@ the app is reloaded at 2026-12-04 09:00, so `runSleepDiary` runs on start.
 | E-MOT-03 | Evening: wait until the stage is painted (painting decoded and fully opaque, sprite shown, no fade running); hide the page; 4 screenshots | < 0.05 % of pixels change; no running animation | active |
 | E-MOT-04 | 4× CPU throttling; 3 s of frames per scene (`QA_PERF=1`, one worker) | ≥ 55 fps | active (@perf) |
 | E-MOT-06 | Morning and evening: 5 cold starts each (new context, empty cache and IndexedDB, fixed time), 4× CPU throttling, 390 × 844 (`QA_PERF=1`, one worker); wall clock from the navigation request | median time to a painted stage (all hooks, painting decoded, a sprite shown) ≤ 2.5 s; the time until the fade-in ends is reported | active (@perf) |
-| E-MOT-05 (×6) | Full motion; character and bubble hidden; every place and light of AC6.1 (bedroom dark, morning light and night lamp; street; night-food street; the office, cafe and kitchen lunches); 5 screenshots 0.8 s apart | more than 0.2 % of the stage differs from the first frame by more than 6 RGB levels (a faint glow or steam counts; the ticking wall clock alone stays near 0.05 %, NC-33) | active |
+| E-MOT-05 (×6) | Full motion; the bubble and the character's whole slot hidden with `opacity: 0 !important` (the largest box around him without a painting: the sprite, his idle overlays such as the z's and the steam, his shadow); every place and light of AC6.1 (bedroom dark, morning light and night lamp; street; night-food street; the office, cafe and kitchen lunches); 5 screenshots 0.8 s apart | more than 0.2 % of the stage differs from the first frame by more than 6 RGB levels (a faint glow or steam counts; the ticking wall clock alone stays near 0.05 %, NC-33) | active (since a19929e the character counts for nothing: `visibility: hidden` on the SVG left its sprite layers visible, and that version passed NC-33 in 6 of 6 places) |
 
 ### 5.11 Local only, static and build (`network`, `static`, `build`)
 | Id | Steps | Expected | Status |
 |---|---|---|---|
-| E-NET-01 | Tour: every scene, taps on every zone, wardrobe pick, settings, diary | only the local host contacted; guard clean | active |
+| E-NET-01 | Tour: every scene with taps on every zone; a wardrobe pick in the morning (outfit picks show only in the stand pose); settings, diary | only the local host contacted; guard clean | active |
 | E-NET-02 | Read the CSP meta | exactly the policy of ARCHITECTURE §10 | active |
 | E-NET-03 | Cut every host but 127.0.0.1; tap every zone, pick an outfit, open settings | everything works without the internet | active |
 | E-STA-01 | Scan shipped code (src without tests, public, index.html) | no `innerHTML`/`outerHTML` assignment, `insertAdjacentHTML`, `document.write`, `eval`, `new Function`, string timers | active |
@@ -408,7 +409,7 @@ it yet is `notLanded` with that area; QA enables it after a `QA_STRICT=1` run.
 | E-LNG-03 | `en-US` device: Settings → "Tiếng Việt"; reload; Settings → "English" | the chrome changes at once in the same document; `<html lang="vi">`; the settings store holds `language` = `vi`; Vietnamese after the reload; English and `lang="en"` again after switching back, `language` = `en` | active (792089f) |
 | E-LNG-04 | a stored `language` against the device: `en` on a `vi-VN` device, `vi` on an `en-US` device; reload | the stored choice wins both times | active (8ae5c84) |
 | E-LNG-05 shell | Both devices: the toolbar landmark; open wardrobe and Settings and read the close buttons' own words | no English left in the landmark name and in "close" | active |
-| E-LNG-05 per surface | Both devices: toolbar, wardrobe (night-chill, so the special-pose note shows), Settings, sleep diary (one stored night), first-run dialog (debug panel), scene paintings, character, in-app notification | no chrome left in English on the Vietnamese device | toolbar, scene and in-app notification active (8ae5c84, 37659a0); Settings, diary and first-run dialog active (792089f); wardrobe and character pending 02 |
+| E-LNG-05 per surface | Both devices: toolbar, wardrobe (night-chill, so the special-pose note shows), Settings, sleep diary (one stored night), first-run dialog (debug panel), scene paintings, character, in-app notification | no chrome left in English on the Vietnamese device | active: toolbar, scene and in-app notification since 8ae5c84 and 37659a0; Settings, diary and first-run dialog since 792089f; wardrobe and character since a19929e |
 | E-LNG-06 | `vi-VN` at 360 × 800 and 320 × 640: wardrobe and Settings | no horizontal overflow; no text sticking out of its element (clipped or ellipsised) | active (Settings in Vietnamese since 792089f; the wardrobe is re-checked when 02 translates) |
 | E-LNG-07 | `vi-VN`: main, toolbar, toolbar buttons, character, both sheets and their buttons | every landmark, dialog and control has an accessible name; sheets are `role=dialog` | active |
 | E-LNG-08 | Both devices: tap in the evening; a morning toast from the debug panel; read the debug panel | the evening line verbatim with `lang="vi"`; the toast's `lang="vi"` texts, the debug panel's labels and the app name (title and `main` label "Sleep Reminder") the same on both | active |
@@ -479,7 +480,7 @@ Android version and APK SHA in the verdict file.
 | QA-012 | 01 (`main.ts`) | Stored values are used without checks: a non-number `debugClock.offsetMs` makes `clock.travel` throw, so `?debug=1` shows a blank page until site data is cleared; an `outfitOverride.until` that `Date.parse` cannot read never expires. | E-DBG-09, E-WRD-07 | fixed in f320bd0 (outfit override; a stored outfit that no longer exists is dropped too) and ee4931e (debug clock) |
 | QA-013 | 03 (`scenes/view.ts`) | The `scene-clock` `<time>` shipped with `datetime="HH:MM"` instead of the approved `YYYY-MM-DDTHH:MM` (TEST_PLAN §8); the approved format passes E-SCN-09 (PC-10). | E-SCN-09 | fixed in bc79997 |
 | QA-014 | 05 (`.github/workflows/android.yml`) | The release job puts the four signing secrets in job-level `env`: every step receives them, including `npm ci` (dependency install scripts), the web build, `npx cap sync` and the third-party `gradle/actions/setup-gradle`. | review of b2dcac5 (no test: Actions cannot run) | fixed in 6ec301e (secrets only in the check and signing steps; reviewed) |
-| QA-015 | 02 (wardrobe) | In a special pose the outfit cards are dimmed (label 3.16:1 against 11.64:1; WCAG 1.4.3) but remain active toggle buttons for assistive technology (no `aria-disabled`); activating one closes the sheet without a change. | probe at b2dcac5 (verdict 2026-12-04-b2dcac5) | open (02): `aria-disabled="true"` on locked cards, or full contrast |
+| QA-015 | 02 (wardrobe) | In a special pose the outfit cards are dimmed (label 3.16:1 against 11.64:1; WCAG 1.4.3) but remain active toggle buttons for assistive technology (no `aria-disabled`); activating one closes the sheet without a change. | E-WRD-09 (since a19929e; the probe at b2dcac5 found it) | fixed in f7f941d: the cards are `aria-disabled` and described by the note; a tap keeps the sheet open and points at the note |
 
 Info from the scoped review of b51954a (no test): the usage-access button is named only "Open" (Android); the names
 "Open sleep diary ›" and "‹ Settings" include the chevron character; the diary's "Clear all" confirmation is only a new
@@ -487,16 +488,18 @@ text on the focused button; the diary back button (84 × 36) and the sheet close
 the 24 px of WCAG 2.5.8); the debug panel's tabs have no `aria-controls` or arrow keys, and its selected chips, "Go" and
 speed badge are white on `--sr-color-accent-strong` at 3.33:1 (web preview only).
 
-Info from the review of b2dcac5 (no test): the sleep scene runs a layout every frame (60.5/s against 2.0 elsewhere; the
-z's animate inside the character's SVG while the SVG root breathes; 02); `data_extraction_rules.xml` has no
-`<device-transfer>` section (05; the Gradle checksum and `npx cap sync` items of that review are fixed in 6dbba41 and
-6ec301e); the collapsed debug chip covers part of the painted clock at 360 × 800 (04, web preview only). E-MOT-04 is
-inconclusive on the shared machine (CPU at 81–100 % from other sessions): re-measure on an idle machine or a phone.
+Info from the review of b2dcac5 (no test): `data_extraction_rules.xml` has no `<device-transfer>` section (05); the
+collapsed debug chip covers part of the painted clock at 360 × 800 (04, web preview only). E-MOT-04 is inconclusive on
+the shared machine (CPU at 81–100 % from other sessions): re-measure on an idle machine or a phone. Fixed since: the
+Gradle checksum (6dbba41), `npx cap sync` in CI (6ec301e), and the sleep scene's layout on every frame (02's composited
+breathing, dfc5e8e: CDP `Performance.getMetrics` gives 2.0 layouts/s in sleep against 60.1 at b956a8e, and 3.7–9.0
+style recalculations/s per scene against about 60).
 
 QA-001…QA-004 were confirmed fixed with `QA_STRICT=1` against `main` fe20fe1, QA-005 against 731ba3e and QA-013 against
 5be1bb5, QA-012 against ee4931e (E-WRD-07 and E-DBG-09, 10 of 10), QA-007, QA-008 and QA-011 against fd45e57
-(E-A11Y-07, E-A11Y-08 and E-DIA-08, 15 of 15) and QA-009 against 792089f (E-A11Y-09, 5 of 5); their tests now run as
-normal tests. QA-014 was confirmed by reading 6ec301e (Actions cannot run). An
+(E-A11Y-07, E-A11Y-08 and E-DIA-08, 15 of 15), QA-009 against 792089f (E-A11Y-09, 5 of 5) and QA-015 against a19929e
+(E-WRD-09 strict; the same test fails at b956a8e); their tests now run as normal tests. QA-014 was confirmed by reading
+6ec301e (Actions cannot run). An
 open defect keeps its marker until the fix merges; then the test passes, Playwright reports "expected to fail", and QA
 removes the marker after a `QA_STRICT=1` run against the fix SHA.
 
