@@ -9,9 +9,10 @@ import type { Locator, Page } from '@playwright/test';
 import type { ScreenEventType, SleepLogEntry } from '../../src/contracts/index.ts';
 import { TEST_IDS } from '../../src/contracts/index.ts';
 import { DAY, local, openApp } from './support/app';
-import { expect, test } from './support/fixtures';
+import { expect, knownDefect, test } from './support/fixtures';
 import { openDebugPanel } from './support/debug';
 import { AREA_HOOKS, DEBUG_HOOKS } from './support/hooks';
+import { openDatabaseAt, sameOriginPage } from './support/storage';
 
 const diary = (page: Page): Locator => page.getByTestId(TEST_IDS.diary);
 const rows = (page: Page): Locator =>
@@ -293,5 +294,52 @@ test.describe('sleep diary (AC7.x)', () => {
       (await indexedDB.databases()).map((db) => `${db.name}@${db.version}`),
     );
     expect(databases).toContain('sleep-reminder@1');
+  });
+
+  test('E-DIA-07 an app older than its database shows the data and deletes nothing (AGENTS §7)', async ({
+    page,
+    context,
+  }) => {
+    await openApp(page, { at: `${M}T09:00` });
+    await seedDiary(page, [entry(N, `${N}T23:10:00+07:00`)]);
+    const newer = await sameOriginPage(context);
+    expect(await openDatabaseAt(newer, 2), 'the open app gives way to a newer version').toEqual([
+      'upgradeneeded',
+      'success',
+    ]);
+    await page.reload();
+    await expect(page.getByTestId(TEST_IDS.stage)).toHaveAttribute('data-scene', /.+/);
+    const opened = await openDiary(page);
+    await expect(rows(page)).toHaveCount(1);
+    const clear = opened.getByTestId(AREA_HOOKS.diaryClear);
+    await clear.click();
+    await clear.click();
+    await expect(rows(page), 'read-only: nothing is deleted').toHaveCount(1);
+    await page.reload();
+    await expect(page.getByTestId(TEST_IDS.stage)).toHaveAttribute('data-scene', /.+/);
+    expect(await storedEntries(page), 'the newer database keeps its entries').toBe(1);
+    const databases = await page.evaluate(async () =>
+      (await indexedDB.databases()).map((db) => `${db.name}@${db.version}`),
+    );
+    expect(databases).toContain('sleep-reminder@2');
+  });
+
+  test('E-DIA-08 an app running read-only never blocks the next upgrade', async ({
+    page,
+    context,
+  }) => {
+    knownDefect(
+      'QA-011',
+      '05, storage: the read-only connection has no versionchange handler and blocks upgrades.',
+    );
+    await openApp(page, { at: `${M}T09:00` });
+    const newer = await sameOriginPage(context);
+    expect(await openDatabaseAt(newer, 2)).toContain('success');
+    await page.reload();
+    await expect(page.getByTestId(TEST_IDS.stage)).toHaveAttribute('data-scene', /.+/);
+    expect(
+      await openDatabaseAt(newer, 3),
+      'a newer version upgrades while the read-only app is open',
+    ).toContain('success');
   });
 });

@@ -10,7 +10,7 @@ import type { NotificationCategory, SceneId } from '../../../src/contracts/index
 
 export { TEST_IDS } from '../../../src/contracts/index.ts';
 
-/** Shipped by session 05 (T44): src/ui/settings, src/ui/diary. */
+/** Shipped by session 05 (T44): src/ui/settings, src/ui/diary, src/ui/onboarding. */
 export const AREA_HOOKS = {
   /** `<input type="checkbox" role="switch">`, checked = on. */
   notify: (category: NotificationCategory) => `notify-${category}`,
@@ -27,6 +27,10 @@ export const AREA_HOOKS = {
   diaryList: 'diary-list',
   /** First tap asks for confirmation, the second deletes. */
   diaryClear: 'diary-clear',
+  /** First-run flow (src/ui/onboarding): the dialog, its primary button and "Not now". */
+  onboarding: 'onboarding',
+  onboardingNext: 'onboarding-next',
+  onboardingSkip: 'onboarding-skip',
 } as const;
 
 /** Shipped by session 04 (T15): src/ui/debug. Selectors inside `[data-testid="debug-panel"]`. */
@@ -48,10 +52,17 @@ export const DEBUG_HOOKS = {
   seed: 'debug-seed',
 } as const;
 
+/** Shipped by session 03 (T30–T33): src/scenes. */
+export const SCENE_HOOKS = {
+  /**
+   * `<time data-testid="scene-clock" datetime="YYYY-MM-DDTHH:MM">`: the wall clock's time, visually
+   * hidden in the box of the painted clock face (full datetime since bc79997, QA-013).
+   */
+  sceneClock: 'scene-clock',
+} as const;
+
 /** Requested by QA and approved by the supervisor (2026-12-04); not shipped yet. */
 export const PROPOSED_HOOKS = {
-  /** Scenes (03): `<time data-testid="scene-clock" datetime="YYYY-MM-DDTHH:MM">`, digital or analog. */
-  sceneClock: 'scene-clock',
   /** Wardrobe (02): the note shown in special poses (ADR-018). */
   wardrobeNote: 'wardrobe-note',
 } as const;
