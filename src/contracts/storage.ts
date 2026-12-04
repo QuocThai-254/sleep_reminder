@@ -1,3 +1,4 @@
+import type { Locale } from './i18n';
 import type { NotificationPrefs } from './notifications';
 import type { OutfitOverride } from './outfit';
 import type { SleepLogEntry } from './sleep';
@@ -14,6 +15,8 @@ export interface SettingValues {
   planSyncedAt: string;
   /** Web preview only: saved debug time travel. */
   debugClock: { offsetMs: number; speed: number } | null;
+  /** UI language picked in Settings; `null` follows the device (`LANGUAGE_SETTING`). */
+  language: Locale | null;
 }
 export type SettingKey = keyof SettingValues;
 

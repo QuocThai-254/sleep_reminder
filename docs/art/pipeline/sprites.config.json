@@ -51,18 +51,18 @@
       "mode": "stand"
     },
     {
-      "name": "stand-ao-dai",
-      "file": "stand-ao-dai.png",
-      "mode": "stand"
-    },
-    {
       "name": "stand-beach",
       "file": "stand-beach.png",
       "mode": "stand"
     },
     {
-      "name": "stand-date-suit",
-      "file": "stand-date-suit.png",
+      "name": "stand-date-night",
+      "file": "stand-date-night.png",
+      "mode": "stand"
+    },
+    {
+      "name": "stand-suit",
+      "file": "stand-suit.png",
       "mode": "stand"
     },
     {

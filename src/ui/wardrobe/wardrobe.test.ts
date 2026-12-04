@@ -43,7 +43,22 @@ describe('wardrobe sheet', () => {
     expect(sheet.hidden).toBe(false);
     const items = sheet.querySelectorAll('[data-testid^="outfit-"]');
     expect(items).toHaveLength(11);
-    expect(items[0]?.getAttribute('data-testid')).toBe(TEST_IDS.outfitAuto);
+    // Display order: Auto, then everyday looks, dressier ones, and the pose outfits last.
+    expect([...items].map((entry) => entry.getAttribute('data-testid'))).toEqual(
+      [
+        'auto',
+        'casual-jacket',
+        'hoodie',
+        'office',
+        'streetwear',
+        'sporty',
+        'beach',
+        'date-night',
+        'suit',
+        'chef',
+        'pajamas',
+      ].map((id) => `outfit-${id}`),
+    );
     expect(item('auto').textContent).toMatch(/Auto.*follow time/);
     for (const outfit of OUTFIT_IDS) {
       expect(item(outfit).textContent?.trim()).not.toBe('');
@@ -57,8 +72,8 @@ describe('wardrobe sheet', () => {
     const pressed = sheet.querySelectorAll('[aria-pressed="true"]');
     expect(pressed).toHaveLength(1);
     expect(pressed[0]).toBe(item('beach'));
-    item('date-suit').click();
-    expect(picks).toEqual(['date-suit']);
+    item('suit').click();
+    expect(picks).toEqual(['suit']);
     expect(sheet.hidden).toBe(true);
   });
 

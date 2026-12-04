@@ -116,9 +116,9 @@ const SPRITES = [
   ['stand-office', 'stand', 'office', 'base', standFace([[166.6, 216.2], [234.2, 213.7]]), { right: [137.4, 433.7, 20], left: [259.7, 436.6, 20] }],
   ['stand-sporty', 'stand', 'sporty', 'base', standFace([[166.9, 216], [233.9, 213.5]]), { right: [134.5, 428, 20], left: [266.7, 425.4, 20] }],
   ['stand-streetwear', 'stand', 'streetwear', 'base', standFace([[166.4, 215.8], [234.2, 213.3]]), { right: [142.1, 421, 20], left: [260.2, 421, 20] }],
-  ['stand-ao-dai', 'stand', 'ao-dai', 'base', standFace([[166.3, 216.3], [233.9, 213.7]]), { right: [136.3, 437.8, 20], left: [264.2, 437.5, 20] }],
+  ['stand-date-night', 'stand', 'date-night', 'base', standFace([[166.2, 216.1], [233.7, 213.5]]), { right: [137, 440, 20], left: [260, 440, 20] }],
   ['stand-beach', 'stand', 'beach', 'base', standFace([[166.5, 216.2], [233.6, 213.6]]), { right: [136.2, 437, 20], left: [266.1, 437, 20] }],
-  ['stand-date-suit', 'stand', 'date-suit', 'base', standFace([[166.7, 216.4], [234.4, 213.8]]), { right: [136.3, 433.4, 21], left: [262.3, 441, 20] }],
+  ['stand-suit', 'stand', 'suit', 'base', standFace([[166.7, 216.3], [234.1, 213.7]]), { right: [136.7, 438, 20], left: [262.3, 441.4, 20] }],
   ['stand-casual-jacket-wave', 'stand', 'casual-jacket', 'wave', standFace([[167.5, 220.1], [232.2, 217.4]], [200, 248]), { right: [91.4, 236, 28], left: [272, 384, 21] }, 'react-wave'],
   ['stand-casual-jacket-laugh', 'stand', 'casual-jacket', 'laugh', standFace([[167.6, 217.9], [233.2, 214.8]], [201, 248]), { right: [183.3, 366, 17], left: [222.4, 373, 17] }, 'react-laugh'],
   ['stand-casual-jacket-shy-blush', 'stand', 'casual-jacket', 'shy-blush', { ...standFace([[167.6, 214.9], [232.2, 211]], [207, 243]), chin: 266 }, { right: [110, 252, 26], left: [272, 384, 21] }, 'react-shy-blush'],
@@ -198,7 +198,7 @@ for (const [id, pose, outfit, variant, face, hands, src = id] of SPRITES) {
 
 // Patches (eyes, stir frame) sit on top of their base sprite.
 const PATCHES = [
-  ...['casual-jacket', 'pajamas', 'chef', 'hoodie', 'office', 'sporty', 'streetwear', 'ao-dai', 'beach', 'date-suit'].map((o) => [`stand-${o}-blink`, `stand-${o}`, 'blink', `stand-${o}-blink`]),
+  ...['casual-jacket', 'pajamas', 'chef', 'hoodie', 'office', 'sporty', 'streetwear', 'date-night', 'beach', 'suit'].map((o) => [`stand-${o}-blink`, `stand-${o}`, 'blink', `stand-${o}-blink`]),
   ['stand-casual-jacket-look-screen-left', 'stand-casual-jacket', 'look-screen-left', 'stand-casual-jacket-look-a'],
   ['stand-casual-jacket-look-screen-right', 'stand-casual-jacket', 'look-screen-right', 'stand-casual-jacket-look-b'],
   ['stand-hoodie-look-screen-left', 'stand-hoodie', 'look-screen-left', 'stand-hoodie-look-a'],
@@ -230,7 +230,7 @@ for (const s of out.sprites) {
 // Wardrobe thumbnails: same crop for every outfit so the figures line up.
 mkdirSync(`${DEST}/thumbs`, { recursive: true });
 const THUMB = { x: 94, y: 48, width: 212, height: 546 };
-for (const o of ['pajamas', 'casual-jacket', 'chef', 'hoodie', 'office', 'sporty', 'streetwear', 'ao-dai', 'beach', 'date-suit']) {
+for (const o of ['pajamas', 'casual-jacket', 'chef', 'hoodie', 'office', 'sporty', 'streetwear', 'date-night', 'beach', 'suit']) {
   await sharp(`${R}/out/frame/stand-${o}.png`)
     .extract({ left: THUMB.x * PX, top: THUMB.y * PX, width: THUMB.width * PX, height: THUMB.height * PX })
     .resize({ height: 312, kernel: 'lanczos3' })
