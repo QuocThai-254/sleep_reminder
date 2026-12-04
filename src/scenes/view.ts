@@ -8,11 +8,14 @@
  * It appears without a fade as soon as it is decoded; its ambient overlays (with their light maps and
  * the cyclist) follow at the next idle moment, and the paintings of the next scenes are fetched only
  * after that frame, one at a time when the browser is idle, in the last minutes of a scene.
+ *
+ * Each painting's alt text is in the UI language: read when its layer is built, and renamed on every
+ * painting still on screen when the language changes. The hidden clock text stays HH:MM.
  */
 import type { Clock, SceneState, SceneView } from '../contracts';
+import { followLocale } from '../i18n';
 import { buildAmbient } from './ambient';
 import {
-  BACKGROUND_LABELS,
   BACKGROUNDS,
   NATIVE_LIGHTING,
   backgroundFor,
@@ -20,6 +23,7 @@ import {
   type BackgroundId,
 } from './backgrounds';
 import { placeCharacter } from './placement';
+import { t } from './strings';
 import { TINTS, minuteOf, tintOpacity, type TintSpec } from './tints';
 import { clockDateTime, clockText, createWallClock, type WallClock } from './wall-clock';
 
@@ -143,6 +147,8 @@ interface Layer {
   readonly back: HTMLElement;
   /** Furniture in front of the character (kitchen counter), if any. */
   readonly front: HTMLElement | null;
+  /** The painting, described by its alt text (the counter is decorative). */
+  readonly painting: HTMLImageElement;
   /** The painting and the counter: the layer is revealed once all of them are ready. */
   readonly images: readonly HTMLImageElement[];
   readonly clock: WallClock;
@@ -188,6 +194,11 @@ export function createSceneViewWith(
   let prefetching = false;
   /** Nothing is prefetched before the first background is on screen. */
   let firstFrame = false;
+  /** Layers in the DOM: shown, entering and one still fading out. */
+  const mounted = new Set<Layer>();
+  const stopFollowingLocale = followLocale(() => {
+    for (const layer of mounted) layer.painting.alt = t(layer.id);
+  });
 
   const later = (fn: () => void, ms: number): void => {
     const id = window.setTimeout(() => {
@@ -219,7 +230,7 @@ export function createSceneViewWith(
     const meta = BACKGROUNDS[id];
     const back = div('sr-scene__layer sr-scene__back');
     back.dataset.background = id;
-    const img = picture('sr-scene__img', meta.file, BACKGROUND_LABELS[id]);
+    const painting = picture('sr-scene__img', meta.file, t(id));
     // Fills the strip above the board (behind the status bar) with the top rows of the painting.
     const cap = div('sr-scene__cap');
     const url = imageUrl(meta.file);
@@ -232,13 +243,13 @@ export function createSceneViewWith(
       node.style.setProperty('--sr-light-y', `${meta.light.y * 100}%`);
       return { node, spec };
     });
-    back.append(cap, img, clock.element, ...tints.map((t) => t.node));
+    back.append(cap, painting, clock.element, ...tints.map((tint) => tint.node));
     // Between the clock and the tints, so the time-of-day light also falls on the overlays.
     const addAmbient = (): void => {
       clock.element.after(buildAmbient(meta.fx, id));
     };
     if (!coldStart) addAmbient();
-    const images = [img];
+    const images = [painting];
     let front: HTMLElement | null = null;
     if (meta.counter) {
       front = div('sr-scene__layer sr-scene__front');
@@ -249,7 +260,16 @@ export function createSceneViewWith(
       front.append(counter);
       images.push(counter);
     }
-    return { id, back, front, images, clock, tints, addAmbient: coldStart ? addAmbient : null };
+    return {
+      id,
+      back,
+      front,
+      painting,
+      images,
+      clock,
+      tints,
+      addAmbient: coldStart ? addAmbient : null,
+    };
   };
 
   const refresh = (layer: Layer, now: Date): void => {
@@ -331,6 +351,7 @@ export function createSceneViewWith(
   };
 
   const drop = (layer: Layer): void => {
+    mounted.delete(layer);
     layer.back.remove();
     layer.front?.remove();
   };
@@ -381,6 +402,7 @@ export function createSceneViewWith(
     entering = layer;
     characterSlot.before(layer.back);
     if (layer.front) board.append(layer.front);
+    mounted.add(layer);
     refresh(layer, opts.clock.now());
     Promise.all(layer.images.map((image) => deps.ready(image))).then(
       () => {
@@ -440,6 +462,7 @@ export function createSceneViewWith(
       queue.length = 0;
       preloaded.clear();
       unsubscribe();
+      stopFollowingLocale();
       root.remove();
     },
   };
