@@ -8,6 +8,9 @@ export default mergeConfig(
       environment: 'jsdom',
       setupFiles: ['./vitest.setup.ts'],
       include: ['src/**/*.test.ts', 'scripts/**/*.test.mjs'],
+      // `*.css?raw` gives tests the real stylesheet text (computed-style checks); plain CSS imports
+      // stay empty in unit tests.
+      css: { include: [/\.css\?raw$/] },
       restoreMocks: true,
       unstubGlobals: true,
       coverage: {
