@@ -43,22 +43,23 @@ npm ci
 npm run dev        # http://127.0.0.1:5173/
 ```
 
-| Script                   | What it does                                                                             |
-| ------------------------ | ---------------------------------------------------------------------------------------- |
-| `npm run dev`            | Vite dev server on http://127.0.0.1:5173/                                                |
-| `npm run build`          | Production build into `dist/` (`VITE_TARGET=web` or `android`)                           |
-| `npm run preview`        | Serves `dist/` on http://127.0.0.1:4173/                                                 |
-| `npm run lint`           | ESLint, including the rule that forbids reading the time directly                        |
-| `npm run format`         | Prettier (write); `npm run format:check` only checks                                     |
-| `npm run typecheck`      | TypeScript, strict                                                                       |
-| `npm run test`           | Unit tests (Vitest + jsdom + fake-indexeddb)                                             |
-| `npm run e2e`            | End-to-end tests (Playwright, 390 × 844 touch viewport) on port 4173 or `E2E_PORT`       |
-| `npm run android:sync`   | Android build of the web app (`VITE_TARGET=android`), copied into the Capacitor project  |
-| `npm run android:build`  | `android:sync`, then the debug APK (needs JDK 21 and the Android SDK, see below)         |
-| `npm run check:denylist` | No secrets, tokens, local paths, real e-mail addresses or keystores in files and commits |
-| `npm run check:lockfile` | No registry URLs or `resolved` fields in `package-lock.json`                             |
-| `npm run check:size`     | Code ≤ 150 KB gzip; images (build and `src/assets`) ≤ 350 KB each and ≤ 6 MB in total    |
-| `npm run verify`         | Lint, format check, typecheck, unit tests, build and all checks                          |
+| Script                    | What it does                                                                                        |
+| ------------------------- | --------------------------------------------------------------------------------------------------- |
+| `npm run dev`             | Vite dev server on http://127.0.0.1:5173/                                                           |
+| `npm run build`           | Production build into `dist/` (`VITE_TARGET=web` or `android`)                                      |
+| `npm run preview`         | Serves `dist/` on http://127.0.0.1:4173/                                                            |
+| `npm run lint`            | ESLint, including the rule that forbids reading the time directly                                   |
+| `npm run format`          | Prettier (write); `npm run format:check` only checks                                                |
+| `npm run typecheck`       | TypeScript, strict                                                                                  |
+| `npm run test`            | Unit tests (Vitest + jsdom + fake-indexeddb)                                                        |
+| `npm run e2e`             | End-to-end tests (Playwright, 390 × 844 touch viewport) on port 4173 or `E2E_PORT`                  |
+| `npm run android:sync`    | Android build of the web app (`VITE_TARGET=android`), copied into the Capacitor project             |
+| `npm run android:build`   | `android:sync`, then the debug APK (needs JDK 21 and the Android SDK, see below)                    |
+| `npm run android:release` | `android:sync`, then the signed release APK, verified (signing key from the environment, see below) |
+| `npm run check:denylist`  | No secrets, tokens, local paths, real e-mail addresses or keystores in files and commits            |
+| `npm run check:lockfile`  | No registry URLs or `resolved` fields in `package-lock.json`                                        |
+| `npm run check:size`      | Code ≤ 150 KB gzip; images (build and `src/assets`) ≤ 350 KB each and ≤ 6 MB in total               |
+| `npm run verify`          | Lint, format check, typecheck, unit tests, build and all checks                                     |
 
 Every change is validated with `npm ci && npm run verify && npm run e2e`.
 
@@ -89,6 +90,48 @@ folder and `ANDROID_HOME` to the SDK folder; the script checks both before it st
 stored in the repository. The first build downloads Gradle and the Android libraries into
 `GRADLE_USER_HOME` (default `~/.gradle`). The Capacitor CLI runs non-interactively, so it never asks
 for or sends usage data. Installing the APK on a phone: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
+
+### Signed release APK
+
+`npm run android:release` builds the APK to install and share,
+`android/app/build/outputs/apk/release/app-release.apk`, signed with your own release key. The key is
+read only from four environment variables, never from arguments or files:
+
+| Variable                    | Value                                                                      |
+| --------------------------- | -------------------------------------------------------------------------- |
+| `ANDROID_KEYSTORE_FILE`     | absolute path of the keystore, outside this repository and every other one |
+| `ANDROID_KEYSTORE_PASSWORD` | password of the keystore                                                   |
+| `ANDROID_KEY_ALIAS`         | alias of the key in the keystore                                           |
+| `ANDROID_KEY_PASSWORD`      | password of the key (with keytool's default PKCS12 keystore: the same one) |
+
+The script checks them before anything starts (its messages name a variable, never its value) and
+runs the same toolchain checks as `android:build`. Only the Gradle run that signs receives them; the
+web build, the Capacitor sync and `apksigner` never see them. The passwords never appear on screen, in
+a log or in a file, and nothing of the keystore goes into the repository or the build output. On
+screen, Gradle's output is shown with all four values masked as `***`; Gradle's own records (its task
+history in `android/.gradle`, ignored by git, and after a failed signing its log in `GRADLE_USER_HOME`)
+may keep the key alias and the keystore path, never a password. Afterwards the script verifies the
+signature with `apksigner` of the newest build-tools, refuses an APK signed with the Android debug key
+or larger than 15 MB, and prints the APK's path, size and SHA-256 and the SHA-256 of the signing
+certificate.
+
+Create the key once, outside the repository, and back it up together with its passwords: every update
+of the app must be signed with the same key.
+
+```sh
+keytool -genkeypair -keystore <folder outside the repository>/sleep-reminder.jks -alias sleep-reminder -keyalg RSA -keysize 4096 -validity 10000
+```
+
+In PowerShell 7 the passwords can be typed without being shown or kept in the history; the variables
+last until the terminal is closed (or `Remove-Item Env:ANDROID_KEY*`):
+
+```powershell
+$env:ANDROID_KEYSTORE_FILE = 'D:\keys\sleep-reminder.jks'
+$env:ANDROID_KEY_ALIAS = 'sleep-reminder'
+$env:ANDROID_KEYSTORE_PASSWORD = Read-Host -MaskInput 'Keystore password'
+$env:ANDROID_KEY_PASSWORD = Read-Host -MaskInput 'Key password'
+npm run android:release
+```
 
 ## Documentation
 
