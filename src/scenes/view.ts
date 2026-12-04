@@ -3,6 +3,11 @@
  * image) covers the stage and stays centred, so its content keeps its place on every phone shape; the
  * character slot, the live wall clock and the ambient overlays are positioned in board fractions.
  * A new background fades in only once its image is decoded, over at most `FADE_MS`.
+ *
+ * Cold start (PROJECT AC9.2): the first frame needs only the current painting (and the kitchen counter).
+ * It appears without a fade as soon as it is decoded; its ambient overlays (with their light maps and
+ * the cyclist) follow at the next idle moment, and the paintings of the next scenes are fetched only
+ * after that frame, one at a time when the browser is idle, in the last minutes of a scene.
  */
 import type { Clock, SceneState, SceneView } from '../contracts';
 import { buildAmbient } from './ambient';
@@ -30,7 +35,15 @@ export const REDUCED_FADE_MS = 250;
 export const LOAD_TIMEOUT_MS = 3000;
 /** How long before a scene ends its known successor background starts loading. */
 export const PRELOAD_LEAD_MS = 3 * 60_000;
+/** Longest wait for an idle moment before the overlays of the first scene are added anyway. */
+export const AMBIENT_IDLE_MS = 300;
+/** Longest wait for an idle moment before the next prefetch starts anyway. */
+export const PREFETCH_IDLE_MS = 2000;
+/** Without idle callbacks (Safari, jsdom), deferred work runs this long after it was scheduled. */
+export const IDLE_FALLBACK_MS = 50;
 const TICK_MS = 1000;
+/** Prefetched images kept referenced (most recent), so their decoded bitmaps are not dropped at once. */
+const KEEP_PREFETCHED = 3;
 
 /** Backgrounds that can follow `state` at its end (several when the next place is a daily choice). */
 export function nextBackgrounds(state: SceneState): BackgroundId[] {
@@ -56,6 +69,11 @@ export function nextBackgrounds(state: SceneState): BackgroundId[] {
 export interface SceneViewDeps {
   /** Resolves once `img` can be painted without a flash (decoded), failed, or took too long. */
   ready(img: HTMLImageElement): Promise<void>;
+  /**
+   * Fetches `url` into the cache ahead of its scene, decoded too when `decode`; resolves when done,
+   * failed or too slow, with the image to keep referenced (or `null`).
+   */
+  prefetch(url: string, decode: boolean): Promise<HTMLImageElement | null>;
 }
 
 /** Default `ready`: `decode()` (or load/error events), with `LOAD_TIMEOUT_MS` as the upper bound. */
@@ -77,6 +95,29 @@ export function imageReady(img: HTMLImageElement): Promise<void> {
   });
 }
 
+/** Default `prefetch`: an off-screen image; `LOAD_TIMEOUT_MS` bounds it so one slow file never stalls the queue. */
+export function prefetchImage(url: string, decode: boolean): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.decoding = 'async';
+    const timer = window.setTimeout(() => resolve(null), LOAD_TIMEOUT_MS);
+    const finish = (): void => {
+      window.clearTimeout(timer);
+      resolve(img);
+    };
+    img.addEventListener(
+      'load',
+      () => {
+        if (decode && typeof img.decode === 'function') img.decode().then(finish, finish);
+        else finish();
+      },
+      { once: true },
+    );
+    img.addEventListener('error', finish, { once: true });
+    img.src = url;
+  });
+}
+
 function div(className: string): HTMLDivElement {
   const node = document.createElement('div');
   node.className = className;
@@ -89,6 +130,8 @@ function picture(className: string, file: string, alt: string): HTMLImageElement
   img.alt = alt;
   img.decoding = 'async';
   img.draggable = false;
+  // Scene images are what the scene waits for: fetch them before anything else (set before `src`).
+  img.setAttribute('fetchpriority', 'high');
   const url = imageUrl(file);
   if (url) img.src = url;
   return img;
@@ -100,9 +143,12 @@ interface Layer {
   readonly back: HTMLElement;
   /** Furniture in front of the character (kitchen counter), if any. */
   readonly front: HTMLElement | null;
-  readonly img: HTMLImageElement;
+  /** The painting and the counter: the layer is revealed once all of them are ready. */
+  readonly images: readonly HTMLImageElement[];
   readonly clock: WallClock;
   readonly tints: readonly { node: HTMLElement; spec: TintSpec }[];
+  /** Adds the ambient overlays when the layer was built without them (cold start), else `null`. */
+  readonly addAmbient: (() => void) | null;
 }
 
 export function createSceneViewWith(
@@ -133,7 +179,15 @@ export function createSceneViewWith(
   let timer: number | undefined;
   let destroyed = false;
   const timeouts = new Set<number>();
+  /** Cancel functions of the pending idle tasks. */
+  const idleTasks = new Set<() => void>();
+  /** Next backgrounds waiting to be prefetched, and the URLs already handled for this scene. */
+  const queue: { url: string; decode: boolean }[] = [];
+  const requested = new Set<string>();
   const preloaded = new Map<string, HTMLImageElement>();
+  let prefetching = false;
+  /** Nothing is prefetched before the first background is on screen. */
+  let firstFrame = false;
 
   const later = (fn: () => void, ms: number): void => {
     const id = window.setTimeout(() => {
@@ -143,7 +197,25 @@ export function createSceneViewWith(
     timeouts.add(id);
   };
 
-  const buildLayer = (id: BackgroundId): Layer => {
+  /** Runs `fn` at the next idle moment, at the latest after `timeoutMs`; cancelled by `destroy`. */
+  const whenIdle = (fn: () => void, timeoutMs: number): void => {
+    let cancel = (): void => undefined;
+    const run = (): void => {
+      idleTasks.delete(cancel);
+      if (!destroyed) fn();
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(run, { timeout: timeoutMs });
+      cancel = () => window.cancelIdleCallback(id);
+    } else {
+      const id = window.setTimeout(run, IDLE_FALLBACK_MS);
+      cancel = () => window.clearTimeout(id);
+    }
+    idleTasks.add(cancel);
+  };
+
+  /** `coldStart`: nothing is on screen yet, so the overlays wait until the painting is (`addAmbient`). */
+  const buildLayer = (id: BackgroundId, coldStart: boolean): Layer => {
     const meta = BACKGROUNDS[id];
     const back = div('sr-scene__layer sr-scene__back');
     back.dataset.background = id;
@@ -160,7 +232,13 @@ export function createSceneViewWith(
       node.style.setProperty('--sr-light-y', `${meta.light.y * 100}%`);
       return { node, spec };
     });
-    back.append(cap, img, clock.element, buildAmbient(meta.fx, id), ...tints.map((t) => t.node));
+    back.append(cap, img, clock.element, ...tints.map((t) => t.node));
+    // Between the clock and the tints, so the time-of-day light also falls on the overlays.
+    const addAmbient = (): void => {
+      clock.element.after(buildAmbient(meta.fx, id));
+    };
+    if (!coldStart) addAmbient();
+    const images = [img];
     let front: HTMLElement | null = null;
     if (meta.counter) {
       front = div('sr-scene__layer sr-scene__front');
@@ -169,8 +247,9 @@ export function createSceneViewWith(
       counter.style.top = `${meta.counter.y * 100}%`;
       counter.style.height = `${(1 - meta.counter.y) * 100}%`;
       front.append(counter);
+      images.push(counter);
     }
-    return { id, back, front, img, clock, tints };
+    return { id, back, front, images, clock, tints, addAmbient: coldStart ? addAmbient : null };
   };
 
   const refresh = (layer: Layer, now: Date): void => {
@@ -182,9 +261,39 @@ export function createSceneViewWith(
     }
   };
 
+  /** Prefetches the queued backgrounds one at a time, each at an idle moment after the first frame. */
+  const pump = (): void => {
+    if (destroyed || !firstFrame || prefetching || queue.length === 0) return;
+    prefetching = true;
+    whenIdle(() => {
+      const next = queue.shift();
+      if (!next) {
+        prefetching = false;
+        return;
+      }
+      deps
+        .prefetch(next.url, next.decode)
+        .then(
+          (img) => {
+            if (!img) return;
+            preloaded.set(next.url, img);
+            for (const key of [...preloaded.keys()].slice(0, -KEEP_PREFETCHED)) {
+              preloaded.delete(key);
+            }
+          },
+          () => undefined,
+        )
+        .finally(() => {
+          prefetching = false;
+          pump();
+        });
+    }, PREFETCH_IDLE_MS);
+  };
+
   /**
-   * Warms up the backgrounds that can follow the current scene shortly before it ends: fetched always,
-   * decoded too when the next place is certain (a decoded bitmap costs memory).
+   * Queues the backgrounds that can follow the current scene in its last minutes (`PRELOAD_LEAD_MS`):
+   * decoded too only when the next place is certain (a decoded bitmap costs memory), so the three
+   * possible lunch places are only fetched.
    */
   const preloadNext = (now: Date): void => {
     if (!scene) return;
@@ -193,15 +302,11 @@ export function createSceneViewWith(
     const next = nextBackgrounds(scene);
     for (const id of next) {
       const url = imageUrl(BACKGROUNDS[id].file);
-      if (!url || preloaded.has(url)) continue;
-      const img = new Image();
-      img.decoding = 'async';
-      img.src = url;
-      if (next.length === 1) img.decode?.().catch(() => undefined);
-      preloaded.set(url, img);
+      if (!url || requested.has(url)) continue;
+      requested.add(url);
+      queue.push({ url, decode: next.length === 1 });
     }
-    // Keep only the most recent few so their memory can be released.
-    for (const key of [...preloaded.keys()].slice(0, -3)) preloaded.delete(key);
+    pump();
   };
 
   const tick = (): void => {
@@ -234,13 +339,33 @@ export function createSceneViewWith(
     entering = null;
     const previous = shown;
     shown = layer;
+    const parts = layer.front ? [layer.back, layer.front] : [layer.back];
+    const flush = (): void => {
+      for (const part of parts) void getComputedStyle(part).opacity;
+    };
+    // Cold start: there is nothing to fade from, so the painting appears the moment it is decoded.
+    if (!previous) for (const part of parts) part.classList.add('is-instant');
     // Resolve the starting opacity first so the fade runs even when the image was already decoded.
-    void getComputedStyle(layer.back).opacity;
-    layer.back.classList.add('is-shown');
-    layer.front?.classList.add('is-shown');
+    flush();
+    for (const part of parts) part.classList.add('is-shown');
+    if (!previous) {
+      // Apply the full opacity before the fade comes back for the layer's later exit.
+      flush();
+      for (const part of parts) part.classList.remove('is-instant');
+    }
     if (previous) {
       previous.front?.classList.remove('is-shown');
       later(() => drop(previous), fadeMs + 100);
+    }
+    const { addAmbient } = layer;
+    if (addAmbient) {
+      whenIdle(() => {
+        if (shown === layer) addAmbient();
+      }, AMBIENT_IDLE_MS);
+    }
+    if (!firstFrame) {
+      firstFrame = true;
+      pump();
     }
   };
 
@@ -252,12 +377,12 @@ export function createSceneViewWith(
     }
     // Back to the background that is still on screen: nothing to load.
     if (shown?.id === id) return;
-    const layer = buildLayer(id);
+    const layer = buildLayer(id, shown === null);
     entering = layer;
     characterSlot.before(layer.back);
     if (layer.front) board.append(layer.front);
     refresh(layer, opts.clock.now());
-    deps.ready(layer.img).then(
+    Promise.all(layer.images.map((image) => deps.ready(image))).then(
       () => {
         if (entering === layer && !destroyed) reveal(layer);
       },
@@ -271,6 +396,11 @@ export function createSceneViewWith(
   return {
     characterSlot,
     show(state: SceneState) {
+      // A new scene has new successors: forget what was queued for the previous one.
+      if (scene?.scene !== state.scene || scene.start.getTime() !== state.start.getTime()) {
+        queue.length = 0;
+        requested.clear();
+      }
       scene = state;
       const id = backgroundFor(state.location, state.lighting);
       root.dataset.scene = state.scene;
@@ -305,6 +435,9 @@ export function createSceneViewWith(
       stop();
       for (const id of timeouts) window.clearTimeout(id);
       timeouts.clear();
+      for (const cancel of idleTasks) cancel();
+      idleTasks.clear();
+      queue.length = 0;
       preloaded.clear();
       unsubscribe();
       root.remove();
@@ -317,5 +450,5 @@ export function createSceneView(
   host: HTMLElement,
   opts: { clock: Clock; reducedMotion: boolean },
 ): SceneView {
-  return createSceneViewWith(host, opts, { ready: imageReady });
+  return createSceneViewWith(host, opts, { ready: imageReady, prefetch: prefetchImage });
 }

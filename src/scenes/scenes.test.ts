@@ -16,7 +16,13 @@ import {
 } from './backgrounds';
 import { POSE_ANCHORS, figureBounds, placeCharacter, slotWidthOf } from './placement';
 import { TINTS, tintOpacity } from './tints';
-import { FADE_MS, SCENE_CLOCK_TEST_ID, createSceneViewWith, nextBackgrounds } from './view';
+import {
+  FADE_MS,
+  IDLE_FALLBACK_MS,
+  SCENE_CLOCK_TEST_ID,
+  createSceneViewWith,
+  nextBackgrounds,
+} from './view';
 import { clockAngles, clockDateTime, clockText } from './wall-clock';
 
 const ASSETS = join(process.cwd(), 'src', 'assets', 'scenes');
@@ -78,29 +84,36 @@ function stateOf(
   };
 }
 
-/** A scene view whose images become "ready" only when the test says so. */
+/** Lets queued promise callbacks run. */
+async function flush(): Promise<void> {
+  for (let i = 0; i < 6; i++) await Promise.resolve();
+}
+
+/** A scene view whose images become "ready" only when the test says so, and whose prefetches are recorded. */
 function mountView(opts: { reducedMotion?: boolean; at?: Date } = {}) {
   const host = document.createElement('div');
   document.body.append(host);
   const clock = fakeClock(opts.at ?? new Date(2026, 11, 4, 12, 0));
-  const pending = new Map<string, () => void>();
+  const pending = new Map<string, (() => void)[]>();
+  const prefetches: { url: string; decode: boolean; done: () => void }[] = [];
   const view = createSceneViewWith(
     host,
     { clock, reducedMotion: opts.reducedMotion ?? false },
     {
       ready: (img) =>
         new Promise<void>((resolve) => {
-          pending.set(
-            img.closest('[data-background]')?.getAttribute('data-background') ?? '',
-            resolve,
-          );
+          const id = img.closest('[data-background]')?.getAttribute('data-background') ?? '';
+          pending.set(id, [...(pending.get(id) ?? []), resolve]);
+        }),
+      prefetch: (url, decode) =>
+        new Promise<HTMLImageElement | null>((resolve) => {
+          prefetches.push({ url, decode, done: () => resolve(null) });
         }),
     },
   );
   const settle = async (id: string): Promise<void> => {
-    pending.get(id)?.();
-    await Promise.resolve();
-    await Promise.resolve();
+    for (const resolve of pending.get(id) ?? []) resolve();
+    await flush();
   };
   const layers = () =>
     [...host.querySelectorAll<HTMLElement>('.sr-scene__back')].map((node) => ({
@@ -108,7 +121,7 @@ function mountView(opts: { reducedMotion?: boolean; at?: Date } = {}) {
       shown: node.classList.contains('is-shown'),
     }));
   const root = host.querySelector<HTMLElement>('.sr-scene') as HTMLElement;
-  return { host, root, view, clock, settle, layers, pending };
+  return { host, root, view, clock, settle, layers, pending, prefetches };
 }
 
 describe('scene metadata', () => {
@@ -356,6 +369,45 @@ describe('ambient overlays', () => {
     expect(near.x).toBeGreaterThan(SCENES.safeArea.x0 - 0.05);
     expect(vanish.x).toBeLessThan(BACKGROUNDS['street-morning'].floor.x);
   });
+
+  it('casts swaying leaf shadows only where the painting is lit, soft-edged without a filter', () => {
+    const spec = BACKGROUNDS.cafe.fx.find((fx) => fx.kind === 'leaves');
+    if (!spec?.file || !spec.shade) throw new Error('the café has no leaf shadows');
+    // The same painting can be on screen twice while it cross-fades into itself after a time jump.
+    const layers = [buildAmbient([spec], 'cafe'), buildAmbient([spec], 'cafe')];
+    const light = layers[0]?.querySelector<HTMLElement>('.sr-fx-light');
+    if (!light) throw new Error('no leaf layer built');
+    expect(light.style.getPropertyValue('mask-image')).toBe(`url("${imageUrl(spec.file)}")`);
+    // The board-sized light map is placed from the board's origin, whatever the group's own box.
+    const at = (v: number | undefined): number => Number((-(v ?? 0) * 100).toFixed(3));
+    expect(light.style.getPropertyValue('mask-position')).toBe(`${at(spec.x)}cqw ${at(spec.y)}cqh`);
+    expect(light.style.color).not.toBe('');
+    const canopies = light.querySelectorAll('.sr-fx-canopy');
+    expect(canopies).toHaveLength(2);
+    for (const canopy of canopies) {
+      expect(canopy.querySelectorAll('ellipse').length).toBeGreaterThan(10);
+      const id = canopy.querySelector('radialGradient')?.id;
+      expect(canopy.querySelector('g[fill]')?.getAttribute('fill')).toBe(`url(#${id})`);
+    }
+    // Soft edges come from the paint: a filter would be re-applied on every frame of the sway.
+    expect(layers[0]?.querySelector('filter, [filter]')).toBeNull();
+    const ids = layers.flatMap((layer) =>
+      [...layer.querySelectorAll('radialGradient')].map((gradient) => gradient.id),
+    );
+    expect(new Set(ids).size).toBe(4);
+    // Without its light map the layer is left out rather than shading the whole painting.
+    const unmapped = buildAmbient([{ ...spec, file: 'missing.webp' }], 'cafe');
+    expect(unmapped.querySelector('.sr-fx-light')).toBeNull();
+  });
+
+  it('rejects a leaf layer without its light map or with a malformed shade colour', () => {
+    const base = { kind: 'leaves', x: 0, y: 0, w: 1, h: 1 };
+    expect(fxProblems(base)).toContain('leaves: "file" missing');
+    expect(fxProblems({ ...base, file: 'cafe-light.webp', shade: '#968876' })).toContain(
+      'leaves: "shade" must be "r g b"',
+    );
+    expect(fxProblems({ ...base, file: 'cafe-light.webp', shade: '150 136 118' })).toEqual([]);
+  });
 });
 
 describe('scene view', () => {
@@ -531,5 +583,112 @@ describe('scene view', () => {
     expect(nextBackgrounds(stateOf('night-chill', 'bedroom', 'night-lamp', 'sit-laptop'))).toEqual([
       'bedroom-dark',
     ]);
+  });
+});
+
+describe('cold start (AC9.2)', () => {
+  const at = (h: number, m = 0) => new Date(2026, 11, 4, h, m);
+
+  it('shows the first painting at once, its overlays at the next idle moment', async () => {
+    vi.useFakeTimers();
+    try {
+      const { host, view, settle } = mountView({ at: at(9, 30) });
+      view.show(stateOf('morning', 'street-morning', 'morning', 'stand'));
+      const street = host.querySelector('.sr-scene__back[data-background="street-morning"]');
+      if (!street) throw new Error('no street layer');
+      const seen: string[] = [];
+      const watch = new MutationObserver((list) => {
+        for (const record of list) seen.push(record.oldValue ?? '');
+      });
+      watch.observe(street, { attributeFilter: ['class'], attributeOldValue: true });
+      await settle('street-morning');
+      seen.push(...watch.takeRecords().map((record) => record.oldValue ?? ''), street.className);
+      watch.disconnect();
+      // It became visible with its fade switched off, and the fade is back for its later exit.
+      expect(seen.some((c) => c.includes('is-instant') && c.includes('is-shown'))).toBe(true);
+      expect(street.classList.contains('is-instant')).toBe(false);
+      // The first frame needs only the painting: no overlays, light maps or cyclist yet.
+      expect(street.querySelector('.sr-fx')).toBeNull();
+      vi.advanceTimersByTime(IDLE_FALLBACK_MS);
+      expect(street.querySelector('.sr-fx .sr-fx-light')).not.toBeNull();
+
+      // A later scene is built complete, so it fades in with its overlays.
+      view.show(stateOf('lunch', 'office', 'day', 'stand'));
+      const office = host.querySelector('.sr-scene__back[data-background="office"]');
+      expect(office?.querySelector('.sr-fx')).not.toBeNull();
+      await settle('office');
+      expect(office?.className).not.toContain('is-instant');
+      view.destroy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('reveals the kitchen only once its counter is ready too', async () => {
+    const { host, view, pending } = mountView();
+    view.show(stateOf('lunch', 'kitchen', 'day', 'cook'));
+    const waits = pending.get('kitchen') ?? [];
+    expect(waits).toHaveLength(2);
+    waits[0]?.();
+    await flush();
+    expect(host.querySelector('.is-shown')).toBeNull();
+    waits[1]?.();
+    await flush();
+    expect(host.querySelector('.sr-scene__back')?.classList.contains('is-shown')).toBe(true);
+    expect(host.querySelector('.sr-scene__front')?.classList.contains('is-shown')).toBe(true);
+    view.destroy();
+  });
+
+  it('prefetches the next places one at a time, after the first frame, near the end of a scene', async () => {
+    vi.useFakeTimers();
+    try {
+      const { view, settle, prefetches } = mountView({ at: at(10, 58) });
+      const asked = () => prefetches.map((p) => [p.url, p.decode]);
+      view.show(stateOf('morning', 'street-morning', 'morning', 'stand', at(8, 30), at(11)));
+      vi.advanceTimersByTime(5000);
+      expect(prefetches, 'nothing before the first frame').toEqual([]);
+      await settle('street-morning');
+      vi.advanceTimersByTime(IDLE_FALLBACK_MS);
+      expect(asked()).toEqual([[imageUrl('office.webp'), false]]);
+      vi.advanceTimersByTime(5000);
+      expect(prefetches, 'one at a time').toHaveLength(1);
+      for (const index of [0, 1]) {
+        prefetches[index]?.done();
+        await flush();
+        vi.advanceTimersByTime(IDLE_FALLBACK_MS);
+      }
+      // Three possible lunch places: fetched, never decoded.
+      expect(asked()).toEqual([
+        [imageUrl('office.webp'), false],
+        [imageUrl('cafe.webp'), false],
+        [imageUrl('kitchen.webp'), false],
+      ]);
+      prefetches[2]?.done();
+      await flush();
+      vi.advanceTimersByTime(5000);
+      expect(prefetches, 'each place once').toHaveLength(3);
+      view.destroy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('prefetches nothing long before a scene ends, then decodes its certain successor', async () => {
+    vi.useFakeTimers();
+    try {
+      const { view, settle, clock, prefetches } = mountView({ at: at(22) });
+      view.show(stateOf('night-chill', 'bedroom', 'night-lamp', 'sit-laptop', at(21), at(23, 59)));
+      await settle('bedroom-night-lamp');
+      vi.advanceTimersByTime(10_000);
+      expect(prefetches).toEqual([]);
+      clock.set(at(23, 57));
+      vi.advanceTimersByTime(1000 + IDLE_FALLBACK_MS);
+      expect(prefetches.map((p) => [p.url, p.decode])).toEqual([
+        [imageUrl('bedroom-dark.webp'), true],
+      ]);
+      view.destroy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

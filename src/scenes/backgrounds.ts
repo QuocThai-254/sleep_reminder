@@ -59,6 +59,8 @@ export interface CounterSpot {
  * (degrees from straight down, positive to the right), spread (degrees) and length h; bulbs `points` and r.
  * A cyclist rides inside the rectangle x, y, w, h along a perspective line: `points` are the ground point
  * where the sprite `file` is `size` high (fraction of the board height) and the vanishing point.
+ * Leaves sway over the rectangle x, y, w, h in the `shade` colour (`r g b`, multiplied), only where the
+ * light map `file` (alpha = lit) lets them through; `size` is the twig length (board-width fraction).
  */
 export interface FxSpec {
   kind: string;
@@ -77,6 +79,7 @@ export interface FxSpec {
   points?: readonly Point[];
   file?: string;
   size?: number;
+  shade?: string;
 }
 
 export interface BackgroundMeta {
@@ -105,10 +108,15 @@ export const BACKGROUNDS: Readonly<Record<BackgroundId, BackgroundMeta>> = SCENE
 /** Width / height of the board (and of the character slot, 400 × 600). */
 export const BOARD_ASPECT = SCENES.image.width / SCENES.image.height;
 
-// Bundled URLs of every scene image; nothing is fetched until an image element uses one.
+// Bundled URLs of every scene image; nothing is fetched until an image element uses one. `?no-inline`
+// keeps the small light maps out of the code bundle (Vite would inline files under 4 KB as base64).
 const IMAGE_URLS: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(
-    import.meta.glob<string>('../assets/scenes/*.webp', { eager: true, import: 'default' }),
+    import.meta.glob<string>('../assets/scenes/*.webp', {
+      eager: true,
+      import: 'default',
+      query: '?no-inline',
+    }),
   ).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1), url]),
 );
 
@@ -169,6 +177,7 @@ const RECT_KINDS = [
   'steam',
   'traffic',
   'sweep',
+  'leaves',
   'cyclist',
 ];
 const KNOWN_KINDS = new Set(['glow', 'beam', 'bulbs', ...RECT_KINDS]);
@@ -192,8 +201,12 @@ export function fxProblems(fx: FxSpec): string[] {
     need('size');
     if (fx.points?.length !== 2)
       problems.push('cyclist: "points" needs the ground point and the vanishing point');
-    if (!fx.file || !imageUrl(fx.file))
-      problems.push(`cyclist: image "${fx.file ?? ''}" not found`);
   }
+  if ((fx.kind === 'cyclist' || fx.kind === 'leaves') && !fx.file)
+    problems.push(`${fx.kind}: "file" missing`);
+  if (fx.file !== undefined && !imageUrl(fx.file))
+    problems.push(`${fx.kind}: image "${fx.file}" not found`);
+  if (fx.shade !== undefined && !/^\d{1,3} \d{1,3} \d{1,3}$/.test(fx.shade))
+    problems.push(`${fx.kind}: "shade" must be "r g b"`);
   return problems;
 }
