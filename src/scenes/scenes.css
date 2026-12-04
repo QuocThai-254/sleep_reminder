@@ -1,76 +1,868 @@
-/* STUB written by session 01; owner: session 03. One gradient per lighting.
-   The stage is not always 9:16: on phones it fills the screen (narrower and taller than 9:16), so
-   sizes use the scene's own box (container units) and UI keeps clear of notches (--sr-safe-*). */
+/* Scenes (session 03): the painted board, cross-fading layers, the live wall clock, the character slot,
+   lighting and the ambient overlays. Everything that moves animates transform or opacity only and stops
+   for prefers-reduced-motion and while the page is hidden (.is-paused). */
 
 .sr-scene {
+  --sr-scene-fade: 700ms;
+
   position: absolute;
   inset: 0;
   overflow: hidden;
   container-type: size;
+
+  /* Shown only until the first painting has decoded. */
+  background: linear-gradient(180deg, #fbe2cc, var(--sr-cream-100));
 }
 
-.sr-scene__bg {
+.sr-scene[data-lighting='dark'] {
+  background: linear-gradient(180deg, #1b2045, #3a3d72 70%, #514a80);
+}
+
+.sr-scene[data-lighting='day'] {
+  background: linear-gradient(180deg, #cfe9fb, var(--sr-cream-100) 60%);
+}
+
+.sr-scene[data-lighting='night'] {
+  background: linear-gradient(180deg, #1f2550, #4c3a6e 65%, #8a5a62);
+}
+
+.sr-scene[data-lighting='night-lamp'] {
+  background: linear-gradient(180deg, #3a2c3c, #5d4250 60%, #9a6a52);
+}
+
+/* The 2:3 painting covers the stage and stays centred; everything on it uses board fractions. On phones
+   it moves down by the status-bar inset so the clocks painted near its top stay clear of the status bar
+   (the bottom loses that strip of floor); the cap fills the strip above it. */
+.sr-scene__board {
+  position: absolute;
+  top: calc(50% + var(--sr-safe-top, 0px));
+  left: 50%;
+  height: 100%;
+  aspect-ratio: 2 / 3;
+  width: max(100cqw, 100cqh * 2 / 3);
+  height: max(100cqh, 100cqw * 3 / 2);
+  translate: -50% -50%;
+  container-type: size;
+}
+
+/* The top rows of the painting (wall, sky, leaves), stretched over the status-bar strip. */
+.sr-scene__cap {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: 100%;
+  height: var(--sr-safe-top, 0px);
+  background-position: top center;
+  background-repeat: no-repeat;
+  background-size: 100% 6000%;
+}
+
+.sr-scene__layer {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, #cfeeff, #fff1f6);
-  transition: opacity 0.6s ease;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--sr-scene-fade) ease-in-out;
 }
 
-.sr-scene[data-lighting='dark'] .sr-scene__bg {
-  background: linear-gradient(180deg, #1d2148, #3d3f78 70%, #5a4d86);
+.sr-scene__layer.is-shown {
+  opacity: 1;
 }
 
-.sr-scene[data-lighting='morning'] .sr-scene__bg {
-  background: linear-gradient(180deg, #ffd9c2, #ffe9f0 60%, #fff6e8);
+.sr-scene__back {
+  z-index: 0;
 }
 
-.sr-scene[data-lighting='day'] .sr-scene__bg {
-  background: linear-gradient(180deg, #bfe6ff, #e4f6ff 55%, #f2fff7);
+.sr-scene__relight {
+  z-index: 1;
 }
 
-.sr-scene[data-lighting='night'] .sr-scene__bg {
-  background: linear-gradient(180deg, #2c2357, #6b3b7a 65%, #c0577d);
+.sr-scene__character {
+  z-index: 2;
 }
 
-.sr-scene[data-lighting='night-lamp'] .sr-scene__bg {
-  background: linear-gradient(180deg, #2f2740, #5c4256 60%, #b07a5a);
+/* Furniture in front of the character (kitchen counter); taps go through to the character. */
+.sr-scene__front {
+  z-index: 3;
 }
 
-.sr-scene__floor {
+.sr-scene__img {
   position: absolute;
-  right: 0;
-  bottom: 0;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.sr-scene__counter {
+  position: absolute;
   left: 0;
-  height: 14%;
-  background: rgb(255 255 255 / 0.35);
+  display: block;
+  width: 100%;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
-.sr-scene__label,
-.sr-scene__clock {
+/* A lighting the painting does not have (not produced by the timeline): tint the whole place. */
+.sr-scene__relight {
   position: absolute;
-  margin: 0;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.72);
-  color: var(--sr-ink);
-  font-size: 13px;
-  font-weight: 600;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--sr-scene-fade) ease-in-out;
 }
 
-.sr-scene__label {
-  top: calc(14px + var(--sr-safe-top, 0px));
-  left: calc(14px + var(--sr-safe-left, 0px));
+.sr-scene[data-relight] .sr-scene__relight {
+  opacity: 1;
 }
 
-.sr-scene__clock {
-  top: calc(14px + var(--sr-safe-top, 0px));
-  right: calc(14px + var(--sr-safe-right, 0px));
-  font-variant-numeric: tabular-nums;
+.sr-scene[data-relight='dark'] .sr-scene__relight {
+  background: rgb(14 20 56 / 0.62);
 }
 
-/* The scene places the character (ARCHITECTURE §5.1); the SVG is 400 × 600. */
+.sr-scene[data-relight='night'] .sr-scene__relight {
+  background: linear-gradient(rgb(26 24 72 / 0.6), rgb(58 30 70 / 0.45));
+}
+
+.sr-scene[data-relight='night-lamp'] .sr-scene__relight {
+  background: radial-gradient(circle at 20% 60%, rgb(255 170 90 / 0.14), rgb(40 24 50 / 0.55) 70%);
+}
+
+.sr-scene[data-relight='morning'] .sr-scene__relight {
+  background: rgb(255 214 170 / 0.16);
+}
+
+/* ---------------------------------------------------------------- character slot (ARCHITECTURE §5.1) */
+
+/* The scene sets left (centre), bottom and height in % of the board; the sprite is 400 × 600. */
 .sr-scene__character {
   position: absolute;
   aspect-ratio: 2 / 3;
   translate: -50% 0;
+  transition: filter var(--sr-scene-fade) ease-in-out;
+}
+
+/* Soft contact shadow under the ground contact (200, 590) of the sprite. */
+.sr-scene__character::before {
+  position: absolute;
+  top: calc(590 / 600 * 100%);
+  left: 50%;
+  width: 46%;
+  aspect-ratio: 4 / 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(74 50 38 / 0.34),
+    rgb(74 50 38 / 0.15) 55%,
+    rgb(74 50 38 / 0)
+  );
+  translate: -50% -50%;
+  pointer-events: none;
+  content: '';
+}
+
+.sr-scene__character[data-pose='sit-laptop']::before {
+  width: 64%;
+  opacity: 0.7;
+}
+
+.sr-scene__character[data-pose='cook']::before,
+.sr-scene__character[data-pose='lie-sleep']::before {
+  display: none;
+}
+
+/* Blend the character into the light of the room. */
+.sr-scene__character[data-lighting='dark'] {
+  filter: brightness(0.7) saturate(0.78) contrast(1.04);
+}
+
+.sr-scene__character[data-lighting='night-lamp'] {
+  filter: brightness(0.94) sepia(0.16) saturate(1.08);
+}
+
+.sr-scene__character[data-lighting='night'] {
+  filter: brightness(0.97) sepia(0.12) saturate(1.06);
+}
+
+/* ---------------------------------------------------------------- live wall clock (AC1.5) */
+
+/* The clock's time as text: read by assistive technology and the e2e tests, never painted. */
+.sr-scene__time {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.sr-clock {
+  position: absolute;
+  aspect-ratio: 1;
+  overflow: visible;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.sr-clock__dot {
+  fill: var(--sr-clock-ink);
+  opacity: 0.42;
+}
+
+.sr-clock__hand,
+.sr-clock__shadow,
+.sr-clock__second {
+  stroke-linecap: round;
+}
+
+.sr-clock__hand {
+  stroke: var(--sr-clock-ink);
+}
+
+.sr-clock__shadow {
+  stroke: rgb(40 24 16 / 0.2);
+}
+
+.sr-clock__second {
+  stroke: var(--sr-pink-600);
+}
+
+.sr-clock__cap {
+  fill: var(--sr-clock-ink);
+}
+
+.sr-clock__pin {
+  fill: var(--sr-pink-400);
+}
+
+/* ---------------------------------------------------------------- time-of-day tints */
+
+.sr-tint {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1s linear;
+}
+
+.sr-tint--dawn {
+  background:
+    radial-gradient(
+      circle at var(--sr-light-x) var(--sr-light-y),
+      rgb(255 190 150 / 0.8),
+      rgb(255 160 150 / 0.28) 16%,
+      rgb(255 160 150 / 0) 38%
+    ),
+    linear-gradient(rgb(150 160 230 / 0.16), rgb(255 190 160 / 0.12));
+}
+
+.sr-tint--late {
+  background: radial-gradient(
+    circle at var(--sr-light-x) var(--sr-light-y),
+    rgb(26 14 36 / 0) 0 16%,
+    rgb(26 14 36 / 0.5) 70%
+  );
+}
+
+.sr-tint--haze {
+  background: radial-gradient(
+    circle at var(--sr-light-x) var(--sr-light-y),
+    rgb(255 246 220 / 0.7),
+    rgb(255 236 200 / 0.25) 45%,
+    rgb(255 236 200 / 0.08)
+  );
+}
+
+.sr-tint--golden {
+  background: radial-gradient(
+    circle at var(--sr-light-x) var(--sr-light-y),
+    rgb(255 176 96 / 0.5),
+    rgb(255 150 90 / 0.2) 50%,
+    rgb(255 140 90 / 0.12)
+  );
+}
+
+.sr-tint--dusk {
+  background: linear-gradient(
+    rgb(255 140 120 / 0.45),
+    rgb(170 110 190 / 0.25) 40%,
+    rgb(80 60 140 / 0.1)
+  );
+}
+
+/* ---------------------------------------------------------------- ambient overlays (AC6.1) */
+
+.sr-fx,
+.sr-fx-group {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sr-fx {
+  overflow: hidden;
+}
+
+/* Lamps, bulbs, sun and moon. */
+.sr-fx-glow {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(var(--sr-fx-rgb) / calc(0.6 * var(--sr-fx-max, 1))),
+    rgb(var(--sr-fx-rgb) / calc(0.24 * var(--sr-fx-max, 1))) 45%,
+    rgb(var(--sr-fx-rgb) / 0)
+  );
+  translate: -50% -50%;
+}
+
+.sr-fx-glow--flicker {
+  animation: sr-fx-flicker 4.3s linear infinite;
+}
+
+.sr-fx-glow--pulse {
+  animation: sr-fx-pulse 7s ease-in-out infinite;
+}
+
+@keyframes sr-fx-flicker {
+  0%,
+  41%,
+  100% {
+    opacity: 1;
+  }
+
+  9% {
+    opacity: 0.9;
+  }
+
+  13% {
+    opacity: 0.97;
+  }
+
+  37% {
+    opacity: 0.86;
+  }
+
+  66% {
+    opacity: 0.93;
+  }
+
+  71% {
+    opacity: 0.84;
+  }
+
+  76% {
+    opacity: 0.98;
+  }
+}
+
+@keyframes sr-fx-pulse {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Sun rays, window light and moonlight: a soft fan from the apex at the top centre. */
+.sr-fx-beam {
+  position: absolute;
+  background: conic-gradient(
+    from var(--sr-beam-from) at 50% 0,
+    rgb(var(--sr-fx-rgb) / 0) 0deg,
+    rgb(var(--sr-fx-rgb) / 0.34) var(--sr-beam-soft),
+    rgb(var(--sr-fx-rgb) / 0.34) var(--sr-beam-core),
+    rgb(var(--sr-fx-rgb) / 0) var(--sr-beam-end)
+  );
+  opacity: 0.8;
+  transform-origin: 50% 0;
+  -webkit-mask-image: linear-gradient(#000, rgb(0 0 0 / 0.55) 45%, transparent);
+  mask-image: linear-gradient(#000, rgb(0 0 0 / 0.55) 45%, transparent);
+  animation: sr-fx-beam 11s ease-in-out infinite;
+}
+
+@keyframes sr-fx-beam {
+  0%,
+  100% {
+    opacity: 0.6;
+    rotate: -1deg;
+  }
+
+  50% {
+    opacity: 1;
+    rotate: 1deg;
+  }
+}
+
+/* Halos on the painted bulbs. */
+.sr-fx-bulb {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(var(--sr-fx-rgb) / 0.85),
+    rgb(var(--sr-fx-rgb) / 0.3) 40%,
+    rgb(var(--sr-fx-rgb) / 0)
+  );
+  translate: -50% -50%;
+  animation: sr-fx-twinkle var(--sr-fx-dur, 2.6s) ease-in-out infinite;
+}
+
+@keyframes sr-fx-twinkle {
+  0%,
+  100% {
+    opacity: 0.45;
+    scale: 0.85;
+  }
+
+  50% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+.sr-fx-star {
+  position: absolute;
+  aspect-ratio: 1;
+  background:
+    radial-gradient(closest-side, #fff 0 16%, rgb(255 255 255 / 0.5) 32%, rgb(255 255 255 / 0) 62%),
+    linear-gradient(transparent 47%, rgb(255 255 255 / 0.8) 50%, transparent 53%),
+    linear-gradient(90deg, transparent 47%, rgb(255 255 255 / 0.8) 50%, transparent 53%);
+  translate: -50% -50%;
+  -webkit-mask-image: radial-gradient(closest-side, #000 30%, transparent);
+  mask-image: radial-gradient(closest-side, #000 30%, transparent);
+  animation: sr-fx-star var(--sr-fx-dur, 3s) ease-in-out infinite;
+}
+
+@keyframes sr-fx-star {
+  0%,
+  100% {
+    opacity: 0.25;
+    scale: 0.6;
+  }
+
+  50% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+/* Dust motes drifting in the light. */
+.sr-fx-mote {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(var(--sr-fx-rgb) / 0.95),
+    rgb(var(--sr-fx-rgb) / 0)
+  );
+  opacity: 0;
+  animation: sr-fx-mote var(--sr-fx-dur, 9s) ease-in-out infinite;
+}
+
+@keyframes sr-fx-mote {
+  0% {
+    opacity: 0;
+    translate: 0 0;
+  }
+
+  25% {
+    opacity: 0.9;
+  }
+
+  75% {
+    opacity: 0.7;
+  }
+
+  100% {
+    opacity: 0;
+    translate: calc(var(--sr-fx-dx) * 1cqw) calc(var(--sr-fx-dy) * 1cqh);
+  }
+}
+
+/* Bougainvillea petals. */
+.sr-fx-petal {
+  position: absolute;
+  aspect-ratio: 1;
+  opacity: 0;
+  animation: sr-fx-fall var(--sr-fx-dur, 12s) linear infinite;
+}
+
+.sr-fx-petal__leaf {
+  width: 100%;
+  height: 100%;
+  border-radius: 0 80%;
+  background: linear-gradient(135deg, #ffb6d8, #e66a9f);
+  box-shadow: inset 0 0 0 1px rgb(150 40 90 / 0.25);
+  animation: sr-fx-sway 2.8s ease-in-out infinite alternate;
+}
+
+@keyframes sr-fx-fall {
+  0% {
+    opacity: 0;
+    translate: 0 0;
+    rotate: 0deg;
+  }
+
+  8%,
+  88% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    translate: calc(var(--sr-fx-dx) * 1cqw) calc(var(--sr-fx-dy) * 1cqh);
+    rotate: var(--sr-fx-rot);
+  }
+}
+
+@keyframes sr-fx-sway {
+  from {
+    translate: -60% 0;
+    rotate: -25deg;
+  }
+
+  to {
+    translate: 60% 0;
+    rotate: 25deg;
+  }
+}
+
+/* Birds crossing the sky now and then. */
+.sr-fx-bird {
+  position: absolute;
+  aspect-ratio: 2;
+  opacity: 0;
+  animation: sr-fx-fly 28s linear infinite;
+}
+
+.sr-fx-bird__wings {
+  width: 100%;
+  height: 100%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'%3E%3Cpath d='M1 6.5Q5.5 1 10 6.5Q14.5 1 19 6.5' fill='none' stroke='%234a3226' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+  animation: sr-fx-flap 0.45s ease-in-out infinite alternate;
+}
+
+@keyframes sr-fx-fly {
+  0% {
+    opacity: 0;
+    translate: 0 0;
+  }
+
+  2%,
+  36% {
+    opacity: 0.8;
+  }
+
+  40%,
+  100% {
+    opacity: 0;
+    translate: calc(var(--sr-fx-fly) * 1cqw) -1.5cqh;
+  }
+}
+
+@keyframes sr-fx-flap {
+  from {
+    scale: 1 1;
+  }
+
+  to {
+    scale: 0.9 0.4;
+  }
+}
+
+/* Clouds drifting past a window, clipped to the glass. */
+.sr-fx-pane {
+  position: absolute;
+  overflow: hidden;
+  container-type: size;
+}
+
+.sr-fx-cloud {
+  position: absolute;
+  left: 0;
+  aspect-ratio: 2.4;
+  background:
+    radial-gradient(closest-side, rgb(255 255 255 / 0.9) 55%, rgb(255 255 255 / 0)) 8% 70% / 42% 70%
+      no-repeat,
+    radial-gradient(closest-side, rgb(255 255 255 / 0.95) 55%, rgb(255 255 255 / 0)) 50% 30% / 46%
+      90% no-repeat,
+    radial-gradient(closest-side, rgb(255 255 255 / 0.9) 55%, rgb(255 255 255 / 0)) 92% 75% / 40%
+      62% no-repeat;
+  opacity: 0.7;
+  animation: sr-fx-cloud var(--sr-fx-dur, 100s) linear infinite;
+}
+
+@keyframes sr-fx-cloud {
+  from {
+    translate: -100% 0;
+  }
+
+  to {
+    translate: 100cqw 0;
+  }
+}
+
+/* Monitor glow: the screen content slowly changes colour. */
+.sr-fx-screen {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 2px;
+  box-shadow: 0 0 1.6cqw 0.4cqw rgb(214 226 255 / 0.45);
+  opacity: 0.5;
+}
+
+.sr-fx-screen::before,
+.sr-fx-screen::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.sr-fx-screen::before {
+  background: linear-gradient(120deg, rgb(255 205 230 / 0.9), rgb(198 214 255 / 0.9));
+}
+
+.sr-fx-screen::after {
+  background: linear-gradient(120deg, rgb(198 240 220 / 0.9), rgb(255 228 196 / 0.9));
+  animation: sr-fx-screen 9s ease-in-out infinite alternate;
+}
+
+@keyframes sr-fx-screen {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* Steam rising from a cup or pot. */
+.sr-fx-steam {
+  position: absolute;
+}
+
+.sr-fx-wisp {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(255 255 255 / 0.55),
+    rgb(255 255 255 / 0.18) 55%,
+    rgb(255 255 255 / 0)
+  );
+  opacity: 0;
+  animation: sr-fx-wisp 3.3s ease-out infinite;
+}
+
+@keyframes sr-fx-wisp {
+  0% {
+    opacity: 0;
+    translate: -50% 30%;
+    scale: 0.45;
+  }
+
+  25% {
+    opacity: 0.75;
+  }
+
+  100% {
+    opacity: 0;
+    translate: calc(-50% + var(--sr-fx-dx)) var(--sr-fx-rise);
+    scale: 1.5;
+  }
+}
+
+/* Far headlights and tail lights on the road. */
+.sr-fx-car {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: 0;
+  translate: -50% -50%;
+  animation: sr-fx-car var(--sr-fx-dur, 7s) linear infinite;
+}
+
+.sr-fx-car--head {
+  background: radial-gradient(
+    closest-side,
+    rgb(255 248 220),
+    rgb(255 230 170 / 0.4) 45%,
+    rgb(255 230 170 / 0)
+  );
+}
+
+.sr-fx-car--tail {
+  background: radial-gradient(
+    closest-side,
+    rgb(255 90 80 / 0.95),
+    rgb(255 80 60 / 0.35) 45%,
+    rgb(255 80 60 / 0)
+  );
+}
+
+@keyframes sr-fx-car {
+  0% {
+    opacity: 0;
+    translate: -50% -50%;
+  }
+
+  10%,
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    translate: calc(-50% + var(--sr-fx-run) * 1cqw) calc(-50% + var(--sr-fx-climb) * 1cqh);
+  }
+}
+
+/* A lane that clips its passer-by; --fade lets it vanish behind the terrace on the right. */
+.sr-fx-lane {
+  position: absolute;
+  overflow: hidden;
+  container-type: size;
+}
+
+.sr-fx-lane--fade {
+  -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent);
+  mask-image: linear-gradient(90deg, #000 86%, transparent);
+}
+
+/* Light of a passing motorbike sweeping over the pavement. */
+.sr-fx-sweep {
+  position: absolute;
+  top: 10%;
+  left: 0;
+  width: 55%;
+  height: 80%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(255 240 205 / 0.5),
+    rgb(255 230 180 / 0.18) 55%,
+    rgb(255 230 180 / 0)
+  );
+  opacity: 0;
+  animation: sr-fx-sweep 15s linear infinite;
+}
+
+@keyframes sr-fx-sweep {
+  0% {
+    opacity: 0;
+    translate: 100cqw 0;
+  }
+
+  5%,
+  26% {
+    opacity: 1;
+  }
+
+  32%,
+  100% {
+    opacity: 0;
+    translate: -55cqw 0;
+  }
+}
+
+.sr-fx-cyclist {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 100%;
+  opacity: 0;
+  animation: sr-fx-ride 34s linear infinite;
+}
+
+.sr-fx-cyclist__img {
+  display: block;
+  width: auto;
+  height: 100%;
+  animation: sr-fx-bob 0.42s ease-in-out infinite alternate;
+}
+
+@keyframes sr-fx-ride {
+  0% {
+    opacity: 1;
+    translate: -100% 0;
+  }
+
+  30% {
+    opacity: 1;
+    translate: 100cqw 0;
+  }
+
+  30.1%,
+  100% {
+    opacity: 0;
+    translate: 100cqw 0;
+  }
+}
+
+@keyframes sr-fx-bob {
+  from {
+    translate: 0 0;
+  }
+
+  to {
+    translate: 0 -2%;
+  }
+}
+
+/* ---------------------------------------------------------------- reduced motion and paused */
+
+.sr-scene.is-paused .sr-fx *,
+.sr-scene.is-paused .sr-fx *::before,
+.sr-scene.is-paused .sr-fx *::after {
+  animation-play-state: paused !important;
+}
+
+.sr-scene.is-reduced-motion .sr-fx *,
+.sr-scene.is-reduced-motion .sr-fx *::before,
+.sr-scene.is-reduced-motion .sr-fx *::after {
+  animation: none !important;
+}
+
+.sr-scene.is-reduced-motion
+  :is(.sr-fx-mote, .sr-fx-petal, .sr-fx-bird, .sr-fx-pane, .sr-fx-steam, .sr-fx-car, .sr-fx-lane) {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sr-scene .sr-fx *,
+  .sr-scene .sr-fx *::before,
+  .sr-scene .sr-fx *::after {
+    animation: none !important;
+  }
+
+  .sr-scene
+    :is(
+      .sr-fx-mote,
+      .sr-fx-petal,
+      .sr-fx-bird,
+      .sr-fx-pane,
+      .sr-fx-steam,
+      .sr-fx-car,
+      .sr-fx-lane
+    ) {
+    display: none;
+  }
 }
