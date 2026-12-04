@@ -99,7 +99,7 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 | AC | Checked | Unit (owner) | E2E | Device | Status |
 |---|---|---|---|---|---|
 | AC5.1 | ten outfits for a man aged 20–25 (in `stand`; special poses keep their outfit, ADR-018) | U02-03 required (T22) | E-WRD-06 (each renders, all look different), V-02 | M-UI-01 | active + visual |
-| AC5.2 | sheet: ten thumbnails + Auto; a pick shows in `stand` until the scene ends; special poses keep their outfit and the sheet says so; survives a reload | U02-07 required (T24) | E-WRD-01, E-WRD-02, E-WRD-03, E-WRD-04, E-WRD-05, E-WRD-07, E-SET-03 | M-UI-05 | active; E-WRD-07 defect QA-012 |
+| AC5.2 | sheet: ten thumbnails + Auto; a pick shows in `stand` until the scene ends; special poses keep their outfit and the sheet says so; survives a reload | U02-07 required (T24) | E-WRD-01, E-WRD-02, E-WRD-03, E-WRD-04, E-WRD-05, E-WRD-07, E-SET-03 | M-UI-05 | active |
 
 ### F6 Live backgrounds
 | AC | Checked | Unit (owner) | E2E | Device | Status |
@@ -122,7 +122,7 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 | AC | Checked | Unit (owner) | E2E | Device | Status |
 |---|---|---|---|---|---|
 | AC8.1 | local review only; servers on 127.0.0.1 (D1) | — | E-STA-06 | — | active |
-| AC8.2 | `?debug=1` panel: time travel, scene jumps, speeds, notifications, 30-day plan, event injection, reset; excluded from Android | U01-01 exists (`params.test.ts`), U04-18 exists (`debug.test.ts`, `presets.test.ts`) | E-DBG-01…E-DBG-09, E-NTF-04, E-NTF-08, E-DIA-06, E-BLD-01, E-BLD-02 | — | active; E-DBG-09 defect QA-012 |
+| AC8.2 | `?debug=1` panel: time travel, scene jumps, speeds, notifications, 30-day plan, event injection, reset; excluded from Android | U01-01 exists (`params.test.ts`), U04-18 exists (`debug.test.ts`, `presets.test.ts`) | E-DBG-01…E-DBG-09, E-NTF-04, E-NTF-08, E-DIA-06, E-BLD-01, E-BLD-02 | — | active |
 
 ### F9 Android app
 | AC | Checked | Unit (owner) | E2E / static | Device | Status |
@@ -249,7 +249,7 @@ Default set-up: fixed seed, 390 × 844 touch, `Asia/Ho_Chi_Minh`. "Opens at T" m
 | E-WRD-04 | Morning (stand): open the wardrobe; then night-chill, sleep, wake-up: open it, pick beach (if offered), close, reload | stand pose: no `wardrobe-note`; special poses: `wardrobe-note` visible, the pick is ignored (no `onPick`), the outfit stays the scene default, also after the reload (ADR-018) | active |
 | E-WRD-05 | Morning: pick streetwear; reload; open at 11:30 | still streetwear after the reload; lunch default after the scene end | active |
 | E-WRD-06 | Morning: pick every outfit | `data-outfit` follows; images load; every pair of outfits looks different (≥ 0.5 % of pixels) | active |
-| E-WRD-07 | store `outfitOverride` beach with `until` "not-a-date" in the morning; open 14:00 | the afternoon default outfit (a stand-pose scene, so ADR-018 cannot hide the pick) | defect QA-012 |
+| E-WRD-07 | store `outfitOverride` beach with `until` "not-a-date" in the morning; open 14:00 | the afternoon default outfit (a stand-pose scene, so ADR-018 cannot hide the pick) | active (QA-012 fixed in f320bd0) |
 
 ### 5.5 Notifications (`notifications.spec.ts`)
 | Id | Steps | Expected | Status |
@@ -274,7 +274,7 @@ Default set-up: fixed seed, 390 × 844 touch, `Asia/Ho_Chi_Minh`. "Opens at T" m
 | E-DBG-06 | Pick beach; App tab: Reset local data, tap twice | still beach after one tap; Auto again (hoodie) after the reload | active |
 | E-DBG-07 | Fake device time 09:00; jump to evening in the panel; reload | still evening (saved debug clock, ARCHITECTURE §4) | active |
 | E-DBG-08 | App tab | shows the seed of the page | active |
-| E-DBG-09 | store `debugClock` with a non-number `offsetMs`; open `?debug=1&at=…T19:30` | the app starts in the evening scene with the panel (the stored value is ignored) | defect QA-012 |
+| E-DBG-09 | store `debugClock` with a non-number `offsetMs`; open `?debug=1&at=…T19:30` | the app starts in the evening scene with the panel (the stored value is ignored) | active (QA-012 fixed in ee4931e) |
 
 ### 5.7 Sleep diary (`diary.spec.ts`)
 Detection scenarios: synthetic events (local times, a screen-on before every unlock) are added for night 2026-12-03 and
@@ -422,7 +422,7 @@ Android version and APK SHA in the verdict file.
 | QA-009 | 05 (diary) | The diary value "khò khò" (`SLEEP_VALUE`) inherits `lang="en"` (WCAG 3.1.2; QA-004 covered the bubble and the toast only). | E-A11Y-09 | open (05) |
 | QA-010 | 05 (settings) | A reminder switch missing from the stored prefs (data of an older version) showed as off while the planner kept planning it; changing another switch then stored it as off. | `settings.test.ts` "shows a switch missing from older saved prefs as on" | fixed in 477388e (05) |
 | QA-011 | 05 (`storage.ts`) | The read-only fallback opens the newer database without a `versionchange` handler: while an older tab runs read-only, every later upgrade is blocked and the newer version cannot start (web preview; Android runs one version at a time). | E-DIA-08 | open (05) |
-| QA-012 | 01 (`main.ts`) | Stored values are used without checks: a non-number `debugClock.offsetMs` makes `clock.travel` throw, so `?debug=1` shows a blank page until site data is cleared; an `outfitOverride.until` that `Date.parse` cannot read never expires. | E-DBG-09, E-WRD-07 | open (01) |
+| QA-012 | 01 (`main.ts`) | Stored values are used without checks: a non-number `debugClock.offsetMs` makes `clock.travel` throw, so `?debug=1` shows a blank page until site data is cleared; an `outfitOverride.until` that `Date.parse` cannot read never expires. | E-DBG-09, E-WRD-07 | fixed in f320bd0 (outfit override; a stored outfit that no longer exists is dropped too) and ee4931e (debug clock) |
 | QA-013 | 03 (`scenes/view.ts`) | The `scene-clock` `<time>` shipped with `datetime="HH:MM"` instead of the approved `YYYY-MM-DDTHH:MM` (TEST_PLAN §8); the approved format passes E-SCN-09 (PC-10). | E-SCN-09 | fixed in bc79997 |
 | QA-014 | 05 (`.github/workflows/android.yml`) | The release job puts the four signing secrets in job-level `env`: every step receives them, including `npm ci` (dependency install scripts), the web build, `npx cap sync` and the third-party `gradle/actions/setup-gradle`. | review of b2dcac5 (no test: Actions cannot run) | open (05): secrets only in the steps that use them |
 | QA-015 | 02 (wardrobe) | In a special pose the outfit cards are dimmed (label 3.16:1 against 11.64:1; WCAG 1.4.3) but remain active toggle buttons for assistive technology (no `aria-disabled`); activating one closes the sheet without a change. | probe at b2dcac5 (verdict 2026-12-04-b2dcac5) | open (02): `aria-disabled="true"` on locked cards, or full contrast |
@@ -440,7 +440,7 @@ section (05); the collapsed debug chip covers part of the painted clock at 360 �
 inconclusive on the shared machine (CPU at 81–100 % from other sessions): re-measure on an idle machine or a phone.
 
 QA-001…QA-004 were confirmed fixed with `QA_STRICT=1` against `main` fe20fe1, QA-005 against 731ba3e and QA-013 against
-5be1bb5; their tests now run as normal tests. An
+5be1bb5, QA-012 against ee4931e (E-WRD-07 and E-DBG-09, 10 of 10); their tests now run as normal tests. An
 open defect keeps its marker until the fix merges; then the test passes, Playwright reports "expected to fail", and QA
 removes the marker after a `QA_STRICT=1` run against the fix SHA.
 

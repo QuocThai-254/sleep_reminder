@@ -6,7 +6,7 @@ import type { Locator, Page } from '@playwright/test';
 import type { OutfitId } from '../../src/contracts/index.ts';
 import { OUTFIT_IDS, TEST_IDS } from '../../src/contracts/index.ts';
 import { DAY, appUrl, character, expectScene, local, openApp, stage } from './support/app';
-import { expect, knownDefect, test } from './support/fixtures';
+import { expect, test } from './support/fixtures';
 import { CHARACTER_HOOKS } from './support/hooks';
 import { distinctImages } from './support/motion';
 import { putSettings } from './support/storage';
@@ -166,10 +166,7 @@ test.describe('wardrobe (AC5.1, AC5.2)', () => {
   test('E-WRD-07 a saved pick whose end cannot be read does not outlast its scene', async ({
     page,
   }) => {
-    knownDefect(
-      'QA-012',
-      '01, main.ts: Date.parse of the saved end is NaN, so the pick never ends.',
-    );
+    // Regression guard for QA-012 (fixed in f320bd0).
     await openApp(page, { at: `${DAY}T09:30` });
     await putSettings(page, { outfitOverride: { outfit: 'beach', until: 'not-a-date' } });
     // Afternoon is a stand-pose scene, so the default outfit there proves the pick has ended.
