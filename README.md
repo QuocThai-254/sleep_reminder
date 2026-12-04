@@ -40,26 +40,27 @@ npm ci
 npm run dev        # http://127.0.0.1:5173/
 ```
 
-| Script                   | What it does                                                        |
-| ------------------------ | ------------------------------------------------------------------- |
-| `npm run dev`            | Vite dev server on http://127.0.0.1:5173/                           |
-| `npm run build`          | Production build into `dist/` (`VITE_TARGET=web` or `android`)      |
-| `npm run preview`        | Serves `dist/` on http://127.0.0.1:4173/                            |
-| `npm run lint`           | ESLint, including the rule that forbids reading the time directly   |
-| `npm run format`         | Prettier (write); `npm run format:check` only checks                |
-| `npm run typecheck`      | TypeScript, strict                                                  |
-| `npm run test`           | Unit tests (Vitest + jsdom + fake-indexeddb)                        |
-| `npm run e2e`            | End-to-end tests (Playwright, 390 × 844 touch viewport)             |
-| `npm run check:denylist` | No secrets, tokens, local paths, real e-mail addresses or keystores |
-| `npm run check:lockfile` | No registry URLs or `resolved` fields in `package-lock.json`        |
-| `npm run check:size`     | Gzip size of `dist/` within the 400 KB first-load budget            |
-| `npm run verify`         | Lint, format check, typecheck, unit tests, build and all checks     |
+| Script                   | What it does                                                                             |
+| ------------------------ | ---------------------------------------------------------------------------------------- |
+| `npm run dev`            | Vite dev server on http://127.0.0.1:5173/                                                |
+| `npm run build`          | Production build into `dist/` (`VITE_TARGET=web` or `android`)                           |
+| `npm run preview`        | Serves `dist/` on http://127.0.0.1:4173/                                                 |
+| `npm run lint`           | ESLint, including the rule that forbids reading the time directly                        |
+| `npm run format`         | Prettier (write); `npm run format:check` only checks                                     |
+| `npm run typecheck`      | TypeScript, strict                                                                       |
+| `npm run test`           | Unit tests (Vitest + jsdom + fake-indexeddb)                                             |
+| `npm run e2e`            | End-to-end tests (Playwright, 390 × 844 touch viewport)                                  |
+| `npm run check:denylist` | No secrets, tokens, local paths, real e-mail addresses or keystores in files and commits |
+| `npm run check:lockfile` | No registry URLs or `resolved` fields in `package-lock.json`                             |
+| `npm run check:size`     | Gzip size of `dist/` within the 400 KB first-load budget                                 |
+| `npm run verify`         | Lint, format check, typecheck, unit tests, build and all checks                          |
 
 Every change is validated with `npm ci && npm run verify && npm run e2e`.
 
-`check:denylist` also applies private patterns (company, account, machine and host names) from an
-untracked `.denylist.local`, one case-insensitive regex per line, in this checkout and in the main
-worktree, so every linked worktree inherits the main checkout's list. Findings show the file, line,
+`check:denylist` also scans the message and author/committer identity of every commit reachable from
+`HEAD`, and applies private patterns (company, account, machine and host names) from an untracked
+`.denylist.local`, one case-insensitive regex per line, in this checkout and in the main worktree, so
+every linked worktree inherits the main checkout's list. Findings show the file or commit, line,
 column and rule; matched text is never printed.
 
 ## Documentation

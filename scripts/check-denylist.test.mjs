@@ -56,7 +56,9 @@ afterAll(() => {
 
 describe('check:denylist private lists', () => {
   it('passes a clean tree and reports where the private rules come from', () => {
-    expect(runCheck(main)).toMatchObject({ status: 0 });
+    const mainRun = runCheck(main);
+    expect(mainRun.status).toBe(0);
+    expect(mainRun.output).toContain('2 files, 1 commit, ');
     const linkedRun = runCheck(linked);
     expect(linkedRun.status).toBe(0);
     expect(linkedRun.output).toContain('(.denylist.local: main worktree 1)');
@@ -87,5 +89,30 @@ describe('check:denylist private lists', () => {
     } finally {
       rmSync(file);
     }
+  });
+
+  // Last: the commit stays in the linked worktree's history (the main checkout's HEAD is untouched).
+  it('checks the messages and identities of the commits reachable from HEAD', () => {
+    const address = ['someone', 'mail.test'].join('@');
+    writeFileSync(join(linked, 'clean.txt'), 'A clean file.\n');
+    git(linked, 'add', 'clean.txt');
+    git(
+      linked,
+      '-c',
+      'user.name=Test',
+      '-c',
+      `user.email=${address}`,
+      'commit',
+      '-q',
+      '-m',
+      `Merge branch 'team-${TERM}'`,
+    );
+    const { status, output } = runCheck(linked);
+    expect(status).toBe(1);
+    expect(output).toMatch(/commit [0-9a-f]{12} message:1:20 {2}main:2 {2}\*\*\* \(9 chars\)/);
+    expect(output).toMatch(/commit [0-9a-f]{12} identity:1:7 {2}email {2}\*\*\* \(17 chars\)/);
+    expect(output).toContain('3 files, 2 commits, ');
+    expect(output.toLowerCase()).not.toContain('zebra');
+    expect(output).not.toContain(address);
   });
 });

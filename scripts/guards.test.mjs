@@ -33,6 +33,7 @@ describe('denylist rules', () => {
     ['unix-home-path', j('cd /', 'home', '/someone/project')],
     ['unix-home-path', j('open /', 'Users', '/someone/Desktop')],
     ['email', j('someone', '@', 'mail.test')],
+    ['email', j('someone', '@', 'github.com')],
   ])('flags %s', (rule, text) => {
     expect(rulesHit(text)).toContain(rule);
   });
@@ -40,6 +41,7 @@ describe('denylist rules', () => {
   it('allows noreply and example.com addresses, package specs and plain code', () => {
     const clean = [
       j('Co-authored-by: Bot <12345+someone', '@', 'users.noreply.github.com>'),
+      j('GitHub <noreply', '@', 'github.com>'),
       j('contact: someone', '@', 'example.com'),
       '"@capacitor/core": "8.6.3", vite@8.4.0, @media (min-width: 600px)',
       'const token = clock.now(); // tokens and passwords are words, not secrets',

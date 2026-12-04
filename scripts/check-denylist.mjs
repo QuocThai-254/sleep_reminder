@@ -1,11 +1,13 @@
 /**
  * check:denylist — scans the files git would commit (tracked plus untracked, not ignored) for
  * secrets, tokens, local paths, real e-mail addresses, private registries and keystores
- * (AGENTS.md §10). It also applies the private patterns of the untracked `.denylist.local` (one
- * regex per line) of this checkout and of the main worktree, so every linked worktree inherits the
- * main checkout's list. Matched text is never printed: findings show file, line, column and rule,
- * and private terms in file paths are redacted.
- * Outside a git checkout (a `git archive` snapshot) it walks the tree and applies .gitignore.
+ * (AGENTS.md §10), and the messages and author/committer identities of every commit reachable from
+ * HEAD (so a branch name in a merge message is caught). It also applies the private patterns of the
+ * untracked `.denylist.local` (one regex per line) of this checkout and of the main worktree, so
+ * every linked worktree inherits the main checkout's list. Matched text is never printed: findings
+ * show file or commit, line, column and rule, and private terms in file paths are redacted.
+ * Outside a git checkout (a `git archive` snapshot) it walks the tree, applies .gitignore and skips
+ * the history.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
@@ -23,7 +25,11 @@ import {
 } from './lib/guards.mjs';
 
 const git = (args) =>
-  execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  execFileSync('git', args, {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+    maxBuffer: 256 * 1024 * 1024,
+  }).trim();
 
 function listFiles() {
   try {
@@ -87,7 +93,27 @@ function privateLists() {
   return lists;
 }
 
+/** Identity lines and message of every commit reachable from HEAD, or `null` without history. */
+function listCommits() {
+  try {
+    return git(['log', '-z', '--format=%H%n%an <%ae>%n%cn <%ce>%n%B', 'HEAD'])
+      .split('\0')
+      .filter((record) => record.trim() !== '')
+      .map((record) => {
+        const [sha = '', author = '', committer = '', ...message] = record.split('\n');
+        return {
+          sha: sha.trim(),
+          identity: `${author}\n${committer}`,
+          message: message.join('\n'),
+        };
+      });
+  } catch {
+    return null;
+  }
+}
+
 const files = listFiles();
+const commits = listCommits();
 const lists = privateLists();
 const errors = lists.flatMap((list) => list.errors);
 if (errors.length > 0) {
@@ -114,11 +140,18 @@ for (const path of files) {
   if (looksBinary(bytes)) continue;
   violations.push(...scanText(path, bytes.toString('utf8'), rules));
 }
+for (const commit of commits ?? []) {
+  const label = `commit ${commit.sha.slice(0, 12)}`;
+  violations.push(...scanText(`${label} identity`, commit.identity, rules));
+  violations.push(...scanText(`${label} message`, commit.message, rules));
+}
 
+const plural = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`;
+const history = commits === null ? 'no git history' : plural(commits.length, 'commit');
 const sources = lists.map((list) => `${list.label} ${list.rules.length}`).join(', ');
 const summary =
-  `${files.length} files, ${DENYLIST_RULES.length} built-in + ${privateRules.length} private rules` +
-  ` (${LOCAL_DENYLIST_FILE}: ${sources || 'none'})`;
+  `${plural(files.length, 'file')}, ${history}, ${DENYLIST_RULES.length} built-in + ` +
+  `${privateRules.length} private rules (${LOCAL_DENYLIST_FILE}: ${sources || 'none'})`;
 if (violations.length > 0) {
   for (const v of violations) {
     console.error(`  ${redact(v.path, rules)}:${v.line}:${v.column}  ${v.rule}  ${v.sample}`);

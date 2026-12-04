@@ -35,9 +35,13 @@ export const BINARY_EXTENSIONS = [
   '.mp4',
 ];
 
+/** Exact addresses allowed besides those domains: GitHub's own commits (web edits, pull request merges). */
+export const ALLOWED_EMAILS = ['noreply@github.com'];
+
 const domainOf = (address) => address.slice(address.lastIndexOf('@') + 1).toLowerCase();
 
 const isAllowedEmail = (address) => {
+  if (ALLOWED_EMAILS.includes(address.toLowerCase())) return true;
   const domain = domainOf(address);
   return ALLOWED_EMAIL_DOMAINS.some(
     (allowed) => domain === allowed || domain.endsWith(`.${allowed}`),
