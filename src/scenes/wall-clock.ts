@@ -2,6 +2,7 @@
  * Live wall clock (session 03, PROJECT AC1.5): hands, hour dots and a centre cap drawn over the blank
  * clock face painted in each background, following the injected clock.
  */
+import { dayKeyOf } from '../core';
 import type { ClockSpot } from './backgrounds';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -25,9 +26,12 @@ export function clockAngles(time: Date): HandAngles {
 
 const pad2 = (n: number): string => String(n).padStart(2, '0');
 
-/** The local time as `HH:MM` (text and `datetime` of the hidden clock time). */
+/** The local time as `HH:MM` (text of the hidden clock time). */
 export const clockText = (time: Date): string =>
   `${pad2(time.getHours())}:${pad2(time.getMinutes())}`;
+
+/** The local date and time as `YYYY-MM-DDTHH:MM` (local day key; `datetime` of the hidden clock time). */
+export const clockDateTime = (time: Date): string => `${dayKeyOf(time)}T${clockText(time)}`;
 
 export interface WallClock {
   /** Decorative (`aria-hidden`); the scene's hidden `<time>` carries the time for assistive technology. */
