@@ -134,6 +134,38 @@ export function patchesOf(base: FullSprite): ReadonlyMap<string, PatchSprite> {
   );
 }
 
+/** Background loading order: what the idle loop shows first, then the hero reactions. */
+const WARM_UP_ORDER = [
+  'stir',
+  'type',
+  'blink',
+  'look-screen-left',
+  'look-screen-right',
+  'yawn',
+  'stretch',
+  'wave',
+  'laugh',
+  'shy-blush',
+  'surprised',
+  'hug',
+];
+
+/**
+ * Everything drawn for `base` besides the base sprite itself (patches and whole-figure variants), in
+ * the order it should load once the base is on screen.
+ */
+export function warmUpList(base: FullSprite): Sprite[] {
+  const rank = (sprite: Sprite): number => {
+    const index = WARM_UP_ORDER.indexOf(sprite.variant);
+    return index < 0 ? WARM_UP_ORDER.length : index;
+  };
+  const variants = FULL.filter(
+    (sprite) =>
+      sprite.pose === base.pose && sprite.outfit === base.outfit && sprite.variant !== 'base',
+  );
+  return [...patchesOf(base).values(), ...variants].sort((a, b) => rank(a) - rank(b));
+}
+
 /** Wardrobe thumbnail of an outfit (the stand sprite, cropped the same way for every outfit). */
 export function thumbnailUrl(outfit: OutfitId): string {
   return assetUrl(SHEET.thumbnails.file.replace('<outfit>', outfit));

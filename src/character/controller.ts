@@ -22,7 +22,7 @@ import { createGestureRecognizer, createShakeDetector } from './gestures';
 import type { FxCue, ReactionStage } from './reactions';
 import { scriptFor } from './reactions';
 import type { FullSprite, Sprite } from './sprites';
-import { assetUrl, baseSprite, patchesOf, shownOutfit, variantOf } from './sprites';
+import { assetUrl, baseSprite, patchesOf, shownOutfit, variantOf, warmUpList } from './sprites';
 
 const DEFAULT_APPEARANCE: Appearance = {
   skin: '#f6d2b8',
@@ -35,10 +35,10 @@ const DEFAULT_APPEARANCE: Appearance = {
 /** Hit zones in paint order: later zones win where they overlap. */
 const ZONE_ORDER: readonly ZoneId[] = ['body', 'feet', 'head', 'face', 'hand-right', 'hand-left'];
 const EYE_PATCHES = new Set(['blink', 'look-screen-left', 'look-screen-right']);
-/** Wait this long for the first setPose/setOutfit before showing the default look. */
-const DEFAULT_LOOK_DELAY_MS = 250;
-/** Whole-figure variants are decoded in the background this long after a sprite shows. */
-const WARM_VARIANTS_MS = 1200;
+/** Longest wait for an idle moment before the next background image loads anyway. */
+const IDLE_TIMEOUT_MS = 2000;
+/** Performance mark set when the first sprite is on screen (startup measurements, AC9.2). */
+export const SHOWN_MARK = 'sr:character-shown';
 
 const rand = (min: number, max: number): number => min + Math.random() * (max - min);
 
@@ -46,7 +46,7 @@ const rand = (min: number, max: number): number => min + Math.random() * (max - 
 const decodedImages = new Map<string, { image: HTMLImageElement; ready: Promise<void> }>();
 const MAX_DECODED = 14;
 
-function decodeImage(url: string): Promise<void> {
+function decodeImage(url: string, priority: 'high' | 'low'): Promise<void> {
   const known = decodedImages.get(url);
   if (known) {
     decodedImages.delete(url);
@@ -55,6 +55,8 @@ function decodeImage(url: string): Promise<void> {
   }
   const image = new Image();
   image.decoding = 'async';
+  // Before `src`: the sprite on screen first, background loading after everything else.
+  image.setAttribute('fetchpriority', priority);
   image.src = url;
   const ready =
     typeof image.decode === 'function'
@@ -69,6 +71,30 @@ function decodeImage(url: string): Promise<void> {
     decodedImages.delete(key);
   }
   return ready;
+}
+
+type Cancel = () => void;
+
+/** Runs `run` once the next frame has been painted. */
+function afterPaint(run: () => void): Cancel {
+  let timer: number | undefined;
+  const frame = window.requestAnimationFrame(() => {
+    timer = window.setTimeout(run, 0);
+  });
+  return () => {
+    window.cancelAnimationFrame(frame);
+    window.clearTimeout(timer);
+  };
+}
+
+/** Runs `run` when the browser is idle (at the latest after IDLE_TIMEOUT_MS). */
+function whenIdle(run: () => void): Cancel {
+  if (typeof window.requestIdleCallback === 'function') {
+    const id = window.requestIdleCallback(() => run(), { timeout: IDLE_TIMEOUT_MS });
+    return () => window.cancelIdleCallback(id);
+  }
+  const id = window.setTimeout(run, 50);
+  return () => window.clearTimeout(id);
 }
 
 interface Layer {
@@ -148,19 +174,24 @@ export function createCharacter(
   let base: FullSprite | null = null;
   let pending: FullSprite | null = null;
   let showing: string | null = null;
+  let shownMarked = false;
   const patchesOn = new Set<string>();
 
   const render = (): void => {
     for (const [id, layer] of layers) {
+      // A patch shows only once decoded; until then its idle effect is simply skipped.
       const on =
         layer.sprite.layer === 'full'
           ? id === showing
-          : base !== null && showing === base.id && patchesOn.has(layer.sprite.variant);
+          : layer.isReady &&
+            base !== null &&
+            showing === base.id &&
+            patchesOn.has(layer.sprite.variant);
       layer.image.toggleAttribute('data-on', on);
     }
   };
 
-  const layerFor = (sprite: Sprite): Layer => {
+  const layerFor = (sprite: Sprite, priority: 'high' | 'low'): Layer => {
     const known = layers.get(sprite.id);
     if (known) return known;
     const url = assetUrl(sprite.file);
@@ -192,7 +223,7 @@ export function createCharacter(
     }
     const layer: Layer = { sprite, image, ready: Promise.resolve(), isReady: false };
     // Decoded, then painted by the SVG image (from the memory cache) or a short grace period.
-    layer.ready = decodeImage(url)
+    layer.ready = decodeImage(url, priority)
       .then(() =>
         loaded
           ? undefined
@@ -235,11 +266,43 @@ export function createCharacter(
     }
   };
 
-  let warmTimer: number | null = null;
+  /**
+   * Loads what `sprite` may show besides itself (patches, idle frames, hero reactions) only after
+   * its first frame is on screen, one image at a time in idle moments, so a cold start decodes
+   * nothing but the sprite on screen (AC9.2).
+   */
+  let stopWarmUp: Cancel = () => undefined;
+  const startWarmUp = (sprite: FullSprite): void => {
+    stopWarmUp();
+    const queue = warmUpList(sprite);
+    let cancelled = false;
+    let cancelStep: Cancel;
+    const step = (): void => {
+      const next = queue.shift();
+      if (cancelled || !next) return;
+      if (layers.get(next.id)?.isReady) {
+        step();
+        return;
+      }
+      cancelStep = whenIdle(() => {
+        if (cancelled) return;
+        void layerFor(next, 'low').ready.then(() => {
+          if (!cancelled) step();
+        });
+      });
+    };
+    cancelStep = afterPaint(step);
+    stopWarmUp = () => {
+      cancelled = true;
+      cancelStep();
+    };
+  };
+
   const swapTo = async (next: FullSprite): Promise<void> => {
     pending = next;
-    const layer = layerFor(next);
-    for (const patch of patchesOf(next).values()) layerFor(patch);
+    // Nothing else loads while the next sprite is on its way.
+    stopWarmUp();
+    const layer = layerFor(next, 'high');
     await layer.ready;
     if (destroyed || pending !== next) return;
     pending = null;
@@ -256,18 +319,11 @@ export function createCharacter(
     render();
     drawZones(next);
     root.dataset.sprite = next.id;
-    if (warmTimer !== null) window.clearTimeout(warmTimer);
-    // The stir frame is part of the idle loop; reaction variants can wait a moment.
-    const stir = variantOf(next, 'stir');
-    if (stir) layerFor(stir);
-    warmTimer = later(WARM_VARIANTS_MS, () => {
-      warmTimer = null;
-      if (base !== next) return;
-      for (const variant of ['wave', 'laugh', 'shy-blush', 'surprised', 'hug', 'yawn', 'stretch']) {
-        const sprite = variantOf(next, variant);
-        if (sprite) layerFor(sprite);
-      }
-    });
+    if (!shownMarked) {
+      shownMarked = true;
+      performance.mark(SHOWN_MARK);
+    }
+    startWarmUp(next);
     startIdle();
   };
 
@@ -642,9 +698,10 @@ export function createCharacter(
   window.addEventListener('devicemotion', onMotion);
 
   // ---------------------------------------------------------------- pose and outfit
+  // Nothing loads before the first setPose/setOutfit: a default look could cost a wasted decode
+  // on a slow start.
   let wantPose: PoseId = 'stand';
   let wantOutfit: OutfitId = 'casual-jacket';
-  let requested = false;
   let queued = false;
 
   const apply = (): void => {
@@ -660,15 +717,11 @@ export function createCharacter(
     void swapTo(next);
   };
   const request = (): void => {
-    requested = true;
     if (queued) return;
     queued = true;
     // setPose and setOutfit of the same tick resolve to one sprite.
     queueMicrotask(apply);
   };
-  later(DEFAULT_LOOK_DELAY_MS, () => {
-    if (!requested) request();
-  });
 
   const self = { pose: () => wantPose };
   activeCharacter = self;
@@ -708,6 +761,7 @@ export function createCharacter(
       if (destroyed) return;
       endReaction();
       stopIdle();
+      stopWarmUp();
       recognizer.reset();
       destroyed = true;
       for (const id of timers) window.clearTimeout(id);

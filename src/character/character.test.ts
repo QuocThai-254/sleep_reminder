@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CharacterController, InteractionEvent, PoseId } from '../contracts';
 import { POSE_IDS, REACTION_IDS, TEST_IDS } from '../contracts';
 import { activePose, createCharacter, createOutfitThumbnail, OUTFITS } from '.';
+import { SHOWN_MARK } from './controller';
 import type { ReactionStage } from './reactions';
 import { MAX_REACTION_MS, scriptFor } from './reactions';
-import { baseSprite, patchesOf, variantOf } from './sprites';
+import { baseSprite, patchesOf, variantOf, warmUpList } from './sprites';
 
 let host: HTMLElement;
 let character: CharacterController | null = null;
@@ -207,6 +208,71 @@ describe('character controller', () => {
         new RegExp(`${id}\\.webp`),
       );
     }
+  });
+});
+
+describe('loading (AC9.2: a cold start decodes only the sprite on screen)', () => {
+  /** `data-sprite` of every `<image>` the character adds, in order. */
+  function recordImages(root: Element): string[] {
+    const added: string[] = [];
+    new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node instanceof Element && node.tagName.toLowerCase() === 'image') {
+            added.push(node.getAttribute('data-sprite') ?? '');
+          }
+        }
+      }
+    }).observe(root, { childList: true, subtree: true });
+    return added;
+  }
+
+  it('loads nothing before the first pose or outfit is set', async () => {
+    character = createCharacter(host, { reducedMotion: false });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(character.element.querySelectorAll('image')).toHaveLength(0);
+  });
+
+  it('shows the sprite first, then loads the rest one image at a time after that frame', async () => {
+    const mark = vi.spyOn(performance, 'mark');
+    character = createCharacter(host, { reducedMotion: false });
+    const added = recordImages(character.element);
+    character.setPose('stand');
+    character.setOutfit('casual-jacket');
+    // In jsdom a layer is ready 200 ms after it is created (no image decoding or load events).
+    await vi.advanceTimersByTimeAsync(210);
+    expect(character.element.dataset.sprite).toBe('stand-casual-jacket');
+    expect(added).toEqual(['stand-casual-jacket']);
+    expect(mark).toHaveBeenCalledWith(SHOWN_MARK);
+
+    // After a painted frame and an idle moment: the first patch, and nothing else until it is ready.
+    await vi.advanceTimersByTimeAsync(100);
+    expect(added).toEqual(['stand-casual-jacket', 'stand-casual-jacket-blink']);
+    await vi.advanceTimersByTimeAsync(150);
+    expect(added).toHaveLength(2);
+
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(added).toEqual([
+      'stand-casual-jacket',
+      ...warmUpList(baseSprite('stand', 'casual-jacket')).map((sprite) => sprite.id),
+    ]);
+  });
+
+  it('a pose change stops loading for the old pose', async () => {
+    const mark = vi.spyOn(performance, 'mark');
+    character = createCharacter(host, { reducedMotion: false });
+    const added = recordImages(character.element);
+    character.setPose('stand');
+    character.setOutfit('casual-jacket');
+    await vi.advanceTimersByTimeAsync(320);
+    character.setPose('lie-sleep');
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(added.filter((id) => id.startsWith('stand-')).length).toBeLessThanOrEqual(2);
+    expect(
+      [...character.element.querySelectorAll('image')].map((image) => image.dataset.sprite),
+    ).toEqual(['lie-sleep-pajamas']);
+    // Only the first sprite on screen is marked.
+    expect(mark.mock.calls.filter(([name]) => name === SHOWN_MARK)).toHaveLength(1);
   });
 });
 
