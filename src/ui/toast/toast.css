@@ -1,4 +1,4 @@
-/* In-app notification banners (session 01). */
+/* In-app notification cards (session 01), styled like a phone notification. */
 
 .sr-overlay > .sr-toasts {
   pointer-events: none;
@@ -6,40 +6,76 @@
 
 .sr-toasts {
   position: absolute;
-  top: calc(10px + var(--sr-safe-top));
-  right: calc(10px + var(--sr-safe-right));
-  left: calc(10px + var(--sr-safe-left));
-  z-index: 60;
+  top: calc(var(--sr-space-2) + var(--sr-safe-top));
+  right: calc(var(--sr-space-2) + var(--sr-safe-right));
+  left: calc(var(--sr-space-2) + var(--sr-safe-left));
+  z-index: var(--sr-z-toast);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  gap: var(--sr-space-2);
 }
 
 .sr-toast {
-  padding: 10px 14px 12px;
-  border-radius: 18px;
-  background: rgb(255 255 255 / 0.97);
-  box-shadow: var(--sr-shadow);
-  cursor: pointer;
-  pointer-events: auto;
-  animation: sr-toast-in 0.25s ease-out;
-}
-
-.sr-toast__app {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--sr-ink-soft);
-  font-size: 12px;
+  gap: var(--sr-space-3);
+  width: 100%;
+  max-width: 420px;
+  padding: var(--sr-space-3) var(--sr-space-4) 14px var(--sr-space-3);
+  border-radius: var(--sr-radius-lg);
+  background: var(--sr-color-surface-solid);
+  box-shadow:
+    var(--sr-shadow-lg),
+    0 0 0 1px rgb(74 50 38 / 0.06);
+  color: var(--sr-color-text);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  pointer-events: auto;
+  transition:
+    transform var(--sr-duration-base) var(--sr-ease-out),
+    opacity var(--sr-duration-base) var(--sr-ease-out);
+  animation: sr-toast-in var(--sr-duration-slow) var(--sr-ease-out);
 }
 
+.sr-toast.is-dragging {
+  cursor: grabbing;
+  transition: none;
+}
+
+.sr-toast.is-leaving {
+  pointer-events: none;
+}
+
+/* App icon slot (placeholder art until the app icon exists). */
 .sr-toast__icon {
-  width: 18px;
-  height: 18px;
-  padding: 3px;
-  border-radius: 6px;
-  background: linear-gradient(135deg, var(--sr-pink-400), #b9a4f5);
-  fill: #fff;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: linear-gradient(140deg, var(--sr-peach-200), var(--sr-pink-400));
+}
+
+.sr-toast__icon > svg {
+  width: 22px;
+  height: 22px;
+  fill: var(--sr-white);
+}
+
+.sr-toast__content {
+  flex: 1;
+  min-width: 0;
+}
+
+.sr-toast__meta {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 2px;
+  color: var(--sr-color-text-soft);
+  font-size: var(--sr-text-xs);
+  line-height: var(--sr-leading-tight);
 }
 
 .sr-toast__time::before {
@@ -48,27 +84,34 @@
 }
 
 .sr-toast__title {
-  margin: 6px 0 2px;
-  font-size: 14px;
-  font-weight: 700;
+  margin: 0;
+  font-size: 15px;
+  font-weight: var(--sr-font-weight-bold);
+  line-height: var(--sr-leading-tight);
 }
 
 .sr-toast__body {
-  margin: 0;
-  font-size: 14px;
+  display: -webkit-box;
+  margin: 3px 0 0;
+  overflow: hidden;
+  font-size: 15px;
   line-height: 1.4;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
 }
 
 @keyframes sr-toast-in {
   from {
-    transform: translateY(-16px);
+    transform: translateY(-24px) scale(0.98);
     opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sr-toast {
+    transition: opacity var(--sr-duration-base) linear;
     animation: none;
   }
 }

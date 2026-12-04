@@ -33,11 +33,28 @@ export function createShell(root: HTMLElement): ShellParts {
   return { stage, overlay, toolbar };
 }
 
-/** Stroked 24 × 24 icons. */
+/** Two-tone 24 × 24 icons: `body` shapes are filled pastel with an outline, `line` strokes only. */
+type IconPart = { kind: 'body' | 'line' | 'accent'; d: string };
 const ICONS = {
-  wardrobe: ['M9 3 4.5 5.5 3 10l3 1v9h12v-9l3-1-1.5-4.5L15 3c-.6 1.5-1.7 2.3-3 2.3S9.6 4.5 9 3Z'],
-  settings: ['M4 7h9', 'M17 7h3', 'M15 5v4', 'M4 17h3', 'M11 17h9', 'M9 15v4'],
-} as const;
+  wardrobe: [
+    {
+      kind: 'body',
+      d: 'M8.6 3.6 4.2 6.1l1.7 4 2.3-1V20h7.6V9.1l2.3 1 1.7-4-4.4-2.5c-.6 1.5-1.9 2.4-3.4 2.4s-2.8-.9-3.4-2.4Z',
+    },
+    {
+      kind: 'accent',
+      d: 'M12 11.6c-.8-.9-2.3-.4-2 .8.2.8 2 2 2 2s1.8-1.2 2-2c.3-1.2-1.2-1.7-2-.8Z',
+    },
+  ],
+  settings: [
+    { kind: 'line', d: 'M4.5 8h15M4.5 16h15' },
+    {
+      kind: 'body',
+      d: 'M9 5.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM15 13.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5Z',
+    },
+  ],
+  close: [{ kind: 'line', d: 'M7 7l10 10M17 7 7 17' }],
+} as const satisfies Record<string, readonly IconPart[]>;
 export type IconName = keyof typeof ICONS;
 
 export function createIcon(name: IconName): SVGSVGElement {
@@ -46,20 +63,24 @@ export function createIcon(name: IconName): SVGSVGElement {
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('focusable', 'false');
   svg.classList.add('sr-icon');
-  for (const d of ICONS[name]) {
+  for (const part of ICONS[name]) {
     const path = document.createElementNS(SVG_NS, 'path');
-    path.setAttribute('d', d);
+    path.setAttribute('d', part.d);
+    path.classList.add(`sr-icon__${part.kind}`);
     svg.append(path);
   }
   return svg;
 }
 
-/** Adds a round icon button to the toolbar. */
+/** Pastel backgrounds of the toolbar buttons. */
+export type ButtonTone = 'pink' | 'peach' | 'mint' | 'lavender';
+
+/** Adds a round pastel icon button to the toolbar. */
 export function addToolbarButton(
   toolbar: HTMLElement,
-  opts: { testId: string; label: string; icon: IconName; onClick(): void },
+  opts: { testId: string; label: string; icon: IconName; tone?: ButtonTone; onClick(): void },
 ): HTMLButtonElement {
-  const button = element('button', 'sr-toolbar__button');
+  const button = element('button', `sr-toolbar__button sr-toolbar__button--${opts.tone ?? 'pink'}`);
   button.type = 'button';
   button.dataset.testid = opts.testId;
   button.setAttribute('aria-label', opts.label);
@@ -99,7 +120,7 @@ export function createSheet(
   const closeButton = element('button', 'sr-sheet__close');
   closeButton.type = 'button';
   closeButton.setAttribute('aria-label', `Close ${opts.title.toLowerCase()}`);
-  closeButton.textContent = '×';
+  closeButton.append(createIcon('close'));
   const body = element('div', 'sr-sheet__body');
   header.append(title, closeButton);
   panel.append(header, body);

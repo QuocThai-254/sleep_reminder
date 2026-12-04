@@ -66,7 +66,10 @@ async function main(): Promise<void> {
   const shell = createShell(root);
   const sceneView = createSceneView(shell.stage, { clock, reducedMotion });
   const character = createCharacter(sceneView.characterSlot, { reducedMotion });
-  const bubble = createBubble(shell.overlay);
+  const bubble = createBubble(shell.overlay, {
+    // The tail points at the head hit zone (§5.1 data-zone convention).
+    anchor: () => character.element.querySelector('[data-zone="head"]'),
+  });
   const toast = createToast(shell.overlay);
   window.addEventListener(NOTIFY_EVENT, (event) => {
     toast.show(event.detail.title, event.detail.body);
@@ -139,6 +142,7 @@ async function main(): Promise<void> {
     testId: TEST_IDS.wardrobeButton,
     label: 'Wardrobe',
     icon: 'wardrobe',
+    tone: 'pink',
     onClick: () => wardrobe.open(),
   });
   const settings = mountSettings(shell.overlay, { platform, clock });
@@ -146,6 +150,7 @@ async function main(): Promise<void> {
     testId: TEST_IDS.settingsButton,
     label: 'Settings',
     icon: 'settings',
+    tone: 'lavender',
     onClick: () => settings.open(),
   });
 
