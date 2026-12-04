@@ -56,12 +56,6 @@
 /* Idle motion of the whole figure (full motion only), on the rig. The values follow an ease-in-out
    curve in sub-pixel steps (about 0.3 px every 0.2–0.5 s): it looks continuous, runs on the
    compositor, and the element still holds still between two frames, which screenshot tools wait for. */
-.sr-char-rig[data-motion='full'] {
-  /* Its own layer at one raster scale: without it, the layer is drawn again at a new scale a moment
-     after a pause takes the animation off the compositor, and the hidden app changes (E-MOT-03). */
-  will-change: transform;
-}
-
 .sr-char-rig[data-motion='full'][data-pose='stand'] {
   animation:
     sr-char-breathe 3.6s steps(4, jump-none) infinite alternate,
@@ -298,8 +292,13 @@
   opacity: 0.45;
 }
 
-/* Hidden app: everything stands still (AC3.3). */
-.sr-char-rig[data-paused],
+/* Hidden app: everything stands still (AC3.3). The rig's breathing is removed rather than paused: a
+   paused transform animation keeps the rig on its own layer, which the browser draws again at a new
+   scale a moment later, so the hidden page would still change (E-MOT-03). It starts again at rest. */
+.sr-char-rig[data-paused] {
+  animation: none !important;
+}
+
 .sr-char-rig[data-paused] * {
   animation-play-state: paused !important;
 }

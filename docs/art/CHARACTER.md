@@ -132,8 +132,9 @@ anchors and six zones, that every pose × outfit resolves, and that patches lie 
   (`performance.getEntriesByName('sr:character-shown')[0].startTime`).
 - Idle per pose: breathing and a small sway (CSS `scale`/`rotate`, stepped in sub-pixel increments)
   on the HTML rig, not on the SVG: Chrome cannot composite `scale`/`rotate` on an SVG element, and a
-  main-thread animation there draws a main frame on every vsync. The rig keeps its own layer
-  (`will-change: transform`), so pausing does not redraw it at a new scale while the app is hidden.
+  main-thread animation there draws a main frame on every vsync. Pausing removes the rig's animation
+  (it starts again at rest): a paused transform animation would keep the rig on a layer that the
+  browser draws again at a new scale a moment later, so the hidden app would still change.
   Blinks and glances (patches); drowsy yawns, stretches and dozes; stirring (base/stir frames) with
   steam; typing bursts (patch); floating z's. The steam and the z's loop for minutes, so they are HTML
   boxes over the SVG (`.sr-char-ambient`, placed in % of the viewBox) that animate only `transform`
@@ -145,7 +146,8 @@ anchors and six zones, that every pose × outfit resolves, and that patches lie 
   sparkles, hearts, blush, puffed cheeks, sweat, "!", dizzy stars and swirl eyes, notes, anger mark,
   puffs, speed lines, burst, dust, z's, mumble bubble, steam, milk tea, pillow).
 - Reduced motion: no idle body motion, a quarter of the reaction movement, overlays fade in place.
-- Paused (app hidden): every CSS animation pauses, idle timers stop, a running reaction ends.
+- Paused (app hidden): every CSS animation pauses (the rig's breathing is removed), idle timers and
+  the idle overlays stop, a running reaction ends.
 
 ## Regenerating or adding sprites
 
