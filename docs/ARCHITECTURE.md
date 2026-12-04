@@ -4,21 +4,22 @@ Keep this document current after every change. Each decision gets an ADR in §14
 The TypeScript files in `src/contracts/` are the source of truth for the contracts mirrored in §5.
 
 ## 1. Principles
-1. **Web first, one codebase.** The app is a small TypeScript web app. The same build runs in the browser (GitHub
-   Pages preview) and inside an Android WebView (Capacitor).
+1. **Web first, one codebase.** The app is a small TypeScript web app. The same build runs in the browser (local
+   preview on 127.0.0.1) and inside an Android WebView (Capacitor).
 2. **Nothing runs in the background.** Notifications are scheduled with the OS alarm service; the sleep diary is
    computed after the fact from Android's own usage log. No foreground service, no polling, no server.
 3. **Deterministic days.** Every daily random choice comes from a seeded RNG of (install seed, date), so the preview,
    the app and the tests agree without storing a schedule.
 4. **Local only.** All data lives on the device. The app makes no network requests.
-5. **Small.** Vanilla TypeScript, inline SVG art, no UI framework. First load ≤ 400 KB gzipped, APK ≤ 8 MB.
+5. **Small.** Vanilla TypeScript, no UI framework, compressed WebP art loaded lazily. Code ≤ 150 KB gzipped, all
+   images ≤ 6 MB, APK ≤ 15 MB.
 
 ## 2. Tech stack
 | Concern | Choice | Why |
 |---|---|---|
 | Language | TypeScript 6.0.x (`strict`) | Types for the contracts; 7.x only once typescript-eslint supports it (ADR-013) |
-| Build | Vite 8.4.x, `base: './'` | Fast dev server, tiny static output usable on Pages and in Capacitor |
-| UI | Vanilla TS + DOM + inline SVG + CSS / Web Animations API | Smallest bundle; the UI is one animated scene and a few sheets (ADR-004) |
+| Build | Vite 8.4.x, `base: './'` | Fast dev server, tiny static output usable by the local preview server and in Capacitor |
+| UI | Vanilla TS + DOM + CSS / Web Animations API; raster WebP art (character sprites, backgrounds) with SVG/CSS overlays; Nunito font (OFL, latin + vietnamese) | Small bundle; art quality matching the owner-approved concept (ADR-017) |
 | Storage | IndexedDB via `idb` 8.0.x (ISC) | Real database in both the browser and the WebView, ~1 KB wrapper (ADR-006) |
 | Android shell | Capacitor 8.6.x (`@capacitor/core`, `cli`, `android`), `@capacitor/app` 8.1.x | MIT, mature WebView wrapper, plugin model for native code (ADR-001) |
 | Notifications | `@capacitor/local-notifications` 8.3.x (exact, allow-while-idle alarms) | Local scheduling without a server or background service (ADR-002) |
@@ -26,7 +27,7 @@ The TypeScript files in `src/contracts/` are the source of truth for the contrac
 | Unit tests | Vitest 5.1.x + jsdom + fake-indexeddb | Fast, TS-native; IndexedDB migrations testable |
 | E2E tests | Playwright 1.65.x (Edge locally, Chromium in CI) | Real touch/pointer events on a phone viewport |
 | Lint/format | ESLint 10 + typescript-eslint 8 + Prettier 3 | Includes the "no direct Date" rule (AGENTS §4) |
-| CI/CD | GitHub Actions; GitHub Pages; GitHub Releases | Free and permanent for a public repository (ADR-007) |
+| CI/CD | GitHub Actions; GitHub Releases; web review on localhost only | Free for a public repository; no public web hosting (ADR-007) |
 
 Versions are pinned exactly in `package.json`. Node 24+ (CI uses Node 24 LTS).
 
@@ -44,15 +45,17 @@ src/core/                      pure logic: clock, rng, schedule, daily choices, 
 src/core/sleep/                sleep-onset detection, pure (05)
 src/content/                   Vietnamese messages and lines (04)
 src/ui/debug/                  debug panel, web preview only (04)
-src/character/                 chibi SVG rig, appearance, outfits, poses, reactions, hit zones (02)
+src/character/                 chibi sprite controller, overlays, reactions, hit zones (02)
+src/assets/character/          character WebP sprites + sprites.json metadata (02)
 src/ui/wardrobe/               wardrobe sheet (02)
-src/scenes/                    backgrounds, lighting, ambient animation, transitions, character placement (03)
+src/scenes/                    backgrounds, lighting, ambient overlays, transitions, character placement (03)
+src/assets/scenes/             background WebP files + scenes.json metadata (03)
 src/platform/                  web and android adapters: storage, notifier, screen events, haptics (05)
 src/ui/settings|onboarding|diary/  settings, first-run flow, sleep diary viewer (05)
 android/                       Capacitor Android project + ScreenEvents plugin (05)
 tests/e2e/                     Playwright specs (06)
 scripts/                       guards and helpers: denylist, lockfile, size (01)
-.github/workflows/             ci.yml, pages.yml (01); android.yml (05)
+.github/workflows/             ci.yml (01); android.yml (05)
 ```
 Rules: an area imports other areas only through `src/<area>/index.ts` or `src/contracts/`. `src/core/**` and
 `src/content/**` are pure (no DOM, no platform) and run in Node tests. Session 01 creates a working stub behind
@@ -242,6 +245,10 @@ export function createToast(host: HTMLElement): { show(title: string, body: stri
 - **In-page notifications (web):** the web notifier (due items and `showNow`) dispatches
   `window.dispatchEvent(new CustomEvent('sr:notify', { detail: { title, body, category } }))`; `main.ts` listens
   and shows the toast. Areas never import the toast directly.
+- **Settings changes:** an area that changes a setting held in memory by `main.ts` dispatches the cancelable
+  `SETTINGS_CHANGED_EVENT` (`'sr:settings-changed'`, `detail: { key: SettingKey }`); `main.ts` claims it with
+  `preventDefault()` and re-reads `outfitOverride` (then ticks) or re-syncs the plan for `notificationPrefs`.
+  If nobody claims it, the sender applies its own fallback.
 - **Character placement:** the character SVG uses `viewBox="0 0 400 600"` in every pose, ground contact at
   (200, 590). `lie-sleep` draws the figure horizontally in the lower half (head and pillow on the left, blanket
   included); `sit-laptop` draws him seated (seat at y ≈ 440) with the laptop included; `cook` includes the ladle and
@@ -255,6 +262,14 @@ export function createToast(host: HTMLElement): { show(title: string, body: stri
 - **Debug URL parameters (web only, handled in `main.ts`):** `?debug=1` shows the panel; `&at=YYYY-MM-DDTHH:MM`
   travels to that local time at start; `&speed=N` sets the clock speed; `&seed=<hex>` overrides the install seed for
   that page load (deterministic tests). Ignored in the Android build.
+- **Stage geometry (decision 2026-12-04):** on portrait viewports the stage fills the whole screen (100vw × 100dvh,
+  safe-area aware) with no bars; only viewports wider than 9:16 (tablet, desktop) get a centred 9:16 column. Scene
+  art uses `viewBox="0 0 900 1950"` with `preserveAspectRatio="xMidYMid slice"`; important content stays inside the
+  central safe area that remains visible from 9:16 to 9:21. `characterSlot` positions are percentages of the stage.
+  Safe-area insets are exposed as `--sr-safe-top/right/bottom/left` in `src/styles/base.css` (= `env(safe-area-inset-*)`;
+  session 05 maps Android WebView insets into them if `env()` reports 0).
+- **Wardrobe rule (decision 2026-12-04):** an outfit pick is shown in the `stand` pose until the scene ends; special
+  poses (`sleepy`, `cook`, `sit-laptop`, `lie-sleep`) keep their own outfit and the wardrobe sheet says so.
 
 ## 6. Algorithms
 - **RNG**: `rngFor(...parts)` hashes `parts.join('|')` with xmur3 and returns a mulberry32 generator in [0, 1).
@@ -320,10 +335,13 @@ Query events from N 12:00 to min(now, N+1 20:00).
 2. Screen-on periods without an unlock are ignored (notification wake-ups, raise-to-wake, always-on display).
 3. A **phone-free stretch** runs from a session end `E` to the next session start `Q(E)` (or to `now` while it is
    still going on).
-4. The answer is the smallest `E` such that: `earliest ≤ E < end`, `Q(E) − E ≥ quietMinutes` (20), and
-   `Q(E) > anchor`. The last condition keeps a short break before 00:20 (shower, dinner) from counting while she
-   still uses the phone around 00:20, and it makes a stretch that is still going on at 00:20 count with its real
-   start (already asleep before 00:20).
+4. Take the first stretch (smallest `E`) with `E < end`, `Q(E) − E ≥ quietMinutes` (20) and `Q(E) > anchor`: it is
+   the night's sleep stretch. If `E ≥ earliest`, log `E`; if `E < earliest` (phone untouched since before 18:00),
+   log nothing for that night and do not look further (a quick morning check is never logged as sleep). The
+   `Q(E) > anchor` condition keeps a short break before 00:20 (shower, dinner) from counting while she still uses
+   the phone around 00:20, and it makes a stretch that is still going on at 00:20 count with its real start
+   (already asleep before 00:20). A screen-on while the keyguard is not showing (within the lock delay after a
+   timeout) is real use when it lasts ≥ `noKeyguardMinSessionSeconds`.
 5. If the data cannot decide yet (the stretch is still going on and is shorter than 20 minutes, or `now` < anchor
    for a stretch that started before it), the night is undecided and retried later. Return `E` (epoch ms) or `null`.
    `shutdown` ends a session, so a phone powered off for the night qualifies.
@@ -393,23 +411,26 @@ Some OEM ROMs may omit keyguard events; the no-lock heuristic then applies.
 ## 11. Performance budget
 | Metric | Budget |
 |---|---|
-| First load (HTML+JS+CSS+art), gzip | ≤ 400 KB (`npm run check:size`) |
+| Code (HTML+JS+CSS+fonts), gzip | ≤ 150 KB (`npm run check:size`) |
+| Each image (WebP) | ≤ 350 KB; all images ≤ 6 MB; only the current background and sprite load first |
 | Idle animation | ≥ 55 fps at 4× CPU throttle, 390×844 |
 | Interaction to first reaction frame | ≤ 100 ms |
 | Memory | ≤ 100 MB JS heap |
-| APK | ≤ 8 MB |
+| APK | ≤ 15 MB |
 | Cold start (Android, mid-range) | ≤ 2 s to first scene frame |
 
 ## 12. Configuration, build and deployment
-- npm scripts: `dev` (Vite on 127.0.0.1), `build`, `preview`, `lint`, `format`, `typecheck`, `test`, `e2e`,
-  `check:denylist`, `check:lockfile`, `check:size`, `verify` (= lint + typecheck + test + build + all checks),
-  later `android:sync`, `android:build` (05).
+- npm scripts: `dev` (Vite on 127.0.0.1:5173), `build`, `preview` (127.0.0.1:4173), `lint`, `format`,
+  `format:check`, `typecheck`, `test`, `e2e`, `check:denylist`, `check:lockfile`, `check:size`, `verify`
+  (= lint + format:check + typecheck + test + build + all checks), later `android:sync`, `android:build` (05).
 - Build target: `VITE_TARGET=web` (default) or `android` (strips the debug panel).
 - `.npmrc`: `save-exact=true`, `omit-lockfile-registry-resolved=true` (ADR-008).
 - Workflows: `ci.yml` (push and pull request: `npm ci`, `npm run verify`, Playwright Chromium e2e),
-  `pages.yml` (push to `main`: build and deploy to GitHub Pages), `android.yml` (push to `main`, tags `v*`, manual:
-  build the debug APK artifact; signed release APK on tags when signing secrets exist).
-- GitHub Pages: source "GitHub Actions" (enabled by the supervisor). URL https://quocthai-254.github.io/sleep_reminder/
+  `android.yml` (push to `main`, tags `v*`, branches `ci/**`, manual: build the debug APK artifact; signed release
+  APK on tags when signing secrets exist).
+- Web review: local only (owner decision 2026-12-04, ADR-007): `npm run dev` → http://127.0.0.1:5173/?debug=1, or
+  `npm run build && npm run preview` → http://127.0.0.1:4173/. The supervisor serves a reviewed snapshot on
+  127.0.0.1 for the owner; nothing is published as a website.
 - Release signing secrets (G4): `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
 - Verify commands for every task: `npm ci && npm run verify && npm run e2e`.
 
@@ -428,10 +449,10 @@ Some OEM ROMs may omit keyguard events; the no-lock heuristic then applies.
 | 001 | Web app (TS + Vite) wrapped by Capacitor for Android | Owner wants a web preview during development and one codebase; alternatives: native Kotlin (no web preview), Flutter (heavier, no simple web parity) |
 | 002 | Local scheduled notifications, no push server | No server/account/cost, exact times, works offline, nothing runs in the background; FCM + cron rejected (needs Firebase account and a scheduler, GitHub cron is late by minutes to hours) |
 | 003 | Deterministic seeded daily randomness | Preview, app and tests agree; nothing stored per day |
-| 004 | Layered parametric SVG character, no framework | Tiny, crisp, outfit layers swap, easy to animate; Live2D (licence, editor), 3D (size, modelling) and sprite sheets (consistency, size) rejected |
+| 004 | ~~Layered parametric SVG character~~ — superseded by ADR-017 | Agent-drawn vector art did not reach the quality the owner expects |
 | 005 | Sleep diary from retroactive usage events + foreground fallback; no background service | See §7 |
 | 006 | Local-only IndexedDB via `idb`; no backend; no INTERNET permission if possible | Privacy, zero cost; SQLite plugin rejected as heavier |
-| 007 | GitHub Pages + Actions + Releases on the public repository | Free and permanent; private repos would need a paid plan for Pages |
+| 007 | GitHub Actions (CI, APK) + GitHub Releases on the public repository; web review on localhost only | Free; owner decision 2026-12-04: no public web hosting (a GitHub Pages site was enabled briefly and removed) |
 | 008 | `omit-lockfile-registry-resolved=true` and a lockfile guard | Dev machine uses an internal npm proxy; CI uses the public registry; no internal hosts in tracked files |
 | 009 | English repository and UI chrome; Vietnamese character/notification content, owner sentences verbatim | Owner rule + owner-specified content |
 | 010 | One worktree and branch per session; session 01 integrates by merge; supervisor reviews, QA validates the exact SHA, supervisor pushes by SHA | Parallel work without a shared index; nothing unreviewed reaches `main` |
@@ -441,3 +462,5 @@ Some OEM ROMs may omit keyguard events; the no-lock heuristic then applies.
 | 014 | Commit identity QuocThai254 with the GitHub noreply e-mail; only the owner's personal account touches the repository | Owner's account; no work identity, e-mail or company information anywhere (owner decision 2026-12-04) |
 | 015 | Sleep diary logs the start of the first ≥ 20-minute phone-free stretch that covers 00:20 or starts before 08:00 (not before 18:00) | Owner decision 2026-12-04: sleeping before 00:20 also counts; 20-minute quiet period; the 00:20 anchor ignores short evening breaks (§7.4) |
 | 016 | Child sessions run in autopilot | Owner decision 2026-12-04 |
+| 017 | Raster art generated from the owner-approved concept (character sprites per pose/outfit + hero reaction variants, backgrounds per location with lighting edits), animated in code (transforms, overlays, variant swaps) | Owner decision 2026-12-04 ("hãy làm đẹp hơn"); quality and likeness; cost: a few MB of WebP instead of tens of KB of SVG |
+| 018 | Wardrobe picks show only in the `stand` pose; special poses keep their outfit | Raster art per pose; avoids 40 extra sprites; most of the waking day uses `stand` |

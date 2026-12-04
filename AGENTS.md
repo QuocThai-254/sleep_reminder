@@ -46,7 +46,8 @@ Show that every new guard, check or test fails without the fix (run it against t
   work e-mail, company tooling or company names for this project.
 - Author identity is set in the repository config: `QuocThai254` with the GitHub noreply e-mail. Do not change it;
   do not set a global identity. Before your first commit run `git config user.email` and stop if it is not the
-  noreply address. `git log --all --format='%an <%ae>'` must never show another identity.
+  noreply address. `git log main --format='%an <%ae> | %cn <%ce>'` must never show another identity (app-created
+  checkpoint refs may hold other identities; they are local only and never pushed).
 - Each session works in its own git worktree on its own branch (session 01 works in the main checkout).
 - Stage explicit paths only. Never use `git add -A`, `git add .` or `git commit -a`.
 - Right before committing run `git diff --cached --stat` and check that only your own paths are staged.
@@ -56,6 +57,9 @@ Show that every new guard, check or test fails without the fix (run it against t
   credential that is not the owner's. Everything is local: worktrees share one repository, and the supervisor keeps
   local `main` equal to what is published.
 - To pick up new `main`: `git merge main` into your branch (resolve only your own files; ask if another area's file conflicts).
+- Integration merges (session 01 only): merge the reviewed SHA, never a branch name, with an explicit message such as
+  `git merge --no-ff -m "merge: character area (session 02)" <sha>`. App-generated worktree branch names carry a
+  non-owner prefix, so no branch name may ever appear in a commit message.
 
 ## 9. Local only
 - Dev servers bind to `127.0.0.1` only. No tunnels, no public sharing.
@@ -67,7 +71,9 @@ Show that every new guard, check or test fails without the fix (run it against t
 - Original art and text only. Talking-pet apps are a reference for interaction style only: no third-party character names, art, sounds or UI.
 - A new dependency needs an OSI licence compatible with MIT (MIT, ISC, BSD, Apache-2.0). Check it before installing and note it in your report.
 - Never commit: secrets, tokens, keystores, local paths (Windows user folders, Unix home folders), machine or account names, real e-mail addresses, internal registry hosts, company names or internal tool names, the owner's reference photo.
-- `npm run check:denylist` must pass (it also reads an untracked `.denylist.local`, one regex per line, if present).
+- `npm run check:denylist` must pass. It scans tracked files, commit messages and author/committer identities, and it
+  reads the untracked `.denylist.local` (one regex per line) from your worktree and from the main checkout, so every
+  worktree inherits the private list. Matches are always masked in the output.
 
 ## 11. npm registry gotcha
 - This development machine reaches npm only through an internal proxy; the public registry is blocked here. GitHub Actions uses the public registry.
@@ -87,5 +93,12 @@ Short: SHAs, what changed, evidence, decisions you took (with reasons), open ris
 
 ## 15. Project-specific gotchas (append as discovered)
 - The repository was empty at start; session 01 creates the first commit on `main` in the main checkout.
-- `vite.config.ts` uses `base: './'` so the same build works on GitHub Pages (`/sleep_reminder/`) and inside Capacitor.
+- `vite.config.ts` uses `base: './'` so the same build works on the local preview server and inside Capacitor.
+- Web review is localhost only (owner decision 2026-12-04): `npm run dev` (http://127.0.0.1:5173/?debug=1) or
+  `npm run build && npm run preview` (http://127.0.0.1:4173/). Nothing is published as a website.
+- Art is raster (ADR-017): character sprites and backgrounds are generated from the owner-approved concept (kept
+  outside the repo) and processed outside the repo; only final WebP files and their metadata are committed.
+- The stage fills phones edge to edge; use the stage box and `--sr-safe-top/right/bottom/left` (src/styles/base.css)
+  for anything near the screen edges.
+- GitHub Actions may be unavailable (owner account billing); local verification and local Android builds are the gate.
 - The debug panel (`?debug=1`) must never ship in the Android build (`import.meta.env.VITE_TARGET === 'android'`).

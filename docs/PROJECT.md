@@ -33,7 +33,8 @@ No server, no account, no background service, no cost.
 - **J6 Sleep diary (hidden)** — the app records when she puts the phone down for the night (the start of the first
   phone-free stretch of ≥ 20 minutes that covers 00:20 or starts later) with the value "khò khò", one entry per
   night. The diary is reachable only from Settings.
-- **J7 Owner preview** — during development the owner opens the GitHub Pages preview, uses `?debug=1` to jump
+- **J7 Owner preview** — during development the owner reviews the app on localhost (served by the supervisor from a
+  reviewed snapshot), uses `?debug=1` to jump
   through the day and test notifications, and gives feedback before the APK is exported.
 
 ## 3. Daily timeline (local device time; start inclusive, end exclusive)
@@ -91,12 +92,12 @@ Priorities: **Must**, **Should**, **Could** (MoSCoW).
 - AC2.8 Settings has an on/off switch per category.
 
 ### F3 Chibi character — Must
-- AC3.1 Original male chibi who looks 20–25, about 2.5 heads tall, drawn as layered inline SVG (no raster),
-  with a parametric appearance config (skin, hair style and colour, eyes, brows, accessories). The default look
-  follows the owner's reference photo (received 2026-12-04) and the approved concept sheet: dark brown-black hair
-  with soft middle-parted curtain bangs and fluffy volume on top, browline glasses (black top rim, thin silver lower
-  rim), warm light-tan skin, straight dark brows, calm gentle smile. The photo and the concept sheet are kept
-  outside the repository and are never committed or published.
+- AC3.1 Male chibi who looks 20–25, about 2.5 heads tall, drawn as high-quality RASTER illustrations (WebP sprites
+  per pose and outfit, generated from the owner-approved concept sheet) and animated in code (ADR-017). The look
+  follows the owner's reference photo (received 2026-12-04) and the approved concept: dark brown-black hair with
+  soft middle-parted curtain bangs and fluffy volume on top, browline glasses (black top rim, thin silver lower rim),
+  warm light-tan skin, straight dark brows, calm gentle smile. The photo and the concept sheet are kept outside the
+  repository and are never committed or published.
 - AC3.2 Poses: `stand` (breathing, blinking, small sway, looking around), `sleepy` (yawn, rub eyes, droopy
   eyelids, stretch), `cook` (stirring), `sit-laptop` (typing loop), `lie-sleep` (in bed under a blanket, slow
   breathing, floating "z").
@@ -122,15 +123,18 @@ Priorities: **Must**, **Should**, **Could** (MoSCoW).
   (hoodie, joggers, sneakers), `office` (shirt, tie, slacks), `sporty` (tee, shorts, headband, running shoes),
   `streetwear` (oversized tee, cargo pants, cap), `ao-dai` (men's áo dài), `beach` (Hawaiian shirt, shorts,
   sunglasses), `date-suit` (suit for a date night).
-- AC5.2 A wardrobe sheet shows ten thumbnails plus "Auto (follow time)". A chosen outfit overrides the scene
-  default until the next scene boundary, then Auto resumes. The choice survives a reload until then.
+- AC5.2 A wardrobe sheet shows ten thumbnails plus "Auto (follow time)". A chosen outfit is shown in the `stand`
+  pose until the next scene boundary, then Auto resumes; special poses (`sleepy`, `cook`, `sit-laptop`,
+  `lie-sleep`) keep their own outfit and the sheet says so (ADR-018). The choice survives a reload until then.
 
 ### F6 Live backgrounds — Must
-- AC6.1 Locations: bedroom (morning, night-lamp and dark lighting), street-morning, office, cafe, kitchen,
-  night-food-street. Inline SVG/CSS with ambient animation (sunbeams and dust, a passing bicycle, monitor glow,
-  coffee steam, pot steam, lantern flicker and passing motorbike lights, moon and twinkling stars).
+- AC6.1 Locations: bedroom (morning, night-lamp and dark lighting of the same room), street-morning, office, cafe,
+  kitchen, night-food-street. Raster illustrations in the concept's style (ADR-017) with code-driven ambient overlays
+  (sunbeams and dust, a passing bicycle, monitor glow, coffee steam, pot steam, lantern flicker and passing motorbike
+  lights, moon and twinkling stars).
 - AC6.2 Scene changes cross-fade in ≤ 800 ms.
-- AC6.3 Fits portrait phones 320–480 px wide and letterboxes on tablets and desktop; safe-area aware.
+- AC6.3 Fills portrait phones (320–480 px wide, 9:16 to 9:21) edge to edge with no bars; letterboxes to a 9:16
+  column only on wider screens (tablets, desktop); safe-area aware.
 
 ### F7 Hidden sleep diary ("khò khò") — Must (privacy rules in §6)
 - AC7.1 For each night (evening date N) at most one entry `{date and time, "khò khò"}` is stored: the start of the
@@ -151,7 +155,9 @@ Priorities: **Must**, **Should**, **Could** (MoSCoW).
   a phone untouched since the afternoon (nothing logged), use all night until 08:00 (nothing logged).
 
 ### F8 Web preview and debug tools — Must during development
-- AC8.1 Every push to `main` deploys the web build to GitHub Pages: https://quocthai-254.github.io/sleep_reminder/
+- AC8.1 The web build is reviewed locally only (owner decision 2026-12-04): `npm run dev` →
+  http://127.0.0.1:5173/?debug=1, or `npm run build && npm run preview` → http://127.0.0.1:4173/. Nothing is
+  published as a website.
 - AC8.2 `?debug=1` shows a debug panel: time travel (set date and time, jump to each scene, speed ×1/×60/×600),
   trigger a notification of any category, view the 30-day plan, inject synthetic screen events for the sleep
   diary, reset local data. The panel is excluded from the Android build.
@@ -159,7 +165,7 @@ Priorities: **Must**, **Should**, **Could** (MoSCoW).
 ### F9 Android app — Must (export gated by the owner's approval)
 - AC9.1 Capacitor Android project; app name "Sleep Reminder"; package id `io.github.quocthai254.sleepreminder`;
   icon and splash made from the chibi.
-- AC9.2 APK ≤ 8 MB; cold start ≤ 2 s on a mid-range phone; fully offline.
+- AC9.2 APK ≤ 15 MB; cold start ≤ 2 s on a mid-range phone; fully offline.
 - AC9.3 GitHub Actions builds a debug APK artifact on every push to `main`; a signed release APK is attached to a
   GitHub Release when the owner approves (tag `v*`).
 - AC9.4 Permissions limited to POST_NOTIFICATIONS, USE_EXACT_ALARM (or SCHEDULE_EXACT_ALARM), RECEIVE_BOOT_COMPLETED,
@@ -182,7 +188,8 @@ in-app purchases; more than one user; localisation beyond the owner's Vietnamese
 ## 6. Limits, content, IP and privacy
 - **Cost and hosting:** free and permanent only — GitHub Pages (web preview), GitHub Actions (CI and APK builds)
   and GitHub Releases (APK), all free for this public repository. No paid service, no server.
-- **Weight:** first web load ≤ 400 KB gzipped (JS, CSS, HTML, art); APK ≤ 8 MB.
+- **Weight:** code (HTML, JS, CSS, fonts) ≤ 150 KB gzipped; each image ≤ 350 KB, all images ≤ 6 MB (only the
+  current background and sprite load first); APK ≤ 15 MB.
 - **Content and IP:** original character, art and text only. Talking-pet apps are a reference for the interaction
   style only; no third-party character names, art, sounds or UI. Third-party fonts or art only with a permissive
   licence (OFL, MIT, CC0) recorded in `ATTRIBUTIONS.md`.
@@ -196,8 +203,8 @@ in-app purchases; more than one user; localisation beyond the owner's Vietnamese
 | Gate | Content | Closed when |
 |---|---|---|
 | G0 Docs | PROJECT, ARCHITECTURE, PROGRESS, AGENTS, handoff | committed and pushed |
-| G1 Foundation | scaffold, contracts, stubs, CI, Pages, denylist and lockfile guards | CI green on `main`, Pages URL serves the shell |
-| G2 Core (web) | scene engine, content, planner, character, wardrobe, interactions, backgrounds, debug panel | QA verdict PASS on the merged SHA, Pages updated, owner can review |
+| G1 Foundation | scaffold, contracts, stubs, CI, denylist and lockfile guards | CI green on `main`, the local preview serves the shell |
+| G2 Core (web) | scene engine, content, planner, character, wardrobe, interactions, backgrounds, debug panel | QA verdict PASS on the merged SHA, owner reviews it on localhost |
 | G3 Integration (Android) | Capacitor project, notifications, storage and migrations, sleep diary, onboarding, settings, APK artifact | QA verdict PASS, CI builds the debug APK |
 | G4 Release | owner approval, signed APK on GitHub Releases, user guide | owner confirms install and notifications on the phone |
 
@@ -220,7 +227,11 @@ in-app purchases; more than one user; localisation beyond the owner's Vietnamese
 - Q1 ~~Reference photo for the chibi~~ — received 2026-12-04; concept v1 shared; waiting for feedback on the look.
 - Q2 Sleep diary privacy: the default is local-only, opt-in "Usage access", viewer in Settings. Confirm.
 - Q3 Morning 08:30–11:00 look (A6) — change if you prefer another outfit or background.
-- Q4 Approval to export the APK after reviewing the web preview (G4).
+- Q4 Approval to export the APK after reviewing the web preview on localhost (G4).
+- Q5 The repository is public, so the chibi art derived from the owner's photo will be visible on GitHub; keep it
+  public (default) or switch the repository to private.
+- Q6 GitHub Actions does not start jobs because the owner's GitHub account is locked for a billing issue; the owner
+  resolves it in GitHub billing settings (local builds and checks are used meanwhile).
 
 ## 10. Glossary
 - **Scene** — one row of §3 (time range, outfit, pose, location, line).
@@ -234,4 +245,4 @@ in-app purchases; more than one user; localisation beyond the owner's Vietnamese
   from 20 minutes on.
 - **Usage access** — Android special permission that lets the app read usage events.
 - **Exact alarm** — Android alarm that fires at the exact minute, even in Doze.
-- **Web preview** — the GitHub Pages build; **debug panel** — its `?debug=1` tools.
+- **Web preview** — the local build served on 127.0.0.1; **debug panel** — its `?debug=1` tools.
