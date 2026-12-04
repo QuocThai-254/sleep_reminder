@@ -82,13 +82,30 @@ test.describe('ambient animation (AC6.1)', () => {
   ];
 
   async function expectAmbient(page: Page, what: string): Promise<void> {
-    // Measure the background only: hide the character and the speech bubble for the capture.
-    await page.evaluate(() => {
-      for (const selector of ['[data-testid="character"]', '[data-testid="bubble"]']) {
-        const element = document.querySelector<HTMLElement | SVGElement>(selector);
-        if (element) element.style.visibility = 'hidden';
-      }
-    });
+    // Measure the background only: take the speech bubble and everything the character paints out of
+    // the capture, i.e. the largest box around him without a painting (his slot in the scene: the
+    // sprite, his idle overlays such as the z's and the steam next to the SVG, his static shadow).
+    // Opacity 0 !important also hides children that set their own visibility, whatever animates.
+    await page.evaluate(
+      ({ stageId, characterId, bubbleId }) => {
+        const root = document.querySelector(`[data-testid="${stageId}"]`);
+        const figure = document.querySelector(`[data-testid="${characterId}"]`);
+        if (!root || !figure) throw new Error('No stage or no character.');
+        const area = (node: Element): number => {
+          const box = node.getBoundingClientRect();
+          return box.width * box.height;
+        };
+        const holdsPainting = (node: Element): boolean =>
+          [...node.querySelectorAll('img')].some((img) => area(img) >= 0.5 * area(root));
+        let box: Element = figure;
+        while (box.parentElement && box.parentElement !== root && !holdsPainting(box.parentElement))
+          box = box.parentElement;
+        for (const node of [box, document.querySelector(`[data-testid="${bubbleId}"]`)]) {
+          (node as ElementCSSInlineStyle | null)?.style.setProperty('opacity', '0', 'important');
+        }
+      },
+      { stageId: TEST_IDS.stage, characterId: TEST_IDS.character, bubbleId: TEST_IDS.bubble },
+    );
     await page.waitForTimeout(1_000); // the cross-fade and the image decoding settle
     const changes = await screenshotChanges(page, stage(page), 5, 800, FAINT, 'first');
     expect(
