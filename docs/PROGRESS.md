@@ -7,8 +7,8 @@ Updated by the supervisor (applied by session 01). Status values: `todo`, `doing
 |---|---|---|
 | G0 Docs | done | Phase 0 docs committed (root 7c49bc3) and pushed |
 | G1 Foundation | done | Snapshot validation of 4ffb2be and 4d40b1c: `npm ci && npm run verify && npm run e2e` green (68/68 unit, 5/5 e2e), guard negative controls shown; pushed 4d40b1c. CI on GitHub could not start (account billing lock, owner action Q6) |
-| G2 Core (web) | doing | QA PASS on the merged SHA; owner reviews every scene on localhost with `?debug=1` |
-| G3 Integration (Android) | doing | QA PASS; debug APK builds locally (`./gradlew assembleDebug`); device checklist items that can run on an emulator pass |
+| G2 Core (web) | review | All web features merged on local main (scene engine, content, planner, interactions, debug panel, storage, notifiers, sleep diary, raster character + wardrobe, painted scenes); owner preview served on 127.0.0.1 from 40633c8; waiting for the QA verdict and the owner's feedback |
+| G3 Integration (Android) | review | Android project merged; `npm run android:build` builds a 7.80 MB debug APK; emulator checks passed (exact alarms, reboot restore, usage events, no INTERNET, VIBRATE, icons, splash); open: cold-start time with the art, device checklist |
 | G4 Release | todo | Owner approves the localhost review; signed APK delivered; user guide; owner confirms on the phone |
 
 ## 2. Task board
@@ -22,31 +22,34 @@ Updated by the supervisor (applied by session 01). Status values: `todo`, `doing
 | T05 | Guards: denylist (+ private list inherited by worktrees, commit messages and identities), lockfile, size | 01 | done | 2446309, 4ffb2be, 7f69ef7, 4d40b1c |
 | T06 | CI workflow (GitHub Pages removed: localhost review) | 01 | done | dc517b5, 487310f |
 | T07 | Stage fills phones; safe-area variables | 01 | done | 39595fe |
-| T08 | Design system tokens, Nunito font, polished toolbar/bubble/toast, image size budgets | 01 | doing | — |
-| T10 | Clock with time travel, RNG, day keys | 04 | doing | — |
-| T11 | Scene resolver + daily choices + boundary tests | 04 | doing | — |
-| T12 | Content: 150 messages + titles + reaction lines + fixed lines (supervisor draft, canonical hash 95233c81…) | supervisor → 04 | doing | raw sha256 71a106d3… |
-| T13 | Notification planner (30 days, afternoon times, no-repeat cycle) | 04 | doing | — |
-| T14 | Interaction rules (`decideInteraction`) | 04 | doing | — |
-| T15 | Debug panel (`?debug=1`) | 04 | doing | — |
-| T20 | Raster sprites from the approved concept: stand × 10 outfits, 4 special poses, 5 hero reactions | 02 | doing | — |
-| T21 | Sprite metadata (placement, face anchors, hit zones) | 02 | doing | — |
-| T22 | CharacterController: idle loops, 20 reactions, overlays | 02 | doing | — |
-| T23 | Gesture/zone recognizer | 02 | doing | — |
-| T24 | Wardrobe sheet (stand-pose rule) | 02 | doing | — |
-| T25 | App icon and `docs/art/CHARACTER.md` | 02 | doing | — |
-| T30 | Raster backgrounds (bedroom ×3 lighting edits, street-morning, office, cafe, kitchen, night-food-street) | 03 | doing | — |
-| T31 | Scene view, cross-fade, placement per (location, pose) | 03 | doing | — |
-| T32 | Ambient overlays, live clock hands | 03 | doing | — |
-| T40 | IndexedDB storage v1 + migration harness | 05 | doing | — |
-| T41 | Web notifier (toast + browser notification, no skipped items at high speed) | 05 | doing | — |
-| T42 | Sleep-onset detection (20-minute rule) + tests | 05 | doing | — |
-| T43 | Capacitor Android project, ScreenEvents plugin, Android notifier, local toolchain | 05 | doing | — |
-| T44 | `runSleepDiary`, diary viewer, settings, onboarding | 05 | doing | — |
-| T45 | `android.yml`, local debug APK, no-INTERNET verification, USER_GUIDE | 05 | doing | — |
-| T50 | `docs/TEST_PLAN.md` traced to every acceptance criterion | 06 | doing | — |
-| T51 | E2E suite | 06 | doing | — |
-| T52 | QA procedure + independent validation of each integration SHA | 06 | doing | — |
+| T08 | Design system tokens, Nunito font, polished toolbar/bubble/toast, image size budgets | 01 | done | cd34c38, ca81977, e3bff72, 4340f06 |
+| T10 | Clock with time travel, RNG, day keys | 04 | done | a22f5e0 (merge b51954a) |
+| T11 | Scene resolver + daily choices + boundary tests | 04 | done | 4d49602 |
+| T12 | Content: 150 messages + titles + reaction lines + fixed lines (supervisor draft, canonical hash 95233c81…) | supervisor → 04 | done | 8da4976 |
+| T13 | Notification planner (30 days, afternoon times, no-repeat cycle) | 04 | done | 1ee16f3 |
+| T14 | Interaction rules (`decideInteraction`) | 04 | done | 512c23e |
+| T15 | Debug panel (`?debug=1`) | 04 | done | 1c0fe1d |
+| T20 | Raster sprites from the approved concept: stand × 10 outfits, 4 special poses, 5 hero reactions | 02 | done | 902b607 (merge efa5075) |
+| T21 | Sprite metadata (placement, face anchors, hit zones) | 02 | done | 902b607 |
+| T22 | CharacterController: idle loops, 20 reactions, overlays | 02 | done | ea263ba, 40183b9 (merge 8532940) |
+| T23 | Gesture/zone recognizer | 02 | done | ea263ba, 014c718 |
+| T24 | Wardrobe sheet (stand-pose rule) | 02 | done | 7778012 |
+| T25 | App icon and `docs/art/CHARACTER.md`; Android launcher/splash/status icons | 02 + 05 | done | 751bc3e, 24d540a, 85a1e01; 05: b40a9fe, 3f9905c, 7a1d65d (merge 557cd32) |
+| T30 | Raster backgrounds (bedroom ×3 lighting edits, street-morning, office, cafe, kitchen, night-food-street) | 03 | done | 2a983f5 (merge 731ba3e) |
+| T31 | Scene view, cross-fade, placement per (location, pose) | 03 | done | 1bb40a2, b69d60d, bc79997 |
+| T32 | Ambient overlays, live clock hands | 03 | review | 1bb40a2, 70a6a44; livelier motion + startup prefetch in progress |
+| T40 | IndexedDB storage v1 + migration harness | 05 | done | 52a7242 (merge 4715532) |
+| T41 | Web notifier (toast + browser notification, no skipped items at high speed) | 05 | done | f6e28de |
+| T42 | Sleep-onset detection (20-minute rule) + tests | 05 | done | 9009eda |
+| T43 | Capacitor Android project, ScreenEvents plugin, Android notifier, local toolchain | 05 | done | b2ae0a1, 80b622b, 04fd586 (merge e3c030d) |
+| T44 | `runSleepDiary`, diary viewer, settings, onboarding | 05 | done | 8fee6a9, 73ecbe8, 477388e |
+| T45 | `android.yml`, local debug APK, no-INTERNET verification, USER_GUIDE | 05 | done | bea5ccf, 34f4e54, 3279e39 (VIBRATE), 3998cae (android scripts) |
+| T50 | `docs/TEST_PLAN.md` traced to every acceptance criterion | 06 | done | 656e65c, 98762c1 |
+| T51 | E2E suite | 06 | done | c7b9e0b, 189559c, 21967b3, 643462c (merge 16fcc35, 914f82a) |
+| T52 | QA procedure + independent validation of each integration SHA | 06 | doing | 623ee76; b51954a validated (findings QA-001..012) |
+| T09 | SETTINGS_CHANGED_EVENT contract + main.ts claim | 01 | done | a44d2f9, 9be70ec |
+| T16 | QA fixes QA-001..005 (swipe-back, focus return, focus trap, lang=vi, bubble over sheets) | 01 | done | caa1986, 3537a6e, d00123e, fe20fe1, 282f56d |
+| T17 | Tooling: E2E_PORT, no server reuse, 4 local workers, stage isolation, web icons out of the Android build | 01 | done | 20f3c3d, 4dac066, fbd5512, e4a2f6c |
 | T60 | Release: signing, APK delivery, user guide check | supervisor + 05 + 06 | todo | — |
 
 ## 3. Ownership map
@@ -65,12 +68,12 @@ Unit tests live next to the code (`*.test.ts`) and belong to the code's owner.
 ## 4. Sessions
 | Session | Name | Status |
 |---|---|---|
-| 01 | Sleep Reminder 01 · Foundation | running (T08) |
-| 02 | Sleep Reminder 02 · Character | running |
-| 03 | Sleep Reminder 03 · Scenes | running |
-| 04 | Sleep Reminder 04 · Schedule & content | running |
-| 05 | Sleep Reminder 05 · Android & data | running |
-| 06 | Sleep Reminder 06 · QA & release | running |
+| 01 | Sleep Reminder 01 · Foundation | running (integration, tooling, docs scribe) |
+| 02 | Sleep Reminder 02 · Character | running (startup preload deferral) |
+| 03 | Sleep Reminder 03 · Scenes | running (ambient motion, startup prefetch) |
+| 04 | Sleep Reminder 04 · Schedule & content | done, standing by |
+| 05 | Sleep Reminder 05 · Android & data | done, standing by (cold-start re-measure) |
+| 06 | Sleep Reminder 06 · QA & release | running (validation, startup check) |
 
 ## 5. Integration flow (ADR-010)
 1. Author finishes a task on its branch, runs the verify commands and reports SHAs and evidence.
@@ -99,10 +102,11 @@ Unit tests live next to the code (`*.test.ts`) and belong to the code's owner.
 | R5 | Public npm registry blocked on the dev machine | Proxy + `omit-lockfile-registry-resolved` + lockfile guard |
 | R6 | Public repository | No secrets or personal data except the consented chibi art; reference photo and concept never committed (Q5) |
 | R7 | Exact-alarm permission revoked by the user | Plugin deletes exact alarms; the app re-syncs on resume and warns |
-| R8 | No JDK/Android SDK preinstalled | Portable Temurin 21 + Android command-line tools in the workbench toolchain folder (outside the repo) |
+| R8 | No JDK/Android SDK preinstalled | Done: portable Temurin 21 + Android SDK 36 + emulator in the workbench toolchain folder (outside the repo); `npm run android:build` |
 | R9 | GitHub Actions blocked by the billing lock | Local gates; CI resumes once the owner fixes billing (Q6) |
 | R10 | App-generated worktree branch names carry a work-account prefix | Merge by SHA with explicit messages; check:denylist scans commit messages and identities; supervisor pre-push gate |
-| R11 | Raster art increases size | Budgets: code ≤ 150 KB gzip, each image ≤ 350 KB, all images ≤ 6 MB, APK ≤ 15 MB |
+| R11 | Raster art increases size | Budgets: code ≤ 150 KB gzip, each image ≤ 350 KB, all images ≤ 6 MB, APK ≤ 15 MB. Measured: code 120 KB gz, 63 images 3.77 MB (largest 316 KB), debug APK 7.80 MB |
+| R12 | Cold start with the art (20–35 s on a software-GPU emulator) | First paint needs only the current background and sprite; other art prefetched on idle; startup check in the e2e suite; measure on a real phone |
 
 ## 8. Work log
 | Date | Who | Entry |
@@ -111,3 +115,5 @@ Unit tests live next to the code (`*.test.ts`) and belong to the code's owner.
 | 2026-12-03 | supervisor | First Foundation session blocked by repository trust and tool permissions (owner-only). The app-created empty "Initial commit" carried a non-owner identity and was dropped before the root commit. Content draft T12 prepared outside the repo. |
 | 2026-12-04 | supervisor | Owner decisions: local checkout in the owner's workbench folder; sleep diary also logs sleep before 00:20 with a 20-minute quiet period (ADR-015); only the personal account QuocThai254 touches the repository (ADR-014); child sessions run in autopilot (ADR-016); web review on localhost only (ADR-007, GitHub Pages removed); the chibi follows the owner's photo and the approved concept, with raster art and code-driven animation (ADR-017). |
 | 2026-12-04 | supervisor | G0/G1 pushed (7c49bc3..4ffb2be, then 4d40b1c) after independent snapshot validation. Agent git uses an injected credential that is not the owner's: pushes and API calls run with it removed so the owner's personal credential is used. GitHub Actions blocked by a billing lock on the owner's account (Q6). Sessions 02–06 spawned in parallel. |
+| 2026-12-04 | supervisor | Integrated and published e3bff72, 9be70ec, b51954a (04 core + 05 web part), 3998cae (05 Android + scripts). Further merges on local main: VIBRATE (06dd382), sprites (efa5075), QA suite (16fcc35, 914f82a), QA fixes QA-001..005, scenes (731ba3e, 5be1bb5), character controller + wardrobe + icon (8532940), Android icons (557cd32), tooling (4dac066, e4a2f6c). QA validated b51954a; QA found and 01 fixed QA-001 (swipe-back) … QA-005. Capacitor CLI telemetry avoided by running it non-interactively. |
+| 2026-12-04 | supervisor | Owner preview: reviewed snapshot 40633c8 served on 127.0.0.1:4321 (browser panel). Debug APK 7.80 MB with the art. Open: cold-start time with the art (02/03 defer preloads; 06 adds a startup check), QA verdict for the latest SHA, owner feedback. |

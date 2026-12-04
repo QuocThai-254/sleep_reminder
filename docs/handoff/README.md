@@ -2,15 +2,15 @@
 
 Use this folder to continue the project in a new chat or account.
 
-## 1. State (2026-12-04)
-- G0 and G1 are done and published on `main` (root 7c49bc3; latest published 4d40b1c): docs, tooling, contracts,
-  working stubs behind every entry point, composition root, guards (denylist with private list and history scan,
-  lockfile, size), CI workflow, stage that fills phones.
-- G2/G3 in progress in parallel child sessions: 01 Foundation (design system, UI polish, integration merges),
-  02 Character (raster sprites from the approved concept), 03 Scenes (raster backgrounds, overlays, live clock),
-  04 Schedule & content, 05 Android & data (local Android toolchain), 06 QA & release.
+## 1. State (2026-12-04, evening)
+- G0 and G1 are published. G2 (web) and G3 (Android) are merged on local `main` (last integration e4a2f6c;
+  last published 3998cae): scene engine, Vietnamese content, planner, interactions, debug panel, IndexedDB storage,
+  notifiers, sleep diary, raster chibi with 20 reactions and the wardrobe, painted scenes with live clocks, Android
+  project (no INTERNET permission, exact alarms, chibi icons), 7.80 MB debug APK built locally.
+- Open: QA verdict for the latest SHA, cold-start time with the art (deferred preloads in progress), owner feedback
+  on the localhost preview, then the signed release (G4).
 - Web review is localhost only: `npm run dev` → http://127.0.0.1:5173/?debug=1, or
-  `npm run build && npm run preview` → http://127.0.0.1:4173/.
+  `npm run build && npm run preview` → http://127.0.0.1:4173/ (the supervisor serves reviewed snapshots on 4321).
 - GitHub Actions cannot start jobs until the owner resolves a billing lock on the GitHub account (PROGRESS Q6).
 
 ## 2. Key decisions
