@@ -288,7 +288,7 @@ test.describe('safe areas (AC6.3)', () => {
   });
 });
 
-test.describe('sheets on a small phone', () => {
+test.describe('sheets and stacking on a small phone', () => {
   test.use({ viewport: { width: 360, height: 800 } });
 
   test('E-LAY-08 the speech bubble never paints over an open sheet', async ({ page }) => {
@@ -353,6 +353,71 @@ test.describe('sheets on a small phone', () => {
     expect(unsettled, 'the panel kept changing by itself').toBeLessThan(SAME);
     expect(control, 'control: the pinned bubble shows when lifted on top').toBeGreaterThan(0.01);
     expect(stacked, 'the bubble paints over the open sheet').toBeLessThan(SAME);
+  });
+
+  test('E-LAY-09 a scene layer with any z-index stays below the toolbar', async ({ page }) => {
+    // The stage is its own stacking context (shell.css, QA-005 fix), so nothing in the scene can paint
+    // over the toolbar or the overlay above it. Today's scene layers use z-index 0–3, so only a layer
+    // added for the test shows the guarantee: a full-stage layer with the highest z-index inside the
+    // stage must leave the buttons alone; the same layer next to the stage (control) covers them.
+    const SAME = 0.0005;
+    await openApp(page, { at: `${DAY}T09:30` });
+    // The middle of each round button: opaque, clear of the scene showing around the circle.
+    const centres = async (): Promise<string[]> => {
+      const shots: string[] = [];
+      for (const id of [TEST_IDS.wardrobeButton, TEST_IDS.settingsButton]) {
+        const found = await page.getByTestId(id).boundingBox();
+        if (!found) throw new Error(`${id} is not rendered.`);
+        const side = Math.min(found.width, found.height) / 2;
+        const clip = {
+          x: found.x + (found.width - side) / 2,
+          y: found.y + (found.height - side) / 2,
+          width: side,
+          height: side,
+        };
+        shots.push((await page.screenshot({ clip })).toString('base64'));
+      }
+      return shots;
+    };
+    const layer = (where: 'in-stage' | 'beside-stage' | null): Promise<void> =>
+      page.evaluate(
+        ({ where: place, stageId }) => {
+          document.getElementById('qa-layer')?.remove();
+          const stage = document.querySelector(`[data-testid="${stageId}"]`);
+          const host = place === 'in-stage' ? stage : stage?.parentElement;
+          if (!place || !host) return;
+          const node = document.createElement('div');
+          node.id = 'qa-layer';
+          node.style.cssText =
+            'position:absolute;inset:0;z-index:2147483647;background:#f00;pointer-events:none';
+          host.append(node);
+        },
+        { where, stageId: TEST_IDS.stage },
+      );
+    const plain = await centres();
+    await layer('in-stage');
+    const inStage = await centres();
+    await layer('beside-stage');
+    const besideStage = await centres();
+    await layer(null);
+    const [wardrobe, settings, wardrobeControl, settingsControl] = await compareImages(
+      page,
+      [...plain, ...inStage, ...besideStage],
+      [
+        [0, 2],
+        [1, 3],
+        [0, 4],
+        [1, 5],
+      ],
+    );
+    expect(wardrobeControl, 'control: a layer next to the stage covers the button').toBeGreaterThan(
+      0.5,
+    );
+    expect(settingsControl, 'control: a layer next to the stage covers the button').toBeGreaterThan(
+      0.5,
+    );
+    expect(wardrobe, 'a scene layer paints over the wardrobe button').toBeLessThan(SAME);
+    expect(settings, 'a scene layer paints over the settings button').toBeLessThan(SAME);
   });
 
   test('E-LAY-07 the wardrobe and settings fit and scroll inside themselves', async ({ page }) => {

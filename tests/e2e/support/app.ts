@@ -90,7 +90,8 @@ export async function stageHooks(page: Page): Promise<StageHooks> {
 
 /**
  * Waits until the stage is painted: every hook set, the painting (an image covering at least half of
- * the stage) loaded, the character showing a sprite, and no one-off transition (the fade-in) running.
+ * the stage) loaded and fully opaque (it fades in only once decoded, which can finish well after the
+ * load on a busy machine), the character showing a sprite, and no one-off transition running.
  */
 export async function waitForPaintedStage(page: Page, timeout = 15_000): Promise<void> {
   await page.waitForFunction(
@@ -104,11 +105,19 @@ export async function waitForPaintedStage(page: Page, timeout = 15_000): Promise
         const box = node.getBoundingClientRect();
         return box.width * box.height;
       };
+      /** Opacity of `node` as painted: its own times every ancestor's up to the stage. */
+      const opacity = (node: Element): number => {
+        let value = 1;
+        for (let at: Element | null = node; at && at !== root.parentElement; at = at.parentElement)
+          value *= Number(getComputedStyle(at).opacity);
+        return value;
+      };
       const paintings = [...root.querySelectorAll('img')].filter(
         (img) => area(img) >= 0.5 * area(root),
       );
       if (paintings.length === 0 || paintings.some((img) => !img.complete || !img.naturalWidth))
         return false;
+      if (!paintings.some((img) => opacity(img) > 0.99)) return false;
       if (![...figure.querySelectorAll('img, image')].some((sprite) => area(sprite) > 0))
         return false;
       return document

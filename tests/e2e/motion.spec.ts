@@ -32,7 +32,8 @@ test.describe('reduced motion (AC3.4)', () => {
   for (const { time, scene } of sampleTimes) {
     test(`E-MOT-01 ${scene}: the stage stays nearly still`, async ({ page }) => {
       await openApp(page, { at: `${DAY}T${time}` });
-      await page.waitForTimeout(800); // let entrance transitions finish
+      // The painting fades in once decoded, which on a busy machine ends well after 800 ms.
+      await waitForPaintedStage(page);
       const changes = await screenshotChanges(page, stage(page), 5, 400);
       // Provisional ceiling until the final art lands: 2 % of the stage pixels per 0.4 s.
       expect(Math.max(...changes), `changed share per frame: ${changes.join(', ')}`).toBeLessThan(
