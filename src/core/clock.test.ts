@@ -1,3 +1,4 @@
+/** @vitest-environment node */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createClock } from './clock';
 
@@ -33,5 +34,26 @@ describe('createClock', () => {
 
   it('rejects a speed that is not positive', () => {
     expect(() => createClock().setSpeed(0)).toThrow(RangeError);
+    expect(() => createClock().setSpeed(Number.NaN)).toThrow(RangeError);
+  });
+
+  it('rejects travel to an invalid date and stays where it was', () => {
+    const clock = createClock();
+    expect(() => clock.travel(new Date(Number.NaN))).toThrow(RangeError);
+    expect(clock.now()).toEqual(new Date(2026, 11, 4, 10, 0));
+  });
+
+  it('keeps the speed when travelling and stops notifying after unsubscribe', () => {
+    const clock = createClock();
+    const jumps = vi.fn();
+    const unsubscribe = clock.onJump(jumps);
+    clock.setSpeed(600);
+    clock.travel(new Date(2026, 11, 5, 7, 59));
+    vi.advanceTimersByTime(100);
+    expect(clock.now()).toEqual(new Date(2026, 11, 5, 8, 0));
+    unsubscribe();
+    clock.reset();
+    expect(jumps).toHaveBeenCalledTimes(2);
+    expect(clock.state()).toEqual({ offsetMs: 0, speed: 1 });
   });
 });

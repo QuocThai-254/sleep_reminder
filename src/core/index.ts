@@ -2,10 +2,9 @@
  * STUB written by session 01; owner: session 04 (T10, T11, T13, T14).
  * Implements the PROJECT §3 time table WITHOUT daily randomness: lunch and afternoon are always at the
  * office, the afternoon notifications have fixed times and every message pool uses its first message.
- * `createClock` (./clock.ts) and `rngFor` already follow ARCHITECTURE §6.
+ * `createClock` (./clock.ts), `rngFor` (./rng.ts) and the day helpers (./day.ts) are done (T10).
  */
 import type {
-  DayKey,
   InteractionDecision,
   InteractionEvent,
   LightingId,
@@ -22,47 +21,25 @@ import type {
   ZoneId,
 } from '../contracts';
 import { FIXED_LINES, MESSAGES, NOTIFICATION_TITLES, REACTION_LINES } from '../content';
+import { dayKeyOf } from './day';
 
 export { createClock } from './clock';
 
-const pad2 = (n: number): string => String(n).padStart(2, '0');
-
-/** Local calendar date of `d` as `YYYY-MM-DD`. */
-export function dayKeyOf(d: Date): DayKey {
-  return `${String(d.getFullYear()).padStart(4, '0')}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-}
-
-/** xmur3 string hash (ARCHITECTURE §6). */
-function xmur3(text: string): () => number {
-  let h = 1779033703 ^ text.length;
-  for (let i = 0; i < text.length; i++) {
-    h = Math.imul(h ^ text.charCodeAt(i), 3432918353);
-    h = (h << 13) | (h >>> 19);
-  }
-  return () => {
-    h = Math.imul(h ^ (h >>> 16), 2246822507);
-    h = Math.imul(h ^ (h >>> 13), 3266489909);
-    h ^= h >>> 16;
-    return h >>> 0;
-  };
-}
-
-/** mulberry32 generator of numbers in [0, 1). */
-function mulberry32(seed: number): () => number {
-  let a = seed;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** Seeded generator: xmur3 of `parts.join('|')` feeding mulberry32 (ARCHITECTURE §6). */
-export function rngFor(...parts: string[]): () => number {
-  return mulberry32(xmur3(parts.join('|'))());
-}
-
+export {
+  CYCLE_EPOCH,
+  MINUTES_PER_DAY,
+  addDays,
+  atLocal,
+  dayIndexOf,
+  dayKeyOf,
+  formatClockTime,
+  formatLocalDateTime,
+  minuteOfDay,
+  parseDayKey,
+  parseLocalDateTime,
+  startOfLocalDay,
+} from './day';
+export { pick, randomIndex, rngFor, shuffle } from './rng';
 interface SceneLook {
   location: LocationId;
   lighting: LightingId;

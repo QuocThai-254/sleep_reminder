@@ -29,6 +29,7 @@ export function createClock(): TimeTravelClock {
       };
     },
     travel(to) {
+      if (!Number.isFinite(to.getTime())) throw new RangeError('Cannot travel to an invalid date.');
       rebase(to.getTime());
       emitJump();
     },
