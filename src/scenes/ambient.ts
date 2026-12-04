@@ -234,14 +234,14 @@ const steam: Builder = (spec, rand) => {
   const size = w * 0.7;
   // Rise as a percentage of the wisp's own size (both measured in board-width units).
   const rise = (h / BOARD_ASPECT / size) * 100;
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     const wisp = div('sr-fx-wisp');
     wisp.style.width = pct(0.7);
     setVars(wisp, {
       'sr-fx-rise': `${round(-rise)}%`,
       'sr-fx-dx': `${round(between(rand, -40, 40))}%`,
     });
-    offset(wisp, (spec.delay ?? 0) + i * 1.1);
+    offset(wisp, (spec.delay ?? 0) + i * 0.82);
     column.append(wisp);
   }
   return column;
@@ -276,6 +276,153 @@ const sweep: Builder = (spec) => {
   offset(light, spec.delay ?? 0);
   lane.append(light);
   return lane;
+};
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+/** Ids of the blur filters: unique in the document, also while two scene layers cross-fade. */
+let blurCount = 0;
+
+function svg<K extends keyof SVGElementTagNameMap>(
+  tag: K,
+  attrs: Record<string, string | number>,
+): SVGElementTagNameMap[K] {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, String(value));
+  return node;
+}
+
+/**
+ * One leafy twig in SVG units: a curved stem along +x, `length` long, with leaves on alternating sides
+ * that get smaller toward the tip, and one leaf at the tip.
+ */
+function twig(rand: Rand, x: number, y: number, length: number): SVGGElement {
+  const group = svg('g', {
+    transform: `translate(${round(x, 1)} ${round(y, 1)}) rotate(${round(between(rand, 0, 360), 1)})`,
+  });
+  const bend = between(rand, -0.2, 0.2) * length;
+  group.append(
+    svg('path', {
+      d: `M0 0Q${round(length / 2, 1)} ${round(bend * 2, 1)} ${round(length, 1)} 0`,
+      fill: 'none',
+      stroke: 'currentColor',
+      'stroke-width': round(length * 0.03, 1),
+    }),
+  );
+  const count = Math.round(between(rand, 6, 9));
+  for (let i = 0; i <= count; i++) {
+    const tip = i === count;
+    const t = tip ? 1 : 0.12 + (0.8 * i) / count;
+    // The stem is the quadratic curve above: y(t) = 4 · bend · t (1 − t).
+    const px = t * length;
+    const py = 4 * bend * t * (1 - t);
+    const size = length * between(rand, 0.26, 0.36) * (1 - 0.3 * t);
+    const angle = tip ? 0 : (i % 2 === 0 ? 1 : -1) * between(rand, 30, 58);
+    const rad = (angle * Math.PI) / 180;
+    const cx = px + (Math.cos(rad) * size) / 2;
+    const cy = py + (Math.sin(rad) * size) / 2;
+    group.append(
+      svg('ellipse', {
+        cx: round(cx, 1),
+        cy: round(cy, 1),
+        rx: round(size / 2, 1),
+        ry: round(size * between(rand, 0.19, 0.25), 1),
+        transform: `rotate(${round(angle, 1)} ${round(cx, 1)} ${round(cy, 1)})`,
+      }),
+    );
+  }
+  return group;
+}
+
+interface CanopyOptions {
+  twigs: number;
+  /** Twig length as a fraction of the board width. */
+  size: number;
+  /** Seconds for one swing (the animation alternates). */
+  dur: readonly [number, number];
+  /** Swing amplitude: translation in % of the board, rotation in degrees. */
+  move: number;
+  turn: number;
+}
+
+/** One layer of twig shadows over the spec's rectangle, swinging as a whole. */
+function canopy(spec: FxSpec, rand: Rand, opts: CanopyOptions): HTMLElement {
+  const { x = 0, y = 0, w = 0, h = 0 } = spec;
+  // A margin so the twigs near the edges can swing in; lengths in board-width units.
+  const margin = opts.size * 0.6;
+  const width = w + margin * 2;
+  const height = h / BOARD_ASPECT + margin * 2;
+  const node = rect(
+    div('sr-fx-canopy'),
+    x - margin,
+    y - margin * BOARD_ASPECT,
+    width,
+    height * BOARD_ASPECT,
+  );
+  // SVG units: 1000 per board width, in both directions.
+  const id = `sr-fx-blur-${++blurCount}`;
+  const art = svg('svg', {
+    viewBox: `0 0 ${round(width * 1000, 1)} ${round(height * 1000, 1)}`,
+    preserveAspectRatio: 'none',
+    'aria-hidden': 'true',
+    focusable: 'false',
+  });
+  const filter = svg('filter', { id, x: '-20%', y: '-20%', width: '140%', height: '140%' });
+  filter.append(svg('feGaussianBlur', { stdDeviation: round(opts.size * 1000 * 0.022, 1) }));
+  const defs = svg('defs', {});
+  defs.append(filter);
+  const twigs = svg('g', { filter: `url(#${id})`, fill: 'currentColor' });
+  for (let i = 0; i < opts.twigs; i++) {
+    twigs.append(
+      twig(
+        rand,
+        (margin + rand() * w) * 1000,
+        (margin + (rand() * h) / BOARD_ASPECT) * 1000,
+        opts.size * 1000 * between(rand, 0.75, 1.25),
+      ),
+    );
+  }
+  art.append(defs, twigs);
+  node.append(art);
+  setVars(node, {
+    'sr-fx-dx': opts.move * between(rand, 0.6, 1),
+    'sr-fx-dy': opts.move * between(rand, 0.3, 0.6) * BOARD_ASPECT,
+    'sr-fx-rot': `${round(opts.turn * between(rand, 0.6, 1) * (rand() < 0.5 ? -1 : 1), 2)}deg`,
+    'sr-fx-dur': `${round(between(rand, opts.dur[0], opts.dur[1]), 2)}s`,
+  });
+  offset(node, rand() * opts.dur[1] * 2);
+  return node;
+}
+
+/**
+ * Shadows of leaves swaying in the light patches of the painting (sun through a window or trees,
+ * moonlight, a street lamp): twigs in the painted shade colour (`shade`), multiplied over the painting
+ * and masked by the light map `file`, so they only fall where the painting is lit. Two slow canopies and
+ * one quick flutter swing out of step, so some leaves are always moving. `opacity` is the strength,
+ * `size` the twig length (board-width fraction), `n` the twigs per slow canopy.
+ */
+const leaves: Builder = (spec, rand) => {
+  const url = spec.file ? imageUrl(spec.file) : null;
+  if (!url) return null;
+  const light = div('sr-fx-light');
+  const mask = `url("${url}")`;
+  light.style.setProperty('-webkit-mask-image', mask);
+  light.style.setProperty('mask-image', mask);
+  light.style.opacity = round(spec.opacity ?? 0.6);
+  light.style.color = `rgb(${spec.shade ?? '128 116 104'})`;
+  const twigs = spec.n ?? 8;
+  const size = spec.size ?? 0.16;
+  light.append(
+    canopy(spec, rand, { twigs, size, dur: [3.2, 4.4], move: 1.5, turn: 1.4 }),
+    canopy(spec, rand, { twigs, size: size * 0.85, dur: [4, 5.6], move: 1.8, turn: 1.1 }),
+    canopy(spec, rand, {
+      twigs: Math.ceil(twigs / 2),
+      size: size * 0.7,
+      dur: [1, 1.4],
+      move: 0.45,
+      turn: 1.2,
+    }),
+  );
+  return light;
 };
 
 /**
@@ -325,6 +472,7 @@ const BUILDERS: Readonly<Record<string, Builder>> = {
   steam,
   traffic,
   sweep,
+  leaves,
   cyclist,
 };
 

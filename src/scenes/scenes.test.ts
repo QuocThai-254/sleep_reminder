@@ -356,6 +356,38 @@ describe('ambient overlays', () => {
     expect(near.x).toBeGreaterThan(SCENES.safeArea.x0 - 0.05);
     expect(vanish.x).toBeLessThan(BACKGROUNDS['street-morning'].floor.x);
   });
+
+  it('casts swaying leaf shadows only where the painting is lit, each layer with its own blur', () => {
+    const spec = BACKGROUNDS.cafe.fx.find((fx) => fx.kind === 'leaves');
+    if (!spec?.file || !spec.shade) throw new Error('the café has no leaf shadows');
+    // The same painting can be on screen twice while it cross-fades into itself after a time jump.
+    const layers = [buildAmbient([spec], 'cafe'), buildAmbient([spec], 'cafe')];
+    const light = layers[0]?.querySelector<HTMLElement>('.sr-fx-light');
+    if (!light) throw new Error('no leaf layer built');
+    expect(light.style.getPropertyValue('mask-image')).toBe(`url("${imageUrl(spec.file)}")`);
+    expect(light.style.color).not.toBe('');
+    const canopies = light.querySelectorAll('.sr-fx-canopy');
+    expect(canopies).toHaveLength(3);
+    for (const canopy of canopies) {
+      expect(canopy.querySelectorAll('ellipse').length).toBeGreaterThan(10);
+      const id = canopy.querySelector('filter')?.id;
+      expect(canopy.querySelector('g[filter]')?.getAttribute('filter')).toBe(`url(#${id})`);
+    }
+    const ids = layers.flatMap((layer) => [...layer.querySelectorAll('filter')].map((f) => f.id));
+    expect(new Set(ids).size).toBe(6);
+    // Without its light map the layer is left out rather than shading the whole painting.
+    const unmapped = buildAmbient([{ ...spec, file: 'missing.webp' }], 'cafe');
+    expect(unmapped.querySelector('.sr-fx-light')).toBeNull();
+  });
+
+  it('rejects a leaf layer without its light map or with a malformed shade colour', () => {
+    const base = { kind: 'leaves', x: 0, y: 0, w: 1, h: 1 };
+    expect(fxProblems(base)).toContain('leaves: "file" missing');
+    expect(fxProblems({ ...base, file: 'cafe-light.webp', shade: '#968876' })).toContain(
+      'leaves: "shade" must be "r g b"',
+    );
+    expect(fxProblems({ ...base, file: 'cafe-light.webp', shade: '150 136 118' })).toEqual([]);
+  });
 });
 
 describe('scene view', () => {
