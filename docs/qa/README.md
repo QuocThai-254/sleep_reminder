@@ -77,7 +77,10 @@ Then:
   (layouts and style recalculations per second from CDP `Performance.getMetrics`). A scene that fails on a quiet machine
   is reproduced alone, measured with the same suite at the last SHA that passed, and measured again with one layer at a
   time switched off by an injected style sheet in a throwaway probe outside the repository: the layer that brings the
-  frame rate back names the owning area (QA-016).
+  frame rate back names the owning area (QA-016). The perf tests run with the configured tracing
+  (`trace: 'retain-on-failure'` records every test): its screencast captures every frame, so the gate is stricter than a
+  phone, and it stays on for the gates (supervisor decision, 2026-12-04). A run with `--trace off` only tells such a
+  capture cost from the app's own (b516b05: sleep 52 fps traced, 60 without).
 - Visual work: `$env:QA_SHOTS_DIR='<session files>\shots\<sha7>'; npx playwright test visual --workers=1` — screenshots
   for the owner and the supervisor (never inside the repository).
 
