@@ -228,9 +228,11 @@ describe('character placement', () => {
       'bedroom-morning',
     ] as const) {
       const meta = BACKGROUNDS[id];
-      const bounds = figureBounds(placeCharacter(meta, 'stand'), 'stand');
+      const box = placeCharacter(meta, 'stand');
+      const bounds = figureBounds(box, 'stand');
       expect(bounds.contact).toBeCloseTo(meta.floor.y, 6);
-      expect((bounds.x0 + bounds.x1) / 2).toBeCloseTo(meta.floor.x, 6);
+      // The ground contact (x 200, the middle of the sprite) is the slot's centre.
+      expect(box.left / 100).toBeCloseTo(meta.floor.x, 6);
     }
   });
 

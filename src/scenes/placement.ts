@@ -15,8 +15,9 @@ export interface SlotBox {
 }
 
 /**
- * Sprite geometry per pose in viewBox units (`0 0 400 600`), as agreed with session 02 (Character).
- * Retune from the measured values in their sprites.json when the sprites land.
+ * Sprite geometry per pose in viewBox units (`0 0 400 600`), measured on the character sprites
+ * (session 02). The extent covers every variant of the pose (reactions, stretch, chef hat), so none of
+ * them leaves the visible area.
  */
 export interface PoseAnchor {
   /** y that rests on the furniture: soles, crossed legs or blanket on the mattress, pot base on the counter. */
@@ -29,14 +30,15 @@ export interface PoseAnchor {
 }
 
 export const POSE_ANCHORS: Readonly<Record<PoseId, PoseAnchor>> = {
-  stand: { contactY: 590, x0: 85, x1: 315, top: 20 },
-  sleepy: { contactY: 590, x0: 85, x1: 315, top: 20 },
-  // The pot base sits on the counter edge; the counter (a foreground layer) hides everything below it.
-  cook: { contactY: 440, x0: 70, x1: 370, top: 20 },
+  stand: { contactY: 590, x0: 54, x1: 343, top: 55 },
+  sleepy: { contactY: 590, x0: 83, x1: 305, top: 17 },
+  // The pot base (its curve runs from y 426 at the sides to 432 in the middle) meets the counter edge;
+  // the counter, a foreground layer, hides everything below it.
+  cook: { contactY: 428, x0: 90, x1: 306, top: 55 },
   // Cross-legged on the mattress, laptop on the lap; the crossed legs rest on the mattress front edge.
-  'sit-laptop': { contactY: 590, x0: 90, x1: 310, top: 200 },
+  'sit-laptop': { contactY: 590, x0: 69, x1: 320, top: 193 },
   // Lying with the head and pillow on the left; the scene supplies only a bare mattress.
-  'lie-sleep': { contactY: 590, x0: 20, x1: 380, top: 380 },
+  'lie-sleep': { contactY: 590, x0: 19.5, x1: 380, top: 395 },
 };
 
 /** Slot width as a fraction of the board width, for a slot `scale` high (fraction of the board height). */
