@@ -1,22 +1,17 @@
 /**
  * STUB written by session 01; owner: session 04 (T10, T11, T13, T14).
  * Done: `createClock` (./clock.ts), `rngFor` (./rng.ts), the day helpers (./day.ts) (T10) and the scene
- * timeline with the seeded daily locations (./schedule.ts, T11). Still stubs: the afternoon notifications
- * have fixed times and every message pool uses its first message; the reactions follow the zone only.
+ * timeline with the seeded daily locations (./schedule.ts, T11), the notification planner (./planner.ts,
+ * T13). Still a stub: the reactions follow the zone only.
  */
 import type {
   InteractionDecision,
   InteractionEvent,
-  NotificationCategory,
-  NotificationPrefs,
-  NotificationSlot,
-  PlannedNotification,
   ReactionId,
   SceneState,
   ZoneId,
 } from '../contracts';
-import { MESSAGES, NOTIFICATION_TITLES, REACTION_LINES } from '../content';
-import { dayKeyOf } from './day';
+import { REACTION_LINES } from '../content';
 
 export { createClock } from './clock';
 
@@ -48,44 +43,19 @@ export {
 } from './schedule';
 export type { AfternoonLocation, LunchLocation, SceneWindow } from './schedule';
 
-const SLOTS: readonly {
-  slot: NotificationSlot;
-  category: NotificationCategory;
-  hour: number;
-  minute: number;
-}[] = [
-  { slot: 1, category: 'morning', hour: 8, minute: 0 },
-  { slot: 2, category: 'lunch', hour: 11, minute: 0 },
-  { slot: 3, category: 'afternoon', hour: 14, minute: 0 },
-  { slot: 4, category: 'afternoon', hour: 16, minute: 0 },
-];
-
-/** Plan for `days` local dates starting with the date of `from`. The stub ignores `seed`. */
-export function buildPlan(
-  from: Date,
-  days: number,
-  _seed: string,
-  prefs: NotificationPrefs,
-): PlannedNotification[] {
-  const plan: PlannedNotification[] = [];
-  for (let day = 0; day < days; day++) {
-    for (const { slot, category, hour, minute } of SLOTS) {
-      if (!prefs[category]) continue;
-      const at = new Date(from.getFullYear(), from.getMonth(), from.getDate() + day, hour, minute);
-      const dayKey = dayKeyOf(at);
-      plan.push({
-        id: Number(dayKey.replaceAll('-', '')) * 10 + slot,
-        category,
-        slot,
-        dayKey,
-        at,
-        title: NOTIFICATION_TITLES[category],
-        body: MESSAGES[category][0] ?? '',
-      });
-    }
-  }
-  return plan;
-}
+export {
+  AFTERNOON_FROM,
+  AFTERNOON_MIN_GAP,
+  LUNCH_MINUTE,
+  MORNING_MINUTE,
+  SLOTS,
+  afternoonMinutesOf,
+  buildPlan,
+  cycleOrder,
+  drawIndexOf,
+  messageIndexOf,
+  notificationIdOf,
+} from './planner';
 
 const ZONE_REACTIONS: Record<ZoneId, ReactionId> = {
   head: 'happy-squint',
