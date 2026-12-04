@@ -15,6 +15,10 @@
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
 
+    <!-- Haptic tick on touch (PROJECT AC4.4): the WebView ignores navigator.vibrate without it.
+         Normal permission, granted at install, no prompt. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <!-- Offline app: the WebView only loads the bundled files (ADR-006). -->
     <uses-permission
         android:name="android.permission.INTERNET"
