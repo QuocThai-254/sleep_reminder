@@ -1,0 +1,200 @@
+/**
+ * Pure helpers for the repository guards (ARCHITECTURE §12, AGENTS.md §10–§11).
+ * Every pattern is written so that it does not match its own source text.
+ */
+import { gzipSync } from 'node:zlib';
+
+/** E-mail domains that may appear in tracked files. */
+export const ALLOWED_EMAIL_DOMAINS = [
+  'users.noreply.github.com',
+  'example.com',
+  'example.org',
+  'example.net',
+];
+
+/** Extensions of files that hold signing keys; such files must never be tracked. */
+export const KEYSTORE_EXTENSIONS = ['.jks', '.keystore', '.p12', '.pfx'];
+
+/** Extensions skipped by the text scan (binary content). */
+export const BINARY_EXTENSIONS = [
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.gif',
+  '.webp',
+  '.ico',
+  '.woff',
+  '.woff2',
+  '.ttf',
+  '.otf',
+  '.jar',
+  '.pdf',
+  '.zip',
+  '.gz',
+  '.mp3',
+  '.mp4',
+];
+
+const domainOf = (address) => address.slice(address.lastIndexOf('@') + 1).toLowerCase();
+
+const isAllowedEmail = (address) => {
+  const domain = domainOf(address);
+  return ALLOWED_EMAIL_DOMAINS.some(
+    (allowed) => domain === allowed || domain.endsWith(`.${allowed}`),
+  );
+};
+
+/**
+ * Built-in rules. Company names, internal hosts and tool names are not listed here (they must not
+ * appear in the repository at all); put them in the untracked `.denylist.local`, one regex per line.
+ */
+export const DENYLIST_RULES = [
+  { id: 'private-key', pattern: /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----/ },
+  { id: 'github-token', pattern: /\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{50,})/ },
+  { id: 'npm-token', pattern: /\bnpm_[A-Za-z0-9]{36}\b/ },
+  { id: 'aws-access-key', pattern: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/ },
+  { id: 'google-api-key', pattern: /\bAIza[0-9A-Za-z_-]{35}\b/ },
+  { id: 'slack-token', pattern: /\bxox[abposr]-[A-Za-z0-9-]{10,}/ },
+  { id: 'jwt', pattern: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/ },
+  { id: 'npm-credential', pattern: /(?:_authToken|_auth|_password)\s*=/ },
+  { id: 'npm-registry-override', pattern: /^\s*(?:@[\w.-]+:)?registry\s*=/ },
+  { id: 'private-registry', pattern: /\/_packaging\/|\bartifactor[y]\b|\bjfro[g]\.io\b/i },
+  {
+    id: 'secret-assignment',
+    pattern:
+      /\b(?:password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token)\b["']?\s*[:=]\s*["'][^"'\s]{12,}["']/i,
+  },
+  { id: 'connection-string-key', pattern: /\b(?:AccountKey|SharedAccessKey)=[A-Za-z0-9+/=]{20,}/ },
+  {
+    id: 'windows-user-path',
+    pattern: /\b[A-Za-z]:(?:\\\\?|\/)(?:Users|Documents and Settings)(?:\\\\?|\/)[^\\/\s"'`<>|]+/i,
+  },
+  {
+    id: 'unix-home-path',
+    pattern: /(?:^|[\s"'`(=:])(?:\/home\/[a-z_][a-z0-9_.-]*|\/Users\/[A-Za-z0-9_.-]+)\//,
+  },
+  {
+    id: 'email',
+    pattern: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/,
+    allow: isAllowedEmail,
+  },
+];
+
+/** `.denylist.local` → rules (one regex per line, case-insensitive; blank lines and `#` comments skipped). */
+export function parseLocalRules(text) {
+  const rules = [];
+  const errors = [];
+  text.split(/\r?\n/).forEach((raw, index) => {
+    const line = raw.trim();
+    if (line === '' || line.startsWith('#')) return;
+    try {
+      rules.push({ id: `local:${index + 1}`, pattern: new RegExp(line, 'i') });
+    } catch (error) {
+      errors.push(`.denylist.local:${index + 1}: invalid regex (${error.message})`);
+    }
+  });
+  return { rules, errors };
+}
+
+/** Shows only the start of a match so that the guard never prints a whole secret. */
+export function mask(value) {
+  const chars = [...value];
+  return chars.length <= 4 ? '****' : `${chars.slice(0, 4).join('')}… (${chars.length} chars)`;
+}
+
+/** Violations of `rules` in `text`, one per rule and line. */
+export function scanText(path, text, rules) {
+  const violations = [];
+  text.split(/\r?\n/).forEach((line, index) => {
+    for (const rule of rules) {
+      const global = new RegExp(rule.pattern.source, `${rule.pattern.flags.replace('g', '')}g`);
+      for (const match of line.matchAll(global)) {
+        if (rule.allow?.(match[0])) continue;
+        violations.push({
+          path,
+          line: index + 1,
+          column: (match.index ?? 0) + 1,
+          rule: rule.id,
+          sample: mask(match[0].trim()),
+        });
+        break;
+      }
+    }
+  });
+  return violations;
+}
+
+const extensionOf = (path) => {
+  const name = path.slice(path.lastIndexOf('/') + 1).toLowerCase();
+  const dot = name.lastIndexOf('.');
+  return dot <= 0 ? '' : name.slice(dot);
+};
+
+export const isKeystorePath = (path) => KEYSTORE_EXTENSIONS.includes(extensionOf(path));
+export const isBinaryPath = (path) => BINARY_EXTENSIONS.includes(extensionOf(path));
+/** NUL byte in the first 8 KB means binary content. */
+export const looksBinary = (bytes) => bytes.subarray(0, 8192).includes(0);
+
+const REGISTRY_HINT =
+  /registry|npmjs|\/_packaging\/|pkgs\.|artifactor|jfrog|nexus|\.tgz(?:$|[?#])/i;
+const URL_LIKE = /^(?:https?|git(?:\+[a-z]+)?|ssh|file):/i;
+
+/**
+ * Lockfile problems: any `resolved` field, any registry URL, any URL outside `funding` metadata
+ * (ADR-008: the lockfile must not contain registry hosts).
+ */
+export function checkLockfile(text) {
+  let lock;
+  try {
+    lock = JSON.parse(text);
+  } catch (error) {
+    return [`not valid JSON (${error.message})`];
+  }
+  const problems = [];
+  const walk = (value, path) => {
+    if (typeof value === 'string') {
+      if (!URL_LIKE.test(value)) return;
+      const inFunding = path.some((key) => key === 'funding');
+      if (!inFunding) problems.push(`${path.join('.')}: URL outside funding metadata`);
+      else if (REGISTRY_HINT.test(value)) problems.push(`${path.join('.')}: registry URL`);
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach((item, index) => walk(item, [...path, String(index)]));
+      return;
+    }
+    if (value && typeof value === 'object') {
+      for (const [key, child] of Object.entries(value)) {
+        if (key === 'resolved') problems.push(`${[...path, key].join('.')}: "resolved" field`);
+        else walk(child, [...path, key]);
+      }
+    }
+  };
+  walk(lock, []);
+  return problems;
+}
+
+/** `.npmrc` must keep registry URLs out of the lockfile (ADR-008). */
+export function checkNpmrc(text) {
+  return /^\s*omit-lockfile-registry-resolved\s*=\s*true\s*$/m.test(text)
+    ? []
+    : ['.npmrc: missing "omit-lockfile-registry-resolved=true"'];
+}
+
+/** Raw and gzip sizes of `files` ({ path, bytes }), sorted by path, plus totals. */
+export function sizeReport(files) {
+  const rows = files
+    .map(({ path, bytes }) => ({
+      path,
+      raw: bytes.length,
+      gzip: gzipSync(bytes, { level: 9 }).length,
+    }))
+    .sort((a, b) => a.path.localeCompare(b.path));
+  return {
+    rows,
+    raw: rows.reduce((sum, row) => sum + row.raw, 0),
+    gzip: rows.reduce((sum, row) => sum + row.gzip, 0),
+  };
+}
+
+export const formatKb = (bytes) => `${(bytes / 1024).toFixed(2)} KB`;
