@@ -109,6 +109,48 @@ describe('android notifier', () => {
     expect(alarms.size).toBe(0);
   });
 
+  it('names the channel in the UI language: same id and importance, alarms untouched', async () => {
+    const { plugin, alarms } = fakePlugin();
+    const notifier = createAndroidNotifier({ plugin, now: () => NOW });
+    await notifier.sync(PLAN);
+    const scheduled = [...alarms.keys()];
+    plugin.schedule.mockClear();
+    const vi = { name: 'Lời nhắc', description: 'Nhắc buổi sáng, buổi trưa và buổi chiều' };
+    await notifier.setChannelText?.(vi);
+    expect(plugin.createChannel).toHaveBeenLastCalledWith({ ...REMINDER_CHANNEL, ...vi });
+    expect(plugin.cancel).not.toHaveBeenCalled();
+    expect(plugin.schedule).not.toHaveBeenCalled();
+    expect([...alarms.keys()]).toEqual(scheduled);
+    // The same text again and a later sync create nothing more.
+    await notifier.setChannelText?.(vi);
+    await notifier.sync(PLAN);
+    expect(plugin.createChannel).toHaveBeenCalledTimes(2);
+  });
+
+  it('creates the channel with the latest text after a failed rename', async () => {
+    const { plugin } = fakePlugin();
+    const notifier = createAndroidNotifier({ plugin, now: () => NOW });
+    plugin.createChannel.mockImplementationOnce(() => Promise.reject(new Error('busy')));
+    const vi = { name: 'Lời nhắc', description: 'Nhắc buổi sáng, buổi trưa và buổi chiều' };
+    await expect(notifier.setChannelText?.(vi)).rejects.toThrow('busy');
+    await notifier.sync(PLAN);
+    expect(plugin.createChannel).toHaveBeenCalledTimes(2);
+    expect(plugin.createChannel).toHaveBeenLastCalledWith({ ...REMINDER_CHANNEL, ...vi });
+  });
+
+  it('schedules without a channel on Android 7, which has none', async () => {
+    const { plugin, alarms } = fakePlugin();
+    plugin.createChannel.mockImplementation(() =>
+      Promise.reject(Object.assign(new Error('not available'), { code: 'UNAVAILABLE' })),
+    );
+    const notifier = createAndroidNotifier({ plugin, now: () => NOW });
+    await expect(
+      notifier.setChannelText?.({ name: 'Lời nhắc', description: 'Nhắc' }),
+    ).resolves.toBeUndefined();
+    expect(await notifier.sync(PLAN)).toEqual({ scheduled: 4, cancelled: 0 });
+    expect(alarms.size).toBe(4);
+  });
+
   it('never cancels an alarm that is about to fire or just past due', async () => {
     const { plugin, alarms } = fakePlugin();
     let now = NOW;
