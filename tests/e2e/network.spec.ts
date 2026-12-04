@@ -24,8 +24,12 @@ test.describe('local only (PROJECT §6, ARCHITECTURE §10)', () => {
       await expectScene(page, scene);
       for (const { point } of await touchableZones(page)) await gestures.tap(point);
     }
+    // Outfit picks show only in the stand pose (ADR-018; the tour ends in a special pose).
+    await page.goto(appUrl({ at: `${DAY}T09:30` }));
+    await expectScene(page, 'morning');
     await page.getByTestId(TEST_IDS.wardrobeButton).click();
     await page.getByTestId('outfit-beach').click();
+    await expect(page.getByTestId(TEST_IDS.stage)).toHaveAttribute('data-outfit', 'beach');
     await page.getByTestId(TEST_IDS.settingsButton).click();
     await page
       .getByTestId(TEST_IDS.settings)
