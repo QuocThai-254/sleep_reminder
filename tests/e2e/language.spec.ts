@@ -38,6 +38,10 @@ const SAME_IN_BOTH = [
   'Hoodie',
   'chibi',
   'Android',
+  'app',
+  'web',
+  'debug',
+  'internet',
 ];
 /** Letters that only Vietnamese uses. */
 const VIETNAMESE = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/iu;
@@ -77,8 +81,10 @@ function inVietnamese(texts: readonly string[]): string[] {
 
 /**
  * Text, `aria-label`, `title` and `alt` of the chrome under `scope` (and not under `without`), whitespace
- * collapsed, only strings with letters. Skipped: the debug panel and content marked `lang="vi"` inside
- * the scope (the character's lines and the notification texts).
+ * collapsed, only strings with letters. Skipped: the debug panel and, in an English UI, content marked
+ * `lang="vi"` inside the scope (the character's lines and the notification texts, AC12.4). A Vietnamese UI
+ * may mark its own chrome `lang="vi"` (a sheet in the UI language), so nothing is skipped there; the
+ * content is Vietnamese anyway.
  */
 function chromeTexts(page: Page, scope: string, without?: string): Promise<string[]> {
   return page.evaluate(
@@ -88,12 +94,14 @@ function chromeTexts(page: Page, scope: string, without?: string): Promise<strin
         const text = value?.replace(/\s+/g, ' ').trim();
         if (text && /\p{L}/u.test(text)) found.add(text);
       };
+      const vietnameseUi = document.documentElement.lang === 'vi';
       for (const root of document.querySelectorAll(scopeSelector)) {
         for (const node of [root, ...root.querySelectorAll('*')]) {
           if (node.closest(`[data-testid="${debugId}"]`)) continue;
           if (withoutSelector && node.closest(withoutSelector)) continue;
-          const content = node.closest('[lang="vi"]');
-          if (content && root.contains(content)) continue;
+          const marked = node.closest('[lang]');
+          const content = marked?.getAttribute('lang') === 'vi' && root.contains(marked);
+          if (content && !vietnameseUi) continue;
           add(node.getAttribute('aria-label'));
           add(node.getAttribute('title'));
           if (node instanceof HTMLImageElement) add(node.alt);
@@ -175,7 +183,6 @@ const SURFACES: readonly Surface[] = [
   },
   {
     name: 'settings',
-    pending: '05: Settings strings',
     async show(page) {
       await openApp(page, { at: `${DAY}T09:30` });
       await openSheet(page, TEST_IDS.settingsButton, TEST_IDS.settings);
@@ -184,7 +191,6 @@ const SURFACES: readonly Surface[] = [
   },
   {
     name: 'sleep diary',
-    pending: '05: sleep diary strings (title, weekday names, texts, buttons)',
     async show(page) {
       await openApp(page, { at: `${DAY}T09:30` });
       await putSleepEntries(page, [NIGHT]);
@@ -196,7 +202,6 @@ const SURFACES: readonly Surface[] = [
   },
   {
     name: 'first-run dialog',
-    pending: '05: first-run (onboarding) strings',
     async show(page) {
       await openApp(page, { at: `${DAY}T19:30`, debug: true });
       const panel = await openDebugPanel(page, 'app');
@@ -254,7 +259,6 @@ test.describe('UI language on an English device (AC12.2)', () => {
     page,
     browser,
   }, testInfo) => {
-    notLanded('05: the language control in Settings (AC12.1)');
     test.slow();
     const reference = await devicePage(browser, testInfo, 'vi-VN');
     try {
