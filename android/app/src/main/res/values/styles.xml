@@ -3,9 +3,9 @@
 
     <!-- Light only, like the web app (color-scheme: light). -->
     <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
-        <item name="colorPrimary">@color/ic_launcher_background</item>
+        <item name="colorPrimary">@color/sr_icon_pink</item>
         <item name="colorPrimaryDark">@color/sr_cream</item>
-        <item name="colorAccent">@color/ic_launcher_background</item>
+        <item name="colorAccent">@color/sr_icon_pink</item>
         <item name="android:windowBackground">@color/sr_cream</item>
     </style>
 
@@ -17,11 +17,12 @@
         <item name="android:windowBackground">@color/sr_cream</item>
     </style>
 
-    <!-- Launch theme: the moon icon on a pink circle over the cream background. -->
-    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+    <!-- Launch theme: the icon's chibi head on a pink circle over the cream background. The
+         IconBackground parent is what applies windowSplashScreenIconBackgroundColor (core-splashscreen). -->
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen.IconBackground">
         <item name="windowSplashScreenBackground">@color/sr_cream</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
-        <item name="windowSplashScreenIconBackgroundColor">@color/ic_launcher_background</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/sr_icon_pink</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>
