@@ -61,7 +61,9 @@ Every change is validated with `npm ci && npm run verify && npm run e2e`.
 `npm run e2e` always builds this checkout and serves it on http://127.0.0.1:4173/. It never reuses a
 server that is already running there (it may belong to another worktree): if the port is busy, the run
 fails. To use another port, set `E2E_PORT` (1024–65535), e.g. `E2E_PORT=4180 npm run e2e`, or in
-PowerShell `$env:E2E_PORT = '4180'; npm run e2e`.
+PowerShell `$env:E2E_PORT = '4180'; npm run e2e`. Locally it runs at most 4 tests in parallel
+(other worktrees and the Android emulator share the machine); CI keeps Playwright's default of half
+the CPU cores. `npm run e2e -- --workers=N` overrides both.
 
 `check:denylist` also scans the message and author/committer identity of every commit reachable from
 `HEAD`, and applies private patterns (company, account, machine and host names) from an untracked
@@ -74,6 +76,9 @@ column and rule; matched text is never printed.
 `npm run android:sync` builds the web app for Android and copies it into the Capacitor project in
 `android/`. `npm run android:build` does the same and then assembles the debug APK at
 `android/app/build/outputs/apk/debug/app-debug.apk`. Both work on Windows, macOS and Linux.
+The Android build (`VITE_TARGET=android`) leaves out the web-only files of `public/` (the web icons
+and the web app manifest) and their links in `index.html`: inside the app, the launcher, splash and
+notification icons are native resources in `android/`.
 
 The APK build needs **JDK 21** and the **Android SDK** on your computer. Set `JAVA_HOME` to the JDK
 folder and `ANDROID_HOME` to the SDK folder; the script checks both before it starts, and no path is

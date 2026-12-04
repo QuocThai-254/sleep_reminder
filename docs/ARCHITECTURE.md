@@ -269,7 +269,23 @@ export function createToast(host: HTMLElement): { show(title: string, body: stri
   Safe-area insets are exposed as `--sr-safe-top/right/bottom/left` in `src/styles/base.css` (= `env(safe-area-inset-*)`;
   session 05 maps Android WebView insets into them if `env()` reports 0).
 - **Wardrobe rule (decision 2026-12-04):** an outfit pick is shown in the `stand` pose until the scene ends; special
-  poses (`sleepy`, `cook`, `sit-laptop`, `lie-sleep`) keep their own outfit and the wardrobe sheet says so.
+  poses (`sleepy`, `cook`, `sit-laptop`, `lie-sleep`) keep their own outfit: while one is active the wardrobe sheet
+  shows `data-testid="wardrobe-note"` and does not call `onPick`.
+- **Design tokens:** all UI uses the shared tokens in `src/styles/base.css` (`--sr-color-*`, `--sr-radius-*`,
+  `--sr-shadow-*`, `--sr-space-*`, `--sr-text-*`, `--sr-duration-*`, `--sr-ease-out`, `--sr-z-*`, `--sr-safe-*`) and the
+  Nunito font (`src/styles/fonts.css`, latin + vietnamese subsets); no raw colours or sizes in area CSS.
+- **Sprites and placement (02 ↔ 03):** `src/assets/character/sprites.json` describes every sprite (full figures per
+  pose/outfit, hero reaction variants, blink/glance/typing patches, wardrobe thumbnails) with its frame, ground contact,
+  face anchors and hit zones. `sit-laptop`: cross-legged ON the bed, the crossed legs on the mattress front-top edge
+  at y = 590 of the character viewBox (figure bounds x 69–320, y 193–590, laptop on the lap). `cook`: pot bottom at
+  y ≈ 431; the scene's foreground counter edge sits at 428 so the pot rests on it. `src/assets/scenes/scenes.json`
+  holds clock centre/radius, safe area, floor line, bed area and counter line per background.
+- **Test hooks added by the areas:** `data-reaction="<ReactionId>"` on the character root while a reaction plays;
+  a visually hidden `<time data-testid="scene-clock" datetime="YYYY-MM-DDTHH:MM">HH:MM</time>` placed over the painted
+  clock face (local date-time).
+- **Stacking:** `.sr-stage` is its own stacking context (`isolation: isolate`); scenes use z-index 0–3 inside it, the
+  toolbar 10, the overlay 20; overlay layers use `--sr-z-bubble` (25) < `--sr-z-sheet` (30) < `--sr-z-debug` (40) <
+  `--sr-z-toast` (60).
 
 ## 6. Algorithms
 - **RNG**: `rngFor(...parts)` hashes `parts.join('|')` with xmur3 and returns a mulberry32 generator in [0, 1).
@@ -286,13 +302,22 @@ export function createToast(host: HTMLElement): { show(title: string, body: stri
   a cycle equals the last element of the previous cycle, swap the first two. Text = `MESSAGES[category][perm[pos]]`.
   Both afternoon draws of a day are in the same cycle, so they always differ.
 - **Notification ids**: `Number(dayKey.replaceAll('-', '')) * 10 + slot` (fits a 32-bit int until year 2147).
-- **Plan sync (Android)**: read pending notifications; cancel ids not in the plan or whose time/body changed;
-  schedule the missing ones with `schedule.at`, `allowWhileIdle: true`, channel `reminders`, `extra = { v: 1, category, dayKey }`.
-  Re-run on start and resume; the plugin restores alarms after reboot (verify `LocalNotificationRestoreReceiver` in
-  the installed plugin's manifest). If exact alarms are denied, schedule anyway (inexact) and show a warning in Settings.
-- **Web notifier**: holds the plan in memory; on every tick fires items whose `at` is within the last 60 s and not yet
-  shown (remembered in `sessionStorage`) as a toast, plus a browser notification when permitted (service worker
-  `showNotification` on Android Chrome).
+- **Plan contents**: `buildPlan` lists every item of the requested dates, including items earlier on the first day
+  that are already past; the notifiers decide what fires. A missing prefs switch counts as on.
+- **Interaction rules**: pose-aware — `sleepy` picks yawn or stretch 60 % of the time, `cook` picks stir-pot 50 %,
+  `sit-laptop` picks type-faster 50 %; hop, spin and hug never play in those poses. Fixed-line scenes: `evening` uses
+  puff-cheeks or surprised, `night-chill` type-faster, `sleep` turn-over or sleep-mumble. `resolveScene` keeps
+  `start ≤ now` when a boundary falls into a DST gap.
+- **Plan sync (Android)**: `getAll({ state: 'SCHEDULED' })`, compared by `extra = { v, category, dayKey, at }` plus
+  title, body and exactness; cancel ids not in the plan or changed, schedule the missing ones with `schedule.at`,
+  `allowWhileIdle: true`, channel `reminders`. Items due in less than 10 s are skipped; pending alarms that are due in
+  less than 10 s or already past due are never cancelled. The sync never prompts for permission (it re-runs after the
+  user grants it, and on resume) and is serialised. If exact alarms are denied it schedules with
+  `isExactNotification: false` (inexact) and Settings/onboarding show a warning. The plugin's
+  `LocalNotificationRestoreReceiver` restores alarms after a reboot (verified on an Android 16 emulator).
+- **Web notifier**: holds the plan in memory; on every tick fires the items in `(min(lastCheck, now − 60 s), now]`
+  (capped at 24 h back) that were not shown yet, so time travel at ×60/×600 never skips one; shown ids and lastCheck
+  live in `sessionStorage`; a toast plus a browser notification when permitted (service worker `showNotification`).
 
 ## 7. Sleep diary ("khò khò") — analysis and design
 
@@ -398,21 +423,32 @@ Some OEM ROMs may omit keyguard events; the no-lock heuristic then applies.
   - `consumeForegroundScreenOffs()` → timestamps written in `handleOnPause/handleOnStop` when the screen is off
   - Manifest: `PACKAGE_USAGE_STATS` with `tools:ignore="ProtectedPermissions"`.
 - Capacitor config: `appId: 'io.github.quocthai254.sleepreminder'`, `appName: 'Sleep Reminder'`, `webDir: 'dist'`.
+- Edge-to-edge: Capacitor 8 SystemBars (`insetsHandling: 'css'`) passes real `env(safe-area-inset-*)` on WebView ≥ 140
+  with `viewport-fit=cover` and pads the WebView natively on older ones, so `--sr-safe-*` stays correct (device check).
+- Icons: adaptive launcher and round icon from 02's chibi foreground + monochrome stencil (864 px, also the Android 12+
+  splash icon) over a vector gradient; the splash theme must extend `Theme.SplashScreen.IconBackground` for the pink
+  circle to show; the status-bar small icon is a white moon + star vector (the chibi turns into a blob at 24 dp); no
+  large colour icon in notifications because the plugin parcels the bitmap into every alarm's PendingIntent.
+- The Android web build leaves out the web icons, the web manifest and their `<link>` tags (unused in the WebView).
 
 ## 10. Security and privacy
 - CSP in `index.html`: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'`.
 - No `eval`, no `innerHTML` with dynamic strings (text goes through `textContent`).
-- No network calls, no third-party scripts or fonts (system font stack).
-- Android: no INTERNET permission if the WebView works without it (verified by 05; otherwise ADR update),
-  no exported components except the launcher activity, `allowBackup="false"`.
+- No network calls, no third-party scripts; the Nunito font (OFL) is self-hosted.
+- Android: the INTERNET permission is removed with `tools:node="remove"` (verified: the WebView loads the bundled
+  assets from `https://localhost` without it on an Android 16 emulator); requested permissions are exactly
+  POST_NOTIFICATIONS, USE_EXACT_ALARM, SCHEDULE_EXACT_ALARM (maxSdk 32), PACKAGE_USAGE_STATS and VIBRATE (plus
+  RECEIVE_BOOT_COMPLETED and WAKE_LOCK from the notification plugin); only the launcher activity is exported (the
+  androidx ProfileInstallReceiver is removed); `allowBackup="false"` plus data-extraction rules.
 - Usage events are reduced to six device-state types before leaving native code; no package names cross the bridge.
-- Release keystore only in GitHub Secrets, never in the repository.
+- Release keystore only outside the repository (local file referenced by `ANDROID_KEYSTORE_FILE`, or GitHub Secrets).
+- The Capacitor CLI's opt-out telemetry never runs: `scripts/android.mjs` runs the CLI non-interactively.
 
 ## 11. Performance budget
 | Metric | Budget |
 |---|---|
 | Code (HTML+JS+CSS+fonts), gzip | ≤ 150 KB (`npm run check:size`) |
-| Each image (WebP) | ≤ 350 KB; all images ≤ 6 MB; only the current background and sprite load first |
+| Each image (WebP) | ≤ 350 KB; all images ≤ 6 MB, counted once by content hash over the build plus committed art in `src/assets` not yet in the build; only the current background and sprite load first, the rest is prefetched on idle |
 | Idle animation | ≥ 55 fps at 4× CPU throttle, 390×844 |
 | Interaction to first reaction frame | ≤ 100 ms |
 | Memory | ≤ 100 MB JS heap |
@@ -431,7 +467,14 @@ Some OEM ROMs may omit keyguard events; the no-lock heuristic then applies.
 - Web review: local only (owner decision 2026-12-04, ADR-007): `npm run dev` → http://127.0.0.1:5173/?debug=1, or
   `npm run build && npm run preview` → http://127.0.0.1:4173/. The supervisor serves a reviewed snapshot on
   127.0.0.1 for the owner; nothing is published as a website.
-- Release signing secrets (G4): `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+- Release signing secrets (G4): `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`
+  in GitHub Secrets for CI, or a local keystore referenced by `ANDROID_KEYSTORE_FILE` for local release builds.
+- Android builds: `npm run android:sync` (web build with `VITE_TARGET=android` + `cap sync`) and `npm run android:build`
+  (also `gradlew assembleDebug --no-daemon`, prints the APK size) via `scripts/android.mjs`, which checks that
+  `JAVA_HOME` is a JDK ≥ 21 and `ANDROID_HOME`/`ANDROID_SDK_ROOT` exists, stores no paths and runs the Capacitor CLI
+  non-interactively. versionName/versionCode come from package.json. The local toolchain (Temurin 21, Android SDK 36,
+  build-tools 35/36, emulator) lives outside the repository in the workbench `_toolchain` folder.
+  `gradle-wrapper.jar` matches the official Gradle 8.14.3 checksum.
 - Verify commands for every task: `npm ci && npm run verify && npm run e2e`.
 
 ## 13. Testing strategy
@@ -464,3 +507,4 @@ Some OEM ROMs may omit keyguard events; the no-lock heuristic then applies.
 | 016 | Child sessions run in autopilot | Owner decision 2026-12-04 |
 | 017 | Raster art generated from the owner-approved concept (character sprites per pose/outfit + hero reaction variants, backgrounds per location with lighting edits), animated in code (transforms, overlays, variant swaps) | Owner decision 2026-12-04 ("hãy làm đẹp hơn"); quality and likeness; cost: a few MB of WebP instead of tens of KB of SVG |
 | 018 | Wardrobe picks show only in the `stand` pose; special poses keep their outfit | Raster art per pose; avoids 40 extra sprites; most of the waking day uses `stand` |
+| 019 | Request the VIBRATE permission | `navigator.vibrate` in the Android WebView needs it for AC4.4 haptics; normal permission, granted at install, no prompt |

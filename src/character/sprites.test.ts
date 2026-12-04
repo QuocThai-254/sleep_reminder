@@ -10,6 +10,7 @@ import {
   shownOutfit,
   thumbnailUrl,
   variantOf,
+  warmUpList,
 } from './sprites';
 
 const FILES = Object.keys(
@@ -79,6 +80,36 @@ describe('sprite metadata (src/assets/character/sprites.json)', () => {
         expect(sprite.outfit).toBe(shownOutfit(pose, outfit));
         expect(sprite.outfit).toBe(pose === 'stand' ? outfit : POSE_OUTFIT[pose]);
       }
+    }
+  });
+
+  it('loads the idle frames before the hero reactions, and every extra image once', () => {
+    const ids = (pose: (typeof POSE_IDS)[number], outfit: (typeof OUTFIT_IDS)[number]) =>
+      warmUpList(baseSprite(pose, outfit)).map((sprite) => sprite.variant);
+    expect(ids('stand', 'casual-jacket')).toEqual([
+      'blink',
+      'look-screen-left',
+      'look-screen-right',
+      'wave',
+      'laugh',
+      'shy-blush',
+      'surprised',
+      'hug',
+    ]);
+    expect(ids('cook', 'chef')).toEqual(['stir', 'blink']);
+    expect(ids('sit-laptop', 'pajamas')).toEqual(['type', 'blink']);
+    expect(ids('sleepy', 'pajamas')).toEqual(['blink', 'yawn', 'stretch']);
+    expect(ids('lie-sleep', 'pajamas')).toEqual([]);
+    for (const base of full.filter((s) => s.variant === 'base')) {
+      const extras = SHEET.sprites.filter(
+        (s) => s.id !== base.id && s.pose === base.pose && s.outfit === base.outfit,
+      );
+      expect(
+        warmUpList(base)
+          .map((s) => s.id)
+          .sort(),
+        base.id,
+      ).toEqual(extras.map((s) => s.id).sort());
     }
   });
 

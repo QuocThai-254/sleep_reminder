@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 7.x: launchers show this vector badge (adaptive icons need Android 8, mipmap-anydpi-v26). -->
+<!-- Android 7.x: launchers show the rounded web icon (public/icons/icon-192.png, 48 dp at xxxhdpi);
+     adaptive icons need Android 8 (mipmap-anydpi-v26). -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
     android:drawable="@drawable/ic_launcher_legacy" />
