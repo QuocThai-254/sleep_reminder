@@ -83,11 +83,13 @@ describe('wardrobe sheet', () => {
     const { wardrobe, item, note, picks } = setup();
     wardrobe.open();
     expect(note?.hidden).toBe(true);
+    expect(note?.parentElement?.querySelectorAll('[aria-disabled]')).toHaveLength(0);
     item('office').click();
     expect(picks).toEqual(['office']);
   });
 
-  it('in a special pose the sheet says the pose keeps its outfit and only Auto applies', () => {
+  it('in a special pose the outfits are unavailable; a tap keeps the sheet open and points at the note', () => {
+    vi.useFakeTimers();
     character = createCharacter(host, { reducedMotion: true });
     character.setPose('lie-sleep');
     const { wardrobe, sheet, item, note, picks } = setup();
@@ -95,12 +97,48 @@ describe('wardrobe sheet', () => {
     expect(note?.hidden).toBe(false);
     expect(note?.textContent).toBe(poseNote('lie-sleep'));
     expect(note?.textContent).toMatch(/pajamas/);
+    // QA-015: announced as unavailable, with the note as the reason; Auto stays available.
+    expect(note?.id).toMatch(/\S/);
+    expect(document.getElementById(note?.id ?? '')).toBe(note);
+    for (const outfit of OUTFIT_IDS) {
+      expect(item(outfit).getAttribute('aria-disabled'), outfit).toBe('true');
+      expect(item(outfit).getAttribute('aria-describedby'), outfit).toBe(note?.id);
+    }
+    expect(item('auto').hasAttribute('aria-disabled')).toBe(false);
+
     item('beach').click();
     expect(picks).toEqual([]);
-    expect(sheet.hidden).toBe(true);
-    wardrobe.open();
+    expect(sheet.hidden).toBe(false);
+    vi.advanceTimersByTime(20);
+    expect(note?.hasAttribute('data-nudge')).toBe(true);
+
     item('auto').click();
     expect(picks).toEqual(['auto']);
+    expect(sheet.hidden).toBe(true);
+    vi.useRealTimers();
+  });
+
+  it('checks the pose again on a tap when it changed while the sheet was open', () => {
+    character = createCharacter(host, { reducedMotion: true });
+    character.setPose('sleepy');
+    const { wardrobe, sheet, item, note, picks } = setup();
+    wardrobe.open();
+    expect(item('beach').getAttribute('aria-disabled')).toBe('true');
+    // He stood up: the pick applies.
+    character.setPose('stand');
+    item('beach').click();
+    expect(picks).toEqual(['beach']);
+    expect(sheet.hidden).toBe(true);
+
+    wardrobe.open();
+    expect(item('hoodie').hasAttribute('aria-disabled')).toBe(false);
+    // He sat down to cook: the outfits lock, the note appears and nothing is picked.
+    character.setPose('cook');
+    item('hoodie').click();
+    expect(picks).toEqual(['beach']);
+    expect(sheet.hidden).toBe(false);
+    expect(note?.hidden).toBe(false);
+    expect(item('hoodie').getAttribute('aria-disabled')).toBe('true');
   });
 
   it('has a note for every special pose and none for stand', () => {

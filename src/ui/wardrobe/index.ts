@@ -16,6 +16,9 @@ type Choice = OutfitId | 'auto';
 /** `data-testid` of the note shown while a special pose keeps its outfit. */
 export const WARDROBE_NOTE_TEST_ID = 'wardrobe-note';
 
+/** Unique ids for the notes, so locked cards can point at theirs (`aria-describedby`). */
+let notes = 0;
+
 const POSE_NOTES: Partial<Record<PoseId, string>> = {
   sleepy: 'He is still in his pajamas while he wakes up.',
   cook: 'He keeps his chef outfit on while he cooks.',
@@ -115,10 +118,12 @@ export function createWardrobe(
   const sheet = createSheet(host, { testId: TEST_IDS.wardrobe, title: 'Wardrobe' });
   const note = document.createElement('p');
   note.className = 'sr-wardrobe__note';
+  note.id = `sr-wardrobe-note-${(notes += 1)}`;
   note.dataset.testid = WARDROBE_NOTE_TEST_ID;
   note.hidden = true;
   const noteText = document.createElement('span');
   note.append(moonGlyph(), noteText);
+  note.addEventListener('animationend', () => note.removeAttribute('data-nudge'));
   const grid = document.createElement('div');
   grid.className = 'sr-wardrobe__grid';
   const wrapper = document.createElement('div');
@@ -127,9 +132,41 @@ export function createWardrobe(
   sheet.body.append(wrapper);
   const buttons = new Map<Choice, HTMLButtonElement>();
 
+  /**
+   * Special poses keep their own outfit (ADR-018): the sheet shows the note, and the outfit cards are
+   * unavailable (`aria-disabled`, still focusable, described by the note); Auto stays available.
+   * Returns whether the cards are locked. Checked on open and again on every pick.
+   */
+  const lockForPose = (): boolean => {
+    const text = poseNote(activePose());
+    const locked = text !== null;
+    noteText.textContent = text ?? '';
+    note.hidden = !locked;
+    for (const [choice, button] of buttons) {
+      if (choice === 'auto') continue;
+      if (locked) {
+        button.setAttribute('aria-disabled', 'true');
+        button.setAttribute('aria-describedby', note.id);
+      } else {
+        button.removeAttribute('aria-disabled');
+        button.removeAttribute('aria-describedby');
+      }
+    }
+    return locked;
+  };
+
+  /** Points at the note when a locked card is tapped (restarts its short highlight). */
+  const nudgeNote = (): void => {
+    note.removeAttribute('data-nudge');
+    window.requestAnimationFrame(() => note.setAttribute('data-nudge', ''));
+  };
+
   const pick = (choice: Choice): void => {
-    // Special poses keep their own outfit (ADR-018): there only Auto changes anything.
-    if (choice === 'auto' || poseNote(activePose()) === null) opts.onPick(choice);
+    if (choice !== 'auto' && lockForPose()) {
+      nudgeNote();
+      return;
+    }
+    opts.onPick(choice);
     sheet.close();
   };
 
@@ -181,10 +218,7 @@ export function createWardrobe(
       for (const [choice, button] of buttons) {
         button.setAttribute('aria-pressed', String(choice === current));
       }
-      const text = poseNote(activePose());
-      noteText.textContent = text ?? '';
-      note.hidden = text === null;
-      grid.toggleAttribute('data-locked', text !== null);
+      lockForPose();
       sheet.open();
     },
     close: () => sheet.close(),
