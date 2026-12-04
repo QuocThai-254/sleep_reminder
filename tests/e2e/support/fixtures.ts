@@ -1,10 +1,11 @@
 /**
  * Shared Playwright fixtures (owner: session 06).
  *
- * Every test runs in the phone's time zone and locale and is guarded: it fails when the page sends a
- * request to a host other than 127.0.0.1/localhost (PROJECT §6), violates the CSP (ARCHITECTURE §10),
- * throws, or logs `console.error`. A recorder installed before the app starts (`window.__qa`) captures
- * in-page notifications (`sr:notify`, ARCHITECTURE §5.1), haptic ticks, browser-notification calls and
+ * Every test runs in the phone's time zone on an English device (the UI language follows the device
+ * language) and is guarded: it fails when the page sends a request to a host other than
+ * 127.0.0.1/localhost (PROJECT §6), violates the CSP (ARCHITECTURE §10), throws, or logs
+ * `console.error`. A recorder installed before the app starts (`window.__qa`) captures in-page
+ * notifications (`sr:notify`, ARCHITECTURE §5.1), haptic ticks, browser-notification calls and
  * permission prompts; the real APIs are not called, so no OS notification or prompt appears.
  */
 import { test as base, expect, type Page } from '@playwright/test';
@@ -81,7 +82,8 @@ function installRecorder(): void {
 
 export const test = base.extend<{ guard: Guard }>({
   timezoneId: TIME_ZONE,
-  locale: 'vi-VN',
+  // An English device: the UI language follows the device language, so language tests opt into vi-VN.
+  locale: 'en-US',
   guard: [
     async ({ page }, use) => {
       const external: string[] = [];

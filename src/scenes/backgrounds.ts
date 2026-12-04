@@ -137,18 +137,6 @@ export const NATIVE_LIGHTING: Readonly<Record<BackgroundId, LightingId>> = {
   'night-food-street': 'night',
 };
 
-/** English description for assistive technology. */
-export const BACKGROUND_LABELS: Readonly<Record<BackgroundId, string>> = {
-  'bedroom-morning': 'Bedroom in the morning sun',
-  'bedroom-night-lamp': 'Bedroom at night with the lamp on',
-  'bedroom-dark': 'Dark bedroom in the moonlight',
-  'street-morning': 'Quiet street in the morning',
-  office: 'Office',
-  cafe: 'Café',
-  kitchen: 'Home kitchen',
-  'night-food-street': 'Night street-food stall',
-};
-
 /**
  * Background for a place and light. The bedroom has one painting per lighting (the same room); the
  * other places have one painting, re-lit with a CSS tint when the lighting differs from `NATIVE_LIGHTING`.
