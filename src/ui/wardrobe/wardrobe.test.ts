@@ -202,10 +202,10 @@ describe('wardrobe sheet in Vietnamese', () => {
     character.setPose('lie-sleep');
     wardrobe.open();
     expect(note?.textContent).toBe(
-      'Anh ấy mặc đồ ngủ trong lúc ngủ. Đợi anh ấy đứng lên rồi thay đồ nhé.',
+      'Anh ấy đang ngủ nên vẫn mặc đồ ngủ. Đợi anh ấy đứng lên rồi thay đồ nhé.',
     );
     expect(poseNote('cook')).toBe(
-      'Anh ấy mặc đồ đầu bếp trong lúc nấu ăn. Đợi anh ấy đứng lên rồi thay đồ nhé.',
+      'Anh ấy đang nấu ăn nên mặc đồ đầu bếp. Đợi anh ấy đứng lên rồi thay đồ nhé.',
     );
 
     setLocale('en');
