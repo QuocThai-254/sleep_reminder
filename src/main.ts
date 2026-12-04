@@ -4,6 +4,7 @@
  */
 import './styles/base.css';
 import { parseDebugParams } from './app/params';
+import { claimSettingsChanges } from './app/settings-events';
 import { generateInstallSeed, sceneChanged, setStageHooks } from './app/stage';
 import { createCharacter } from './character';
 import type { NotificationPrefs, OutfitId, OutfitOverride, SceneState } from './contracts';
@@ -128,7 +129,23 @@ async function main(): Promise<void> {
     platform.haptics();
   });
 
-  // 6. Wardrobe and settings.
+  // 6. Wardrobe and settings. Another area that saves a setting held here announces it (§5.1): claim
+  // the event, then re-read the outfit pick or re-sync the notification plan.
+  claimSettingsChanges(window, {
+    outfitOverride() {
+      storage
+        .getSetting('outfitOverride')
+        .then((saved) => {
+          outfitOverride = saved ?? null;
+          tick();
+        })
+        .catch(report);
+    },
+    notificationPrefs() {
+      planSyncedAt = Number.NEGATIVE_INFINITY;
+      tick();
+    },
+  });
   const wardrobe = createWardrobe(shell.overlay, {
     current: () => outfitOverride?.outfit ?? 'auto',
     onPick(choice) {
