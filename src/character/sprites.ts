@@ -82,6 +82,32 @@ export function assetUrl(file: string): string {
   return url;
 }
 
+/** Longest wait for a decode; a slow or broken image then counts as loaded. */
+const DECODE_TIMEOUT_MS = 3000;
+
+/**
+ * Starts loading `url` off screen with the given fetch priority and decodes it. `ready` resolves
+ * once it is decoded, failed or after DECODE_TIMEOUT_MS; holding `image` keeps it in memory.
+ */
+export function loadImage(
+  url: string,
+  priority: 'high' | 'low',
+): { image: HTMLImageElement; ready: Promise<void> } {
+  const image = new Image();
+  image.decoding = 'async';
+  // Before `src`, so the request starts with this priority.
+  image.setAttribute('fetchpriority', priority);
+  image.src = url;
+  const ready =
+    typeof image.decode === 'function'
+      ? Promise.race([
+          image.decode().catch(() => undefined),
+          new Promise<void>((resolve) => window.setTimeout(resolve, DECODE_TIMEOUT_MS)),
+        ])
+      : Promise.resolve();
+  return { image, ready };
+}
+
 const FULL = SHEET.sprites.filter((sprite): sprite is FullSprite => sprite.layer === 'full');
 const PATCHES = SHEET.sprites.filter((sprite): sprite is PatchSprite => sprite.layer === 'patch');
 

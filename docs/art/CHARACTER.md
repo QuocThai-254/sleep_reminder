@@ -113,12 +113,15 @@ anchors and six zones, that every pose × outfit resolves, and that patches lie 
   so swaps never flicker; the hit-zone polygons (`data-zone`) come from the metadata at once.
 - Loading (AC9.2): nothing loads before the first `setPose`/`setOutfit`, and a cold start decodes
   only the sprite on screen (`fetchpriority="high"`). After its first frame is painted, the rest of
-  that pose and outfit (`warmUpList`: idle frames and patches first, then the hero reactions) loads
-  one image at a time in idle moments (`requestIdleCallback`, at the latest after 2 s) with low
-  priority; a pose or outfit change stops it. Until an image is decoded its effect is skipped (a
-  blink) or a generic version plays (a reaction). The wardrobe thumbnails load when the sheet first
-  opens. The first sprite on screen sets the performance mark `sr:character-shown`, for startup
-  measurements on a device (`performance.getEntriesByName('sr:character-shown')[0].startTime`).
+  that pose and outfit (`warmUpList`: idle frames and patches first, then the hero reactions) and
+  then the ten wardrobe thumbnails (`src/character/outfits.ts`, display order, once per app run)
+  load one image at a time in idle moments (`requestIdleCallback`, at the latest after 2 s) with low
+  priority. A pose or outfit change stops this queue; the next one starts with the new sprite's own
+  images and then the thumbnails still missing. Until an image is decoded its effect is skipped (a
+  blink) or a generic version plays (a reaction); the decoded thumbnails are kept, so the wardrobe
+  opens with its pictures from memory. The first sprite on screen sets the performance mark
+  `sr:character-shown`, for startup measurements on a device
+  (`performance.getEntriesByName('sr:character-shown')[0].startTime`).
 - Idle per pose: breathing and a small sway on the root (CSS `scale`/`rotate`, composited, stepped
   in sub-pixel increments); blinks and glances (patches); drowsy yawns, stretches and dozes; stirring
   (base/stir frames) with steam; typing bursts (patch); floating z's.
