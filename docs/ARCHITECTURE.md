@@ -39,7 +39,9 @@ index.html                     app host page with CSP
 public/                        static files (web manifest, sw.js for preview notifications, icons)
 src/main.ts                    composition root (01)
 src/contracts/                 shared types, ids and entry-point signatures (01; changes need supervisor approval)
-src/app/                       app controller: tick loop, wiring helpers (01)
+src/app/                       app controller: tick loop, wiring helpers, stored-setting guards (01)
+src/i18n/                      UI language core: active locale, device default, defineStrings, followLocale (01)
+src/<area>/strings.ts          each area's chrome strings in English and Vietnamese (owned by the area)
 src/ui/shell|bubble|toast/     layout, speech bubble, toast (01)
 src/core/                      pure logic: clock, rng, schedule, daily choices, planner, interactions (04)
 src/core/sleep/                sleep-onset detection, pure (05)
@@ -65,21 +67,27 @@ every entry point so `main.ts` never needs to change when an area replaces its s
 1. `platform = await createPlatform()` (web or android). Read `installSeed`, create it on first run
    (16 random bytes, hex) and store it.
 2. `clock = createClock()`; in the web preview with `?debug=1` the clock restores `debugClock` (offset, speed).
-3. `shell = createShell(#app)`, `sceneView = createSceneView(shell.stage)`,
+   Stored values are validated when read: an `outfitOverride` with an unknown outfit id or an unparseable `until`,
+   and a `debugClock` whose offset is not a finite number, count as none and are cleared (`src/app/outfit-override.ts`,
+   `src/app/debug-clock.ts`); a saved `language` this version does not know follows the device and stays saved.
+3. **Language**: `setLocale(resolveLocale(saved language))` (device default: the first of `navigator.languages`
+   that is `en` or `vi`, else English); `<html lang>` follows; `notifier.setChannelText?(…)` gets the channel
+   name and description in the active language at start and after every change.
+4. `shell = createShell(#app)`, `sceneView = createSceneView(shell.stage)`,
    `character = createCharacter(sceneView.characterSlot)`, `bubble`, `toast`.
-4. **Tick** every 1 s while the page is visible, and immediately on clock jumps, `visibilitychange` and app resume:
+5. **Tick** every 1 s while the page is visible, and immediately on clock jumps, `visibilitychange` and app resume:
    `state = resolveScene(clock.now(), seed)`; if the scene, location, lighting or pose changed →
    `sceneView.show(state)`, `character.setPose(state.pose)`; outfit = valid override (`until` > now) or
    `state.defaultOutfit` → `character.setOutfit(outfit)`. The web notifier also checks due items on each tick.
-5. **Interaction**: `character.onInteract(e)` → `decideInteraction(state, e, rng)` → `character.play(reaction)`,
+6. **Interaction**: `character.onInteract(e)` → `decideInteraction(state, e, rng)` → `character.play(reaction)`,
    `bubble.say(line)`, `platform.haptics()`.
-6. **Wardrobe**: picking an outfit stores `outfitOverride = { outfit, until: state.end }`; "Auto" stores `null`.
-7. **Notifications**: on start and on resume (at most every 10 min) `plan = buildPlan(now, PLAN_DAYS, seed, prefs)`
+7. **Wardrobe**: picking an outfit stores `outfitOverride = { outfit, until: state.end }`; "Auto" stores `null`.
+8. **Notifications**: on start and on resume (at most every 10 min) `plan = buildPlan(now, PLAN_DAYS, seed, prefs)`
    → `platform.notifier.sync(plan)`.
-8. **Sleep diary**: on start and on resume `runSleepDiary({ platform, clock })` (Android; no-op on web unless
+9. **Sleep diary**: on start and on resume `runSleepDiary({ platform, clock })` (Android; no-op on web unless
    synthetic events were injected through the debug panel).
-9. **Onboarding** when `onboardingDone` is not set (Android). **Debug panel** only on web with `?debug=1`.
-10. Pause all animation (`setPaused(true)`) while the page is hidden.
+10. **Onboarding** when `onboardingDone` is not set (Android). **Debug panel** only on web with `?debug=1`.
+11. Pause all animation (`setPaused(true)`) while the page is hidden.
 
 ## 5. Contracts (mirror of `src/contracts/`)
 ```ts
@@ -105,9 +113,16 @@ export interface SceneState {
 
 // outfit.ts
 export const OUTFIT_IDS = ['pajamas', 'casual-jacket', 'chef', 'hoodie', 'office', 'sporty',
-  'streetwear', 'ao-dai', 'beach', 'date-suit'] as const;
+  'streetwear', 'date-night', 'beach', 'suit'] as const;   // ao-dai removed, date-suit → suit (ADR-021)
 export interface OutfitMeta { id: OutfitId; label: string }           // English label
 export interface OutfitOverride { outfit: OutfitId; until: string }   // ISO instant (scene end)
+
+// i18n.ts (ADR-020)
+export const LOCALES = ['en', 'vi'] as const;
+export const DEFAULT_LOCALE: Locale = 'en';
+export const LANGUAGE_SETTING = 'language';   // SettingValues.language: Locale | null (null = follow the device)
+export interface StringCatalogs<E extends StringCatalog> { en: E; vi: { [K in keyof E]: string } }
+export interface Translate<E> { (key, ...values): string; catalogs: StringCatalogs<E> }   // `{name}` placeholders typed
 
 // interaction.ts
 export const ZONE_IDS = ['head', 'face', 'body', 'hand-left', 'hand-right', 'feet'] as const;
@@ -154,6 +169,7 @@ export interface SleepLogEntry {
 export interface SettingValues {
   installSeed: string; notificationPrefs: NotificationPrefs; outfitOverride: OutfitOverride | null;
   onboardingDone: boolean; planSyncedAt: string; debugClock: { offsetMs: number; speed: number } | null;
+  language: Locale | null;
 }
 export type SettingKey = keyof SettingValues;
 export interface StoragePort {
@@ -177,6 +193,7 @@ export interface NotifierPort {
   sync(plan: readonly PlannedNotification[]): Promise<{ scheduled: number; cancelled: number }>; // idempotent
   showNow(n: { title: string; body: string; category: NotificationCategory }): Promise<void>;
   checkDue?(now: Date): void;    // web only: fire due items as toast + browser notification
+  setChannelText?(text: { name: string; description: string }): Promise<void>;   // Android only: channel in the UI language
 }
 export interface ScreenEventsPort {
   status(): Promise<{ supported: boolean; granted: boolean }>;
@@ -239,6 +256,12 @@ export function runOnboarding(host: HTMLElement, deps: { platform: Platform }): 
 export function createShell(root: HTMLElement): { stage: HTMLElement; overlay: HTMLElement; toolbar: HTMLElement };
 export function createBubble(host: HTMLElement): { say(text: string, ms?: number): void; clear(): void };
 export function createToast(host: HTMLElement): { show(title: string, body: string): void };
+// i18n (01)
+export function getLocale(): Locale; export function setLocale(locale: Locale): void;
+export function followLocale(render: (locale: Locale) => void): () => void;   // runs now and after each change
+export function deviceLocale(preferred?: readonly string[]): Locale;
+export function resolveLocale(saved: unknown, device?: Locale): Locale;
+export function defineStrings<E>(catalogs: StringCatalogs<E>): Translate<E>;   // only in src/<area>/strings.ts
 ```
 
 ### 5.1 Cross-area conventions
@@ -247,8 +270,17 @@ export function createToast(host: HTMLElement): { show(title: string, body: stri
   and shows the toast. Areas never import the toast directly.
 - **Settings changes:** an area that changes a setting held in memory by `main.ts` dispatches the cancelable
   `SETTINGS_CHANGED_EVENT` (`'sr:settings-changed'`, `detail: { key: SettingKey }`); `main.ts` claims it with
-  `preventDefault()` and re-reads `outfitOverride` (then ticks) or re-syncs the plan for `notificationPrefs`.
-  If nobody claims it, the sender applies its own fallback.
+  `preventDefault()` and re-reads `outfitOverride` (then ticks), re-syncs the plan for `notificationPrefs`, or
+  applies `language` (`setLocale`, `<html lang>`, channel text). If nobody claims it, the sender applies its own
+  fallback (for `language`: `setLocale(choice)`).
+- **UI language (ADR-020):** every user-visible chrome string (text, aria-label, title, alt) comes from the area's
+  `src/<area>/strings.ts` (`export const t = defineStrings({ en, vi })`; `defineStrings` is imported nowhere else)
+  and is written inside `followLocale(() => …)`, whose stop function runs in `destroy()`. `src/i18n/catalogs.test.ts`
+  scans every catalog: a missing, empty or extra key, different placeholders, or "bạn" in Vietnamese fails the
+  build. Vietnamese chrome avoids second-person pronouns and calls the character "anh ấy". Vietnamese content shown
+  inside English chrome (the character's lines, notification texts, "khò khò") carries `lang="vi"`. Dates and
+  numbers use `Intl` with `getLocale()`. Not translated: the debug panel and the app name. The e2e suite runs as an
+  English device (`locale: 'en-US'`); language tests set their own context locale.
 - **Character placement:** the character SVG uses `viewBox="0 0 400 600"` in every pose, ground contact at
   (200, 590). `lie-sleep` draws the figure horizontally in the lower half (head and pillow on the left, blanket
   included); `sit-laptop` draws him seated (seat at y ≈ 440) with the laptop included; `cook` includes the ladle and
@@ -271,15 +303,20 @@ export function createToast(host: HTMLElement): { show(title: string, body: stri
 - **Wardrobe rule (decision 2026-12-04):** an outfit pick is shown in the `stand` pose until the scene ends; special
   poses (`sleepy`, `cook`, `sit-laptop`, `lie-sleep`) keep their own outfit: while one is active the wardrobe sheet
   shows `data-testid="wardrobe-note"` and does not call `onPick`.
-- **Design tokens:** all UI uses the shared tokens in `src/styles/base.css` (`--sr-color-*`, `--sr-radius-*`,
-  `--sr-shadow-*`, `--sr-space-*`, `--sr-text-*`, `--sr-duration-*`, `--sr-ease-out`, `--sr-z-*`, `--sr-safe-*`) and the
-  Nunito font (`src/styles/fonts.css`, latin + vietnamese subsets); no raw colours or sizes in area CSS.
+- **Design tokens:** all UI chrome (toolbar, sheets, wardrobe, settings, bubble, toasts, onboarding, diary) uses the
+  shared tokens in `src/styles/base.css` (`--sr-color-*`, `--sr-radius-*`, `--sr-shadow-*`, `--sr-space-*`,
+  `--sr-text-*`, `--sr-leading-*`, `--sr-border-*`, `--sr-icon-*`, `--sr-duration-*`, `--sr-ease-out`, `--sr-z-*`,
+  `--sr-safe-*`, `--sr-hover-lift`, `--sr-top-clearance`, plus component metrics such as `--sr-toolbar-*`,
+  `--sr-sheet-*`, `--sr-bubble-*`, `--sr-toast-*`) and the Nunito font (`src/styles/fonts.css`, latin + vietnamese
+  subsets); no raw colours or pixel sizes in chrome CSS (`src/styles/tokens.test.ts` enforces it for shell, bubble
+  and toast). Art layers (scene overlays, character effects) keep their painted colours and board-relative units.
 - **Sprites and placement (02 ↔ 03):** `src/assets/character/sprites.json` describes every sprite (full figures per
   pose/outfit, hero reaction variants, blink/glance/typing patches, wardrobe thumbnails) with its frame, ground contact,
   face anchors and hit zones. `sit-laptop`: cross-legged ON the bed, the crossed legs on the mattress front-top edge
   at y = 590 of the character viewBox (figure bounds x 69–320, y 193–590, laptop on the lap). `cook`: pot bottom at
   y ≈ 431; the scene's foreground counter edge sits at 428 so the pot rests on it. `src/assets/scenes/scenes.json`
-  holds clock centre/radius, safe area, floor line, bed area and counter line per background.
+  holds clock centre/radius, safe area, floor line, bed area and counter line per background, and its ambient
+  effects (`fx`: glow, beam, bulbs, steam, traffic, sweep, leaves masked by a light map, cyclist).
 - **Test hooks added by the areas:** `data-reaction="<ReactionId>"` on the character root while a reaction plays;
   a visually hidden `<time data-testid="scene-clock" datetime="YYYY-MM-DDTHH:MM">HH:MM</time>` placed over the painted
   clock face (local date-time).
@@ -455,6 +492,16 @@ Some OEM ROMs may omit keyguard events; the no-lock heuristic then applies.
 | APK | ≤ 15 MB |
 | Cold start (Android, mid-range) | ≤ 2 s to first scene frame |
 
+Cold start design (AC9.2): the first frame needs only the current painting (plus the kitchen counter) and the
+character sprite on screen, both fetched with `fetchpriority="high"`; the first painting appears without a fade.
+Nothing of the character loads before the first `setPose`/`setOutfit`. After that frame, at idle moments and one
+image at a time: the scene's ambient overlays (light maps imported with `?no-inline`, the cyclist), then the
+character's patches and idle frames, hero reaction variants and finally the wardrobe thumbnails (once per run);
+the next scenes' paintings are prefetched only in a scene's last 3 minutes (decoded only when the next place is
+certain). Ambient effects avoid per-frame filters (the leaf shadows use pre-softened gradients; an SVG blur cost
+half the frame rate). `performance.mark('sr:character-shown')` marks the first sprite on screen; the e2e check
+E-MOT-06 keeps the first painted frame under 2.5 s at 4× CPU throttle (measured ≈ 0.6–0.9 s on a desktop).
+
 ## 12. Configuration, build and deployment
 - npm scripts: `dev` (Vite on 127.0.0.1:5173), `build`, `preview` (127.0.0.1:4173), `lint`, `format`,
   `format:check`, `typecheck`, `test`, `e2e`, `check:denylist`, `check:lockfile`, `check:size`, `verify`
@@ -497,7 +544,7 @@ Some OEM ROMs may omit keyguard events; the no-lock heuristic then applies.
 | 006 | Local-only IndexedDB via `idb`; no backend; no INTERNET permission if possible | Privacy, zero cost; SQLite plugin rejected as heavier |
 | 007 | GitHub Actions (CI, APK) + GitHub Releases on the public repository; web review on localhost only | Free; owner decision 2026-12-04: no public web hosting (a GitHub Pages site was enabled briefly and removed) |
 | 008 | `omit-lockfile-registry-resolved=true` and a lockfile guard | Dev machine uses an internal npm proxy; CI uses the public registry; no internal hosts in tracked files |
-| 009 | English repository and UI chrome; Vietnamese character/notification content, owner sentences verbatim | Owner rule + owner-specified content |
+| 009 | English repository and UI chrome; Vietnamese character/notification content, owner sentences verbatim | Owner rule + owner-specified content; the chrome became switchable English/Vietnamese with ADR-020 |
 | 010 | One worktree and branch per session; session 01 integrates by merge; supervisor reviews, QA validates the exact SHA, supervisor pushes by SHA | Parallel work without a shared index; nothing unreviewed reaches `main` |
 | 011 | 00:00–00:20 extends night-chill | Gap in the owner's timeline |
 | 012 | Outfit override lasts until the next scene boundary | Time-of-day looks stay meaningful; easy to change |
@@ -508,3 +555,5 @@ Some OEM ROMs may omit keyguard events; the no-lock heuristic then applies.
 | 017 | Raster art generated from the owner-approved concept (character sprites per pose/outfit + hero reaction variants, backgrounds per location with lighting edits), animated in code (transforms, overlays, variant swaps) | Owner decision 2026-12-04 ("hãy làm đẹp hơn"); quality and likeness; cost: a few MB of WebP instead of tens of KB of SVG |
 | 018 | Wardrobe picks show only in the `stand` pose; special poses keep their outfit | Raster art per pose; avoids 40 extra sprites; most of the waking day uses `stand` |
 | 019 | Request the VIBRATE permission | `navigator.vibrate` in the Android WebView needs it for AC4.4 haptics; normal permission, granted at install, no prompt |
+| 020 | UI language switchable English / Vietnamese: a small in-house core (`src/i18n`) with typed per-area catalogs, device default, saved choice, live re-render; character lines, notification texts and the debug panel stay as they are | Owner request 2026-12-04; supersedes the English-only chrome of ADR-009. A library (i18next etc.) was rejected: two languages and a few hundred strings do not justify ~40 KB; typed catalogs make a missing translation a compile error |
+| 021 | Outfits changed to the owner's feedback: `ao-dai` removed, `date-suit` renamed `suit` (no rose, no tie), new `date-night`; still ten. Stored values with an unknown outfit id are treated as none and cleared | Owner feedback 2026-12-04; a wardrobe pick lasts only until its scene ends, so clearing loses nothing; an unknown saved `language` instead stays saved (it may come from a newer version) |

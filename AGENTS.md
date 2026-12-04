@@ -4,9 +4,12 @@ Read this file, `docs/PROJECT.md`, `docs/ARCHITECTURE.md` and `docs/PROGRESS.md`
 The supervisor plans, reviews, integrates and pushes. Child sessions write code, tests and docs.
 
 ## 1. Language
-- Everything in the repository is English: code, comments, docs, UI chrome (buttons, labels, settings), commit messages.
-- Exception (ADR-009): the character's speech lines and the notification texts are Vietnamese content.
-  The owner's sentences are copied **verbatim** (same spelling, slang and casing; only trailing whitespace trimmed).
+- Everything in the repository is English: code, comments, docs, commit messages, and the English UI chrome.
+- Exceptions: the character's speech lines and the notification texts are Vietnamese content (ADR-009); the
+  owner's sentences are copied **verbatim** (same spelling, slang and casing; only trailing whitespace trimmed).
+  The UI chrome also has a Vietnamese version (ADR-020): every chrome string lives in the area's
+  `src/<area>/strings.ts` in both languages and is rendered inside `followLocale`; no hard-coded chrome text
+  elsewhere. Vietnamese chrome: short and natural, no second-person pronoun ("bạn"), the character is "anh ấy".
 - Talk to the owner in Vietnamese when they write to you directly.
 
 ## 2. Ownership
@@ -38,6 +41,9 @@ Show that every new guard, check or test fails without the fix (run it against t
 ## 7. Data and upgrade safety
 - IndexedDB changes come with a version bump and an additive migration, plus a test that opens the previous version with data, upgrades and finds the data intact.
 - Never delete or rename a store or field that holds user data. Old app versions must not be able to destroy new data.
+- Validate stored values when reading them: a value this version cannot use is treated as none. Clear it only when
+  it is short-lived (a wardrobe pick, the debug clock); keep a value a newer version may have written (e.g. an
+  unknown `language`).
 - Notification ids and day keys are part of the contract; do not change their format.
 
 ## 8. Git
