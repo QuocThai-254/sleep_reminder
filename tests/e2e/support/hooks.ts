@@ -1,10 +1,9 @@
 /**
  * Test hooks used by the e2e suite (owner: session 06).
  *
- * `TEST_IDS` is the contract (src/contracts/conventions.ts, ARCHITECTURE §5.1). `AREA_HOOKS` and
- * `DEBUG_HOOKS` are hooks an area shipped outside the contract (read from its code). `PROPOSED_HOOKS`
- * are hooks QA asked the supervisor for, for features that have not landed; the tests that use them
- * are marked `notLanded`. Rename here if the final ids differ.
+ * `TEST_IDS` is the contract (src/contracts/conventions.ts, ARCHITECTURE §5.1). `AREA_HOOKS`,
+ * `DEBUG_HOOKS`, `SCENE_HOOKS` and `CHARACTER_HOOKS` are hooks an area shipped outside the contract
+ * (read from its code), most of them at QA's request. Rename here if an id changes.
  */
 import type { NotificationCategory, SceneId } from '../../../src/contracts/index.ts';
 
@@ -61,11 +60,10 @@ export const SCENE_HOOKS = {
   sceneClock: 'scene-clock',
 } as const;
 
-/** Requested by QA and approved by the supervisor (2026-12-04); not shipped yet. */
-export const PROPOSED_HOOKS = {
-  /** Wardrobe (02): the note shown in special poses (ADR-018). */
+/** Shipped by session 02 (T23, T24): src/character, src/ui/wardrobe. */
+export const CHARACTER_HOOKS = {
+  /** Attribute on the character root while a reaction plays: `data-reaction="<id>"`. */
+  reactionAttribute: 'data-reaction',
+  /** The note of the wardrobe sheet in special poses, where picks are ignored (ADR-018). */
   wardrobeNote: 'wardrobe-note',
 } as const;
-
-/** Attribute set on the character root while a reaction plays (02, T23): `data-reaction="<id>"`. */
-export const PROPOSED_REACTION_ATTRIBUTE = 'data-reaction';

@@ -58,8 +58,9 @@ export const bubble = (page: Page): Locator => page.getByTestId(TEST_IDS.bubble)
 export async function openApp(page: Page, opts: AppOptions = {}): Promise<Locator> {
   await page.goto(appUrl(opts));
   const root = stage(page);
-  await expect(root).toHaveAttribute('data-scene', /.+/);
-  await expect(character(page)).toBeVisible();
+  // The first paint waits for IndexedDB and the painting; a shared machine can be busy.
+  await expect(root).toHaveAttribute('data-scene', /.+/, { timeout: 15_000 });
+  await expect(character(page)).toBeVisible({ timeout: 15_000 });
   return root;
 }
 
@@ -73,13 +74,54 @@ export interface StageHooks {
 
 /** The stage test hooks (ARCHITECTURE §5.1). */
 export async function stageHooks(page: Page): Promise<StageHooks> {
-  return stage(page).evaluate((element) => ({
-    scene: element.getAttribute('data-scene'),
-    location: element.getAttribute('data-location'),
-    lighting: element.getAttribute('data-lighting'),
-    pose: element.getAttribute('data-pose'),
-    outfit: element.getAttribute('data-outfit'),
-  }));
+  // Reads the DOM directly: no waiting when the stage is missing (an app that failed to start).
+  return page.evaluate((testId) => {
+    const element = document.querySelector(`[data-testid="${testId}"]`);
+    const read = (name: string): string | null => element?.getAttribute(name) ?? null;
+    return {
+      scene: read('data-scene'),
+      location: read('data-location'),
+      lighting: read('data-lighting'),
+      pose: read('data-pose'),
+      outfit: read('data-outfit'),
+    };
+  }, TEST_IDS.stage);
+}
+
+/**
+ * Waits until the stage is painted: every hook set, the painting (an image covering at least half of
+ * the stage) loaded, the character showing a sprite, and no one-off transition (the fade-in) running.
+ */
+export async function waitForPaintedStage(page: Page, timeout = 15_000): Promise<void> {
+  await page.waitForFunction(
+    ({ stageId, characterId }) => {
+      const root = document.querySelector(`[data-testid="${stageId}"]`);
+      const figure = document.querySelector(`[data-testid="${characterId}"]`);
+      if (!root || !figure) return false;
+      const hooks = ['data-scene', 'data-location', 'data-lighting', 'data-pose', 'data-outfit'];
+      if (!hooks.every((name) => root.hasAttribute(name))) return false;
+      const area = (node: Element): number => {
+        const box = node.getBoundingClientRect();
+        return box.width * box.height;
+      };
+      const paintings = [...root.querySelectorAll('img')].filter(
+        (img) => area(img) >= 0.5 * area(root),
+      );
+      if (paintings.length === 0 || paintings.some((img) => !img.complete || !img.naturalWidth))
+        return false;
+      if (![...figure.querySelectorAll('img, image')].some((sprite) => area(sprite) > 0))
+        return false;
+      return document
+        .getAnimations()
+        .every(
+          (animation) =>
+            animation.playState !== 'running' ||
+            animation.effect?.getComputedTiming().iterations === Infinity,
+        );
+    },
+    { stageId: TEST_IDS.stage, characterId: TEST_IDS.character },
+    { timeout },
+  );
 }
 
 /** Marks the current document; {@link expectSameDocument} fails after a reload or navigation. */
@@ -156,8 +198,14 @@ export const SCENES: Record<SceneId, SceneExpectation> = {
 
 /** Asserts that the stage hooks show `scene` with a look PROJECT §3 allows. */
 export async function expectScene(page: Page, scene: SceneId): Promise<StageHooks> {
-  await expect(stage(page)).toHaveAttribute('data-scene', scene);
-  const hooks = await stageHooks(page);
+  // Every check uses one snapshot of the hooks: at debug speed the scene can change between reads.
+  let hooks = await stageHooks(page);
+  await expect
+    .poll(async () => (hooks = await stageHooks(page)).scene, {
+      message: `scene ${scene}`,
+      timeout: 10_000,
+    })
+    .toBe(scene);
   const expected = SCENES[scene];
   const location = hooks.location as LocationId;
   expect(expected.locations, `location of ${scene}`).toContain(location);

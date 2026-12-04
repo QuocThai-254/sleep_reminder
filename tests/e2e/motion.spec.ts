@@ -1,13 +1,22 @@
 /**
  * Motion (owner: session 06): PROJECT AC3.3 (frame rate, pause while hidden), AC3.4 (reduced
- * motion) and AC6.1 (ambient animation in every place). Measured on the rendered result, so they hold
- * for any animation technique.
- * The frame-rate test is slow and sensitive to machine load: it runs only with `QA_PERF=1` and one
- * worker (docs/qa/README.md).
+ * motion), AC6.1 (ambient animation in every place) and a web proxy of AC9.2 (cold start). Measured
+ * on the rendered result, so they hold for any animation technique.
+ * The frame-rate and cold-start tests are slow and sensitive to machine load: they run only with
+ * `QA_PERF=1` and one worker (docs/qa/README.md).
  */
 import type { Page } from '@playwright/test';
 import type { SceneId } from '../../src/contracts/index.ts';
-import { DAY, SCENE_TIMES, openApp, stage } from './support/app';
+import { TEST_IDS } from '../../src/contracts/index.ts';
+import {
+  DAY,
+  SCENE_TIMES,
+  TIME_ZONE,
+  local,
+  openApp,
+  stage,
+  waitForPaintedStage,
+} from './support/app';
 import { expect, setPageHidden, test } from './support/fixtures';
 import { Gestures, requireZonePoint } from './support/gestures';
 import { characterDisplacement, measureFps, screenshotChanges } from './support/motion';
@@ -120,20 +129,9 @@ test.describe('ambient animation (AC6.1)', () => {
 test.describe('animation while hidden (AC3.3)', () => {
   test('E-MOT-03 every animation pauses while the app is hidden', async ({ page }) => {
     await openApp(page, { at: `${DAY}T19:30` });
-    // One-off transitions end first (the painted background fades in once it is decoded, later under
-    // load); the pause is about the looping animations.
-    await page.waitForFunction(
-      () =>
-        document
-          .getAnimations()
-          .every(
-            (animation) =>
-              animation.playState !== 'running' ||
-              animation.effect?.getComputedTiming().iterations === Infinity,
-          ),
-      undefined,
-      { timeout: 5_000 },
-    );
+    // The painting fades in once decoded (later under load); the pause is about the looping
+    // animations, so wait until the stage is painted and one-off transitions have ended.
+    await waitForPaintedStage(page);
     await setPageHidden(page, true);
     await page.waitForTimeout(300);
     const changes = await screenshotChanges(page, stage(page), 4, 400);
@@ -165,6 +163,128 @@ test.describe('frame rate (AC3.3) @perf', () => {
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
       test.info().annotations.push({ type: 'fps', description: `${scene}: ${fps.toFixed(1)}` });
       expect(fps).toBeGreaterThanOrEqual(55);
+    });
+  }
+});
+
+interface StartupState {
+  /** Hooks set, the painting decoded and a sprite shown. */
+  ready?: boolean;
+  /** The same, and no one-off transition (the fade-in) running. */
+  settled?: boolean;
+  pending?: boolean;
+}
+
+/**
+ * Runs before the app and flags when the stage is first painted and when it has settled. The times are
+ * taken outside the page: `context.clock` also fakes `performance` in the page.
+ */
+function startupProbe({ stageId, characterId }: { stageId: string; characterId: string }): void {
+  const state: StartupState = {};
+  (window as unknown as { __qaStartup: StartupState }).__qaStartup = state;
+  const area = (node: Element): number => {
+    const box = node.getBoundingClientRect();
+    return box.width * box.height;
+  };
+  const check = (): void => {
+    const root = document.querySelector(`[data-testid="${stageId}"]`);
+    const figure = document.querySelector(`[data-testid="${characterId}"]`);
+    if (state.ready === undefined && !state.pending && root && figure) {
+      const hooks = ['data-scene', 'data-location', 'data-lighting', 'data-pose', 'data-outfit'];
+      const paintings = [...root.querySelectorAll('img')].filter(
+        (img) => area(img) >= 0.5 * area(root),
+      );
+      const painted =
+        hooks.every((name) => root.hasAttribute(name)) &&
+        [...figure.querySelectorAll('img, image')].some((sprite) => area(sprite) > 0) &&
+        paintings.length > 0 &&
+        paintings.every((img) => img.complete && img.naturalWidth > 0);
+      if (painted) {
+        state.pending = true;
+        void Promise.all(paintings.map((img) => img.decode().catch(() => undefined))).then(() => {
+          state.ready = true;
+        });
+      }
+    }
+    const transitions = document
+      .getAnimations()
+      .some(
+        (animation) =>
+          animation.playState === 'running' &&
+          animation.effect?.getComputedTiming().iterations !== Infinity,
+      );
+    if (state.ready !== undefined && !transitions) {
+      state.settled = true;
+      return;
+    }
+    requestAnimationFrame(check);
+  };
+  requestAnimationFrame(check);
+}
+
+test.describe('cold start (AC9.2) @perf', () => {
+  test.skip(process.env.QA_PERF !== '1', 'Run with QA_PERF=1 and --workers=1.');
+
+  /** Web proxy of AC9.2 on a slow phone (supervisor, 2026-12-04): 4× CPU throttling, 390 × 844. */
+  const BUDGET_MS = 2_500;
+  /** Cold starts per scene; the median is checked (a shared machine adds noise). */
+  const RUNS = 5;
+
+  for (const { time, scene } of [
+    { time: '09:30', scene: 'morning' },
+    { time: '19:30', scene: 'evening' },
+  ] as const) {
+    test(`E-MOT-06 ${scene}: a cold start paints the scene and the character within 2.5 s`, async ({
+      browser,
+    }, testInfo) => {
+      test.setTimeout(180_000);
+      const runs: { ready: number; settled: number }[] = [];
+      const flagged = (key: string): boolean =>
+        (window as unknown as { __qaStartup?: Record<string, boolean | undefined> }).__qaStartup?.[
+          key
+        ] === true;
+      for (let run = 0; run < RUNS; run++) {
+        // A new context each time: empty cache and empty IndexedDB, as on a first start.
+        const context = await browser.newContext({
+          baseURL: testInfo.project.use.baseURL,
+          viewport: { width: 390, height: 844 },
+          isMobile: true,
+          hasTouch: true,
+          locale: 'vi-VN',
+          timezoneId: TIME_ZONE,
+        });
+        await context.clock.setFixedTime(local(`${DAY}T${time}`));
+        await context.addInitScript(startupProbe, {
+          stageId: TEST_IDS.stage,
+          characterId: TEST_IDS.character,
+        });
+        const page = await context.newPage();
+        const errors: string[] = [];
+        page.on('pageerror', (error) => errors.push(error.message));
+        const cdp = await context.newCDPSession(page);
+        await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+        // Wall-clock time from the navigation request, polled every 20 ms.
+        const started = Date.now();
+        await page.goto('./', { waitUntil: 'commit' });
+        const wait = { timeout: 60_000, polling: 20 };
+        await page.waitForFunction(flagged, 'ready', wait);
+        const ready = Date.now() - started;
+        await page.waitForFunction(flagged, 'settled', wait);
+        const settled = Date.now() - started;
+        await expect(stage(page)).toHaveAttribute('data-scene', scene);
+        expect(errors, 'page errors').toEqual([]);
+        runs.push({ ready, settled });
+        await context.close();
+      }
+      const summary =
+        `${scene}: painted ${runs.map((r) => r.ready).join(', ')} ms; ` +
+        `settled (fade-in done) ${runs.map((r) => r.settled).join(', ')} ms`;
+      testInfo.annotations.push({ type: 'cold start', description: summary });
+      console.log(`E-MOT-06 ${summary}`);
+      const median = runs.map((r) => r.ready).sort((a, b) => a - b)[Math.floor(RUNS / 2)] ?? NaN;
+      expect(median, `median of ${RUNS} cold starts to a painted scene (ms)`).toBeLessThanOrEqual(
+        BUDGET_MS,
+      );
     });
   }
 });

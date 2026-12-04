@@ -37,6 +37,7 @@ test.describe('scene per time (PROJECT §3, AC1.1)', () => {
   }
 
   test('E-SCN-02 every boundary minute of AC1.1 shows the right scene', async ({ page }) => {
+    test.slow(); // sixteen page loads, each with its painting
     const cases: readonly [string, SceneId][] = [
       ['00:00', 'night-chill'],
       ['00:19', 'night-chill'],
