@@ -9,19 +9,19 @@ import type {
   NotificationPrefs,
   Platform,
   SettingKey,
+  SettingsChangedEventDetail,
 } from '../../contracts';
-import { NOTIFICATION_CATEGORIES, PLAN_DAYS, TEST_IDS } from '../../contracts';
+import {
+  NOTIFICATION_CATEGORIES,
+  PLAN_DAYS,
+  SETTINGS_CHANGED_EVENT,
+  TEST_IDS,
+} from '../../contracts';
 import { MESSAGES, NOTIFICATION_TITLES } from '../../content';
 import { buildPlan } from '../../core';
 import { mountDiary } from '../diary';
 import { createSheet } from '../shell';
 import './settings.css';
-
-/**
- * Window event announcing a setting that main.ts keeps in memory (cancelable; main.ts calls
- * `preventDefault()` when it applied the change). Mirrors SETTINGS_CHANGED_EVENT of the contracts.
- */
-export const SETTINGS_CHANGED_EVENT = 'sr:settings-changed';
 
 export const CATEGORY_ROWS: Readonly<
   Record<NotificationCategory, { label: string; detail: string }>
@@ -60,10 +60,11 @@ function section(title: string): { root: HTMLElement; card: HTMLElement } {
   return { root, card };
 }
 
-/** Dispatches the change; `true` when main.ts claimed it. */
+/** Dispatches the change (ARCHITECTURE §5.1); `true` when main.ts claimed it with preventDefault(). */
 function announce(key: SettingKey): boolean {
+  const detail: SettingsChangedEventDetail = { key };
   return !window.dispatchEvent(
-    new CustomEvent(SETTINGS_CHANGED_EVENT, { detail: { key }, cancelable: true }),
+    new CustomEvent(SETTINGS_CHANGED_EVENT, { detail, cancelable: true }),
   );
 }
 
@@ -187,7 +188,10 @@ export function mountSettings(
 
   async function refresh(): Promise<void> {
     const prefs = (await storage.getSetting('notificationPrefs')) ?? ALL_ON;
-    for (const category of NOTIFICATION_CATEGORIES) switches[category].checked = prefs[category];
+    // A switch missing from older saved prefs counts as on, like in the planner.
+    for (const category of NOTIFICATION_CATEGORIES) {
+      switches[category].checked = prefs[category] !== false;
+    }
 
     const permission = await notifier.permission();
     allowButton.hidden = permission !== 'prompt';

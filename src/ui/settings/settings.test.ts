@@ -10,9 +10,9 @@ import type {
   SleepLogEntry,
   StoragePort,
 } from '../../contracts';
-import { NOTIFICATION_CATEGORIES } from '../../contracts';
+import { NOTIFICATION_CATEGORIES, SETTINGS_CHANGED_EVENT } from '../../contracts';
 import { MESSAGES, NOTIFICATION_TITLES } from '../../content';
-import { mountSettings, page, SETTINGS_CHANGED_EVENT } from './index';
+import { mountSettings, page } from './index';
 
 function fakeStorage(initial: Partial<SettingValues> = {}): StoragePort {
   const settings: Partial<SettingValues> = { ...initial };
@@ -131,6 +131,19 @@ describe('settings', () => {
     expect(q<HTMLInputElement>('notify-lunch').checked).toBe(false);
     expect(q<HTMLInputElement>('notify-afternoon').getAttribute('role')).toBe('switch');
     expect(q('app-version').textContent).toMatch(/^v\d+\.\d+\.\d+/);
+  });
+
+  it('shows a switch missing from older saved prefs as on', async () => {
+    const { settings, q } = setup({
+      settings: {
+        notificationPrefs: { lunch: false } as unknown as SettingValues['notificationPrefs'],
+      },
+    });
+    settings.open();
+    await settle();
+    expect(q<HTMLInputElement>('notify-morning').checked).toBe(true);
+    expect(q<HTMLInputElement>('notify-lunch').checked).toBe(false);
+    expect(q<HTMLInputElement>('notify-afternoon').checked).toBe(true);
   });
 
   it('turning a category off saves it and resyncs the plan when main.ts does not claim the change', async () => {
