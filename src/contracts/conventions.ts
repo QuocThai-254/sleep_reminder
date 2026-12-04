@@ -1,5 +1,6 @@
 /** Cross-area conventions (ARCHITECTURE §5.1) as typed constants. */
 import type { NotificationCategory } from './notifications';
+import type { SettingKey } from './storage';
 
 /**
  * Window event dispatched by the web notifier for in-page notifications (due items and `showNow`).
@@ -13,9 +14,23 @@ export interface NotifyEventDetail {
   category: NotificationCategory;
 }
 
+/**
+ * Window event an area dispatches, with `cancelable: true`, after it saved a setting that `main.ts`
+ * holds in memory. `main.ts` claims it with `preventDefault()` and applies the change: it re-reads
+ * `outfitOverride` (then ticks) or re-syncs the notification plan for `notificationPrefs`. When
+ * `dispatchEvent` returns `true`, nobody claimed it and the sender applies its own fallback.
+ */
+export const SETTINGS_CHANGED_EVENT = 'sr:settings-changed';
+
+export interface SettingsChangedEventDetail {
+  /** The setting that was saved to storage before the event was dispatched. */
+  key: SettingKey;
+}
+
 declare global {
   interface WindowEventMap {
     'sr:notify': CustomEvent<NotifyEventDetail>;
+    'sr:settings-changed': CustomEvent<SettingsChangedEventDetail>;
   }
 }
 
