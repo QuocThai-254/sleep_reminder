@@ -1,19 +1,92 @@
-/* Global tokens and resets (session 01). Pastel, cute, mobile-first; system fonts only. */
+/* Design system (session 01): tokens shared by every area, the app font and global resets.
+   Use the semantic tokens (--sr-color-*, --sr-radius-*, --sr-shadow-*, --sr-space-*, --sr-text-*,
+   --sr-duration-*, --sr-ease-*) rather than raw palette steps, and never hard-code colours that the
+   palette already has. Warm pastel palette matching the approved concept art: cream background,
+   soft pink accent, peach, mint, lavender and dark-brown text like the art outlines. */
+@import './fonts.css';
 
 :root {
+  /* Palette */
+  --sr-cream-50: #fffbf5;
+  --sr-cream-100: #fff4e6;
+  --sr-cream-200: #fbe8d3;
+  --sr-pink-50: #fff4f7;
+  --sr-pink-100: #ffe4ec;
+  --sr-pink-200: #ffcedb;
+  --sr-pink-400: #f59ab3;
+  --sr-pink-600: #d9688b;
+  --sr-peach-100: #ffeadd;
+  --sr-peach-200: #ffd5bf;
+  --sr-peach-400: #f7ab83;
+  --sr-mint-100: #e2f5eb;
+  --sr-mint-200: #c7ecd9;
+  --sr-mint-400: #84cca7;
+  --sr-lavender-100: #f1ecfc;
+  --sr-lavender-200: #ded4f7;
+  --sr-lavender-400: #b29de6;
+  --sr-brown-900: #4a3226;
+  --sr-brown-600: #7d6052;
+  --sr-brown-400: #a88b7a;
+  --sr-white: #ffffff;
+
+  /* Semantic colours */
+  --sr-color-bg: var(--sr-cream-50);
+  --sr-color-surface: rgb(255 253 249 / 0.97);
+  --sr-color-surface-solid: #fffdf9;
+  --sr-color-text: var(--sr-brown-900);
+  --sr-color-text-soft: var(--sr-brown-600);
+  --sr-color-outline: var(--sr-brown-900);
+  --sr-color-accent: var(--sr-pink-400);
+  --sr-color-accent-strong: var(--sr-pink-600);
+  --sr-color-accent-soft: var(--sr-pink-100);
+  --sr-color-focus: var(--sr-pink-600);
+  --sr-color-backdrop: rgb(74 50 38 / 0.32);
+
+  /* Shape and depth (warm brown shadows) */
+  --sr-radius-xs: 6px;
+  --sr-radius-sm: 10px;
+  --sr-radius-md: 16px;
+  --sr-radius-lg: 22px;
+  --sr-radius-xl: 28px;
+  --sr-radius-pill: 999px;
+  --sr-shadow-sm: 0 2px 6px rgb(110 70 50 / 0.12);
+  --sr-shadow-md: 0 6px 18px rgb(110 70 50 / 0.16);
+  --sr-shadow-lg: 0 14px 36px rgb(110 70 50 / 0.2);
+
+  /* Spacing */
+  --sr-space-1: 4px;
+  --sr-space-2: 8px;
+  --sr-space-3: 12px;
+  --sr-space-4: 16px;
+  --sr-space-5: 24px;
+  --sr-space-6: 32px;
+
+  /* Typography: Nunito 600 and 800 only (fonts.css); other weights fall back to these. */
   --sr-font:
-    system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial, sans-serif;
-  --sr-ink: #4a3b47;
-  --sr-ink-soft: #85707e;
-  --sr-pink-50: #fff6f9;
-  --sr-pink-100: #ffe6ef;
-  --sr-pink-200: #ffd0e0;
-  --sr-pink-400: #f28fb1;
-  --sr-lilac-100: #efe8ff;
-  --sr-mint-100: #e2f7ef;
-  --sr-surface: rgb(255 255 255 / 0.94);
-  --sr-shadow: 0 12px 32px rgb(122 70 100 / 0.18);
-  --sr-shadow-soft: 0 4px 14px rgb(122 70 100 / 0.16);
+    'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial,
+    sans-serif;
+  --sr-font-weight-regular: 600;
+  --sr-font-weight-bold: 800;
+  --sr-text-xs: 12px;
+  --sr-text-sm: 14px;
+  --sr-text-md: 16px;
+  --sr-text-lg: 18px;
+  --sr-text-xl: 22px;
+  --sr-leading-tight: 1.25;
+  --sr-leading-normal: 1.45;
+
+  /* Motion; honour prefers-reduced-motion where it moves things around. */
+  --sr-duration-fast: 120ms;
+  --sr-duration-base: 220ms;
+  --sr-duration-slow: 400ms;
+  --sr-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --sr-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Stacking inside the stage */
+  --sr-z-toolbar: 10;
+  --sr-z-overlay: 20;
+  --sr-z-debug: 40;
+  --sr-z-toast: 60;
 
   /* Insets that keep UI clear of notches and system bars while the stage runs edge to edge.
      The shell sets left and right to 0 when the stage is a centred column (shell.css). */
@@ -21,6 +94,14 @@
   --sr-safe-right: env(safe-area-inset-right, 0px);
   --sr-safe-bottom: env(safe-area-inset-bottom, 0px);
   --sr-safe-left: env(safe-area-inset-left, 0px);
+
+  /* Aliases for code written before the design system; prefer the tokens above. */
+  --sr-ink: var(--sr-color-text);
+  --sr-ink-soft: var(--sr-color-text-soft);
+  --sr-lilac-100: var(--sr-lavender-100);
+  --sr-surface: var(--sr-color-surface);
+  --sr-shadow: var(--sr-shadow-lg);
+  --sr-shadow-soft: var(--sr-shadow-md);
 
   color-scheme: light;
 }
@@ -39,9 +120,13 @@ body {
 
 body {
   overflow: hidden;
-  background: var(--sr-pink-50);
-  color: var(--sr-ink);
+  background: var(--sr-color-bg);
+  color: var(--sr-color-text);
   font-family: var(--sr-font);
+  font-size: var(--sr-text-md);
+  font-weight: var(--sr-font-weight-regular);
+  line-height: var(--sr-leading-normal);
+  font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
@@ -67,6 +152,6 @@ button {
 }
 
 :focus-visible {
-  outline: 3px solid var(--sr-pink-400);
+  outline: 3px solid var(--sr-color-focus);
   outline-offset: 2px;
 }
