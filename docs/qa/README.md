@@ -112,6 +112,18 @@ Run the controls of pending tests with `QA_STRICT=1`. Controls so far:
 | NC-30 | special poses show `wardrobe-note` but a pick still applies (strict) | E-WRD-04 |
 | PC-03 | special poses show `wardrobe-note` and ignore picks (strict) | E-WRD-04 must pass |
 | — | QA-005 fix `.sr-sheet { z-index: 2 }` (positive) / no fix (negative) | E-LAY-08 passes / fails |
+| PC-04 | onboarding: the button is enabled before `focus()` (QA-007 fix, strict) | E-A11Y-07 must pass |
+| PC-05 | onboarding: Tab and Shift+Tab cycle through its buttons (QA-008 fix, strict) | E-A11Y-08 must pass |
+| PC-06 | diary value with `lang="vi"` (QA-009 fix, strict) | E-A11Y-09 must pass |
+| PC-07 | read-only connection closes on `versionchange` (QA-011 fix, strict) | E-DIA-08 must pass |
+| PC-08 | a saved `debugClock` offset is used only when it is a finite number (QA-012 fix, strict) | E-DBG-09 must pass |
+| PC-09 | a pick whose end `Date.parse` cannot read counts as ended (QA-012 fix, strict) | E-WRD-07 must pass |
+| NC-31 | the read-only fallback clears the diary | E-DIA-07 (nothing is deleted) |
+| NC-32 | the open app does not close its connection on `versionchange` | E-DIA-07 (the app gives way) |
+| NC-33 | no ambient layer (`.sr-fx` not displayed; the wall clock still ticks) | E-MOT-05, all six places |
+| NC-34 | ambient CSS animations paused | E-MOT-05 (five of six places; the sixth still moves through script-driven overlays) |
+| NC-35 | the `scene-clock` box (the painted face) moved 30 % left of the screen | E-LAY-02 at all three sizes (scene clock: left edge) |
+| PC-10 | `scene-clock` `datetime` as `YYYY-MM-DDTHH:MM` on 731ba3e (QA-013 fix, strict; landed as bc79997) | E-SCN-09 must pass |
 
 ### 3.5 Security review of new code paths
 `git diff --stat $prev $sha`, then read every changed file of `index.html`, `public/`, `src/`, `android/`,
@@ -130,6 +142,9 @@ Run the controls of pending tests with `QA_STRICT=1`. Controls so far:
   native code (no package names cross the bridge), release keystore only in GitHub Secrets.
 - Workflows: `permissions: contents: read` unless more is needed, no secrets in logs, GitHub-hosted runners only.
 - Debug panel and debug parameters absent from the Android build (E-BLD-01, E-BLD-02).
+- Logic, not only options: code that schedules, cancels or deletes (alarms, stored data) is traced at its edges: an item
+  due now or a little late, a run during another run, a value written by an older or newer version, an unreadable
+  stored value. (Validation #1 missed QA-006 by checking only the alarm options.)
 
 ### 3.6 Content, IP and privacy
 - Every new image or binary file is opened and looked at: art is original, generated from the owner-approved concept
@@ -142,12 +157,16 @@ Run the controls of pending tests with `QA_STRICT=1`. Controls so far:
 ### 3.7 IndexedDB upgrade safety (AGENTS §7, ARCHITECTURE §8)
 When the database version, a store or a stored field changes: the version is bumped; the migration is additive (no store
 or field with user data deleted or renamed); a unit test opens the previous version with data, upgrades and finds the
-data intact (U05-02); an older app opening the newer database keeps running read-only and deletes nothing. On a device:
-M-UPG-01 and M-UPG-02 (TEST_PLAN §6).
+data intact (U05-02); an older app opening the newer database keeps running read-only, deletes nothing and never blocks
+a later upgrade, and an open app gives way to an upgrade in another tab (E-DIA-07, E-DIA-08). On a device: M-UPG-01 and
+M-UPG-02 (TEST_PLAN §6).
 
 ### 3.8 Accessibility
-`a11y.spec.ts` results (E-A11Y-01…06) and the status of the known defects; keyboard walk-through of any new UI (Tab,
-Enter, Escape, visible focus); new controls have accessible names; Vietnamese text is marked `lang="vi"`.
+`a11y.spec.ts` results (E-A11Y-01…09) and the status of the known defects; keyboard walk-through of any new UI (Tab,
+Enter, Escape, visible focus), including dialogs not built on `createSheet` (focus on opening and after each step,
+nothing behind them reachable); new controls have accessible names; Vietnamese text is marked `lang="vi"`. For a scoped
+review, throwaway Playwright probes in the snapshot (never in the repository) print ARIA snapshots, target sizes, focus
+rings, text contrast and the 320 px reflow of each new view.
 
 ### 3.9 Cost and limits
 No paid service, account or sign-up; no analytics; code ≤ 150 KB gzip, each image ≤ 350 KB and all images ≤ 6 MB
