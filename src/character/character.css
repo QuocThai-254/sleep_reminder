@@ -1,200 +1,259 @@
-/* STUB written by session 01; owner: session 02. Placeholder chibi styles. */
+/* Character (session 02): raster sprites animated in code (ADR-017). */
 
 .sr-char {
-  --sr-char-top: #9fae98;
-  --sr-char-bottom: #5b7db8;
-  --sr-char-skin: #f2c9a4;
-  --sr-char-hair: #2a201c;
-  --sr-char-eye: #2a201c;
-
   display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
+  /* Only the hit zones take touches; transparent parts of the slot let them through. */
+  pointer-events: none;
+  /* No pan, zoom or browser back-swipe from a gesture on the character (AC4.4, QA-001). */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  /* Ground contact (200, 590) of the 400 × 600 viewBox: he breathes, hops and sways from his feet. */
+  transform-origin: 50% 98.333%;
+}
+
+.sr-char__layer {
+  visibility: hidden;
+}
+
+.sr-char__layer[data-on] {
+  visibility: visible;
+}
+
+.sr-char__zone {
+  fill: transparent;
+  stroke: none;
+  pointer-events: all;
+  touch-action: none;
   cursor: pointer;
 }
 
-.sr-char__top {
-  fill: var(--sr-char-top);
-  stroke: rgb(74 59 71 / 0.18);
-  stroke-width: 3;
+.sr-char__fx {
+  pointer-events: none;
 }
 
-.sr-char__bottom {
-  fill: var(--sr-char-bottom);
-}
-
-.sr-char__skin {
-  fill: var(--sr-char-skin);
-}
-
-.sr-char__hair {
-  fill: var(--sr-char-hair);
-}
-
-.sr-char__eye {
-  fill: var(--sr-char-eye);
-}
-
-.sr-char__line {
-  fill: none;
-  stroke: var(--sr-char-eye);
-  stroke-width: 5;
-  stroke-linecap: round;
-}
-
-.sr-char__blush {
-  fill: #ff9fb6;
-  opacity: 0.45;
-}
-
-.sr-char__shoe {
-  fill: #fbfbfb;
-  stroke: #d9cfd5;
-  stroke-width: 3;
-}
-
-.sr-char__glasses {
-  display: none;
-}
-
-.sr-char.has-glasses .sr-char__glasses {
-  display: inline;
-}
-
-.sr-char__glasses-rim {
-  fill: none;
-  stroke: #c3c8cf;
-  stroke-width: 2.5;
-}
-
-.sr-char__glasses-top {
-  fill: none;
-  stroke: #1d1d1f;
-  stroke-width: 7;
-  stroke-linecap: round;
-}
-
-.sr-char__chef-hat {
-  display: none;
-  fill: #fff;
-  stroke: #e3dde1;
-  stroke-width: 3;
-}
-
-.sr-char[data-outfit='chef'] .sr-char__chef-hat {
-  display: inline;
-}
-
-/* Breathing idle. */
-.sr-char__torso {
+.sr-char__fx-item {
   transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: sr-char-breathe 3.2s ease-in-out infinite;
+  transform-origin: center;
+}
+
+/* Idle motion of the whole figure (full motion only). The values follow an ease-in-out curve in
+   sub-pixel steps (about 0.3 px every 0.2–0.5 s): it looks continuous, stays composited, and the
+   element still holds still between two frames, which screenshot tools wait for. */
+.sr-char[data-motion='full'][data-pose='stand'] {
+  animation:
+    sr-char-breathe 3.6s steps(4, jump-none) infinite alternate,
+    sr-char-sway 7.4s steps(4, jump-none) infinite alternate;
+}
+
+.sr-char[data-motion='full'][data-pose='sleepy'] {
+  animation:
+    sr-char-breathe 4.4s steps(4, jump-none) infinite alternate,
+    sr-char-drowse 9s steps(4, jump-none) infinite alternate;
+}
+
+.sr-char[data-motion='full'][data-pose='cook'],
+.sr-char[data-motion='full'][data-pose='sit-laptop'] {
+  animation: sr-char-breathe 4s steps(4, jump-none) infinite alternate;
+}
+
+.sr-char[data-motion='full'][data-pose='lie-sleep'] {
+  animation: sr-char-breathe-asleep 4.8s steps(4, jump-none) infinite alternate;
 }
 
 @keyframes sr-char-breathe {
+  0% {
+    scale: 1 1;
+  }
+
+  25% {
+    scale: 1.0007 1.0016;
+  }
+
   50% {
-    transform: scaleY(1.03);
+    scale: 1.0025 1.0055;
+  }
+
+  75% {
+    scale: 1.0043 1.0094;
+  }
+
+  100% {
+    scale: 1.005 1.011;
   }
 }
 
-/* Pose-specific props and eyes. */
-.sr-char [data-prop],
-.sr-char__eyes-closed {
-  display: none;
+@keyframes sr-char-breathe-asleep {
+  0% {
+    scale: 1 1;
+  }
+
+  25% {
+    scale: 1.0004 1.0018;
+  }
+
+  50% {
+    scale: 1.0015 1.006;
+  }
+
+  75% {
+    scale: 1.0026 1.0102;
+  }
+
+  100% {
+    scale: 1.003 1.012;
+  }
 }
 
-.sr-char[data-pose='cook'] [data-prop='cook'],
-.sr-char[data-pose='sit-laptop'] [data-prop='sit-laptop'],
-.sr-char[data-pose='lie-sleep'] [data-prop='lie-sleep'],
-.sr-char[data-pose='sleepy'] .sr-char__eyes-closed,
-.sr-char[data-pose='lie-sleep'] .sr-char__eyes-closed {
-  display: inline;
+@keyframes sr-char-sway {
+  0% {
+    rotate: -0.5deg;
+  }
+
+  25% {
+    rotate: -0.354deg;
+  }
+
+  50% {
+    rotate: 0deg;
+  }
+
+  75% {
+    rotate: 0.354deg;
+  }
+
+  100% {
+    rotate: 0.5deg;
+  }
 }
 
-.sr-char[data-pose='sleepy'] .sr-char__eyes-open,
-.sr-char[data-pose='lie-sleep'] .sr-char__eyes-open,
-.sr-char[data-pose='lie-sleep'] [data-zone='hand-left'],
-.sr-char[data-pose='lie-sleep'] [data-zone='hand-right'],
-.sr-char[data-pose='lie-sleep'] [data-zone='feet'],
-.sr-char[data-pose='sit-laptop'] [data-zone='feet'],
-.sr-char[data-pose='sit-laptop'] .sr-char__bottom {
-  display: none;
+@keyframes sr-char-drowse {
+  0% {
+    rotate: -0.8deg;
+  }
+
+  25% {
+    rotate: -0.595deg;
+  }
+
+  50% {
+    rotate: -0.1deg;
+  }
+
+  75% {
+    rotate: 0.395deg;
+  }
+
+  100% {
+    rotate: 0.6deg;
+  }
 }
 
-.sr-char__blanket {
-  fill: #f6c1d4;
-  stroke: #e9a3bd;
-  stroke-width: 4;
-}
-
-.sr-char__pillow {
-  fill: #fff;
-  stroke: #eadfe5;
-  stroke-width: 3;
-}
-
-.sr-char__laptop {
-  fill: #6c7a89;
-}
-
-.sr-char__laptop-base {
-  fill: #9aa7b4;
-}
-
-.sr-char__pot {
-  fill: #9aa5b1;
-}
-
-.sr-char__ladle {
-  stroke: #7b8794;
-  stroke-width: 8;
-  stroke-linecap: round;
-}
-
+/* Floating z's while he sleeps. */
 .sr-char__z {
-  fill: #fff;
-  font-size: 30px;
-  font-weight: 700;
-  animation: sr-char-z 2.4s ease-in-out infinite;
-}
-
-.sr-char__z:nth-child(2) {
-  animation-delay: 0.8s;
-}
-
-.sr-char__z:nth-child(3) {
-  animation-delay: 1.6s;
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: sr-char-z 3.6s linear infinite;
+  animation-delay: calc(var(--sr-char-i, 0) * -1.2s);
 }
 
 @keyframes sr-char-z {
   0% {
+    transform: translate(0, 0) scale(0.6);
     opacity: 0;
-    transform: translateY(8px);
   }
 
-  40% {
+  20%,
+  75% {
     opacity: 1;
   }
 
   100% {
+    transform: translate(30px, -56px) scale(1.15);
     opacity: 0;
-    transform: translateY(-24px);
   }
 }
 
-.sr-char.is-paused * {
-  animation-play-state: paused;
+/* Steam above the pot. */
+.sr-char__steam {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  opacity: 0;
+  animation: sr-char-steam 2.6s ease-out infinite;
+  animation-delay: calc(var(--sr-char-i, 0) * -0.87s);
 }
 
-.sr-char.is-reduced-motion .sr-char__torso,
-.sr-char.is-reduced-motion .sr-char__z {
+@keyframes sr-char-steam {
+  0% {
+    transform: translateY(6px) scaleY(0.6);
+    opacity: 0;
+  }
+
+  30% {
+    opacity: 0.85;
+  }
+
+  100% {
+    transform: translateY(-30px) scaleY(1.1);
+    opacity: 0;
+  }
+}
+
+/* Mumble dots appear one after another. */
+.sr-fx-dot {
+  animation: sr-fx-dot 1.6s ease-out both;
+}
+
+.sr-fx-dot:nth-of-type(2) {
+  animation-delay: 0.3s;
+}
+
+.sr-fx-dot:nth-of-type(3) {
+  animation-delay: 0.6s;
+}
+
+@keyframes sr-fx-dot {
+  0%,
+  20% {
+    opacity: 0;
+  }
+
+  35%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Reduced motion (AC3.4): no travel, only slow fades. */
+.sr-char[data-motion='reduced'] .sr-char__z {
+  animation: sr-char-z-calm 4.8s ease-in-out infinite;
+  animation-delay: calc(var(--sr-char-i, 0) * -1.6s);
+}
+
+@keyframes sr-char-z-calm {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.sr-char[data-motion='reduced'] .sr-char__steam {
   animation: none;
+  opacity: 0.45;
 }
 
-.sr-outfit-thumb {
-  display: block;
-  width: 56px;
-  height: 56px;
+/* Hidden app: everything stands still (AC3.3). */
+.sr-char[data-paused],
+.sr-char[data-paused] * {
+  animation-play-state: paused !important;
 }

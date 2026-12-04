@@ -1,0 +1,270 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CharacterController, InteractionEvent, PoseId } from '../contracts';
+import { POSE_IDS, REACTION_IDS, TEST_IDS } from '../contracts';
+import { activePose, createCharacter, createOutfitThumbnail, OUTFITS } from '.';
+import type { ReactionStage } from './reactions';
+import { MAX_REACTION_MS, scriptFor } from './reactions';
+import { baseSprite, patchesOf, variantOf } from './sprites';
+
+let host: HTMLElement;
+let character: CharacterController | null = null;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  host = document.createElement('div');
+  document.body.append(host);
+});
+
+afterEach(() => {
+  character?.destroy();
+  character = null;
+  host.remove();
+  vi.useRealTimers();
+});
+
+async function mount(pose: PoseId = 'stand', outfit = OUTFITS[0]!.id, reducedMotion = false) {
+  character = createCharacter(host, { reducedMotion });
+  character.setPose(pose);
+  character.setOutfit(outfit);
+  // Decode (instant in jsdom) and the short grace period for the SVG image to paint.
+  await vi.advanceTimersByTimeAsync(400);
+  return character;
+}
+
+const zone = (root: Element, name: string): Element => {
+  const found = root.querySelector(`[data-zone="${name}"]`);
+  if (!found) throw new Error(`no ${name} zone`);
+  return found;
+};
+
+function pointer(target: Element, type: string, x: number, y: number, id = 7): void {
+  const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y });
+  Object.defineProperties(event, {
+    pointerId: { value: id },
+    pointerType: { value: 'touch' },
+    isPrimary: { value: true },
+  });
+  target.dispatchEvent(event);
+}
+
+describe('character controller', () => {
+  it('mounts the SVG root with the test hooks and no touch gestures for the browser', async () => {
+    const c = await mount();
+    const root = c.element;
+    expect(host.contains(root)).toBe(true);
+    expect(root.getAttribute('data-testid')).toBe(TEST_IDS.character);
+    expect(root.getAttribute('viewBox')).toBe('0 0 400 600');
+    expect(root.getAttribute('role')).toBe('img');
+    expect(root.getAttribute('aria-label')).toBeTruthy();
+    expect(root.style.touchAction).toBe('none');
+    const zones = [...root.querySelectorAll('[data-zone]')].map((z) => z.getAttribute('data-zone'));
+    expect(zones.sort()).toEqual(['body', 'face', 'feet', 'hand-left', 'hand-right', 'head']);
+    for (const polygon of root.querySelectorAll('[data-zone]')) {
+      expect(polygon.getAttribute('points')).toMatch(/\d/);
+    }
+  });
+
+  it('shows the sprite of the pose and outfit, special poses keeping their own outfit', async () => {
+    const c = await mount('stand', 'beach');
+    const root = c.element;
+    expect(root.dataset.sprite).toBe('stand-beach');
+    expect(root.querySelector('image[data-on]')?.getAttribute('data-sprite')).toBe('stand-beach');
+
+    c.setPose('lie-sleep');
+    await vi.advanceTimersByTimeAsync(400);
+    expect(root.dataset.pose).toBe('lie-sleep');
+    expect(root.dataset.outfit).toBe('pajamas');
+    expect(root.dataset.sprite).toBe('lie-sleep-pajamas');
+    expect(activePose()).toBe('lie-sleep');
+    // Only one full sprite is visible and the old pose's layers are gone.
+    expect(root.querySelectorAll('image[data-on]')).toHaveLength(1);
+    expect(root.querySelector('[data-sprite="stand-beach"]')).toBeNull();
+
+    c.setPose('stand');
+    c.setOutfit('chef');
+    await vi.advanceTimersByTimeAsync(400);
+    expect(root.dataset.sprite).toBe('stand-chef');
+  });
+
+  it('marks the playing reaction, ends it within 2.5 s and resolves play()', async () => {
+    const c = await mount();
+    let done = false;
+    void c.play('hop').then(() => (done = true));
+    expect(c.element.dataset.reaction).toBe('hop');
+    await vi.advanceTimersByTimeAsync(MAX_REACTION_MS);
+    expect(done).toBe(true);
+    expect(c.element.hasAttribute('data-reaction')).toBe(false);
+    expect(c.element.querySelectorAll('.sr-char__fx-item')).toHaveLength(0);
+  });
+
+  it('plays every reaction in every pose', async () => {
+    const c = await mount();
+    for (const pose of POSE_IDS) {
+      c.setPose(pose);
+      await vi.advanceTimersByTimeAsync(400);
+      for (const reaction of REACTION_IDS) {
+        const played = c.play(reaction);
+        expect(c.element.dataset.reaction, `${pose} ${reaction}`).toBe(reaction);
+        await vi.advanceTimersByTimeAsync(MAX_REACTION_MS);
+        await expect(played).resolves.toBeUndefined();
+        expect(c.element.hasAttribute('data-reaction'), `${pose} ${reaction}`).toBe(false);
+      }
+    }
+  });
+
+  it('a new reaction, a pose change, pausing or destroying interrupts the running one', async () => {
+    const c = await mount();
+    const resolved: string[] = [];
+    void c.play('hug').then(() => resolved.push('hug'));
+    void c.play('laugh').then(() => resolved.push('laugh'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(resolved).toEqual(['hug']);
+    expect(c.element.dataset.reaction).toBe('laugh');
+
+    c.setPose('sleepy');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(resolved).toEqual(['hug', 'laugh']);
+    expect(c.element.hasAttribute('data-reaction')).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(400);
+    void c.play('yawn').then(() => resolved.push('yawn'));
+    c.setPaused(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(resolved).toEqual(['hug', 'laugh', 'yawn']);
+    expect(c.element.hasAttribute('data-paused')).toBe(true);
+    // Paused: nothing plays.
+    await expect(c.play('wave')).resolves.toBeUndefined();
+    expect(c.element.hasAttribute('data-reaction')).toBe(false);
+
+    c.setPaused(false);
+    void c.play('giggle').then(() => resolved.push('giggle'));
+    c.destroy();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(resolved).toEqual(['hug', 'laugh', 'yawn', 'giggle']);
+    expect(host.contains(c.element)).toBe(false);
+    expect(activePose()).toBeNull();
+  });
+
+  it('recognises gestures on the hit zones and reports them with the zone', async () => {
+    const c = await mount();
+    const events: InteractionEvent[] = [];
+    const off = c.onInteract((event) => events.push(event));
+    const head = zone(c.element, 'head');
+    pointer(head, 'pointerdown', 100, 100);
+    pointer(window.document.body, 'pointerup', 101, 100);
+    await vi.advanceTimersByTimeAsync(100);
+    pointer(head, 'pointerdown', 100, 100);
+    pointer(window.document.body, 'pointerup', 100, 100);
+    await vi.advanceTimersByTimeAsync(1000);
+
+    const body = zone(c.element, 'body');
+    pointer(body, 'pointerdown', 150, 200);
+    await vi.advanceTimersByTimeAsync(650);
+    pointer(body, 'pointerup', 150, 200);
+
+    const feet = zone(c.element, 'feet');
+    pointer(feet, 'pointerdown', 150, 300);
+    pointer(document.body, 'pointermove', 90, 305);
+    pointer(document.body, 'pointerup', 40, 305);
+
+    // A touch outside the zones is not the character's.
+    pointer(c.element, 'pointerdown', 10, 10);
+    pointer(document.body, 'pointerup', 10, 10);
+
+    expect(events).toEqual([
+      { zone: 'head', gesture: 'tap' },
+      { zone: 'head', gesture: 'double-tap' },
+      { zone: 'body', gesture: 'long-press' },
+      { zone: 'feet', gesture: 'swipe-left' },
+    ]);
+
+    off();
+    pointer(head, 'pointerdown', 100, 100);
+    pointer(document.body, 'pointerup', 100, 100);
+    expect(events).toHaveLength(4);
+  });
+
+  it('reports a shake of the phone', async () => {
+    const c = await mount();
+    const events: InteractionEvent[] = [];
+    c.onInteract((event) => events.push(event));
+    for (let i = 0; i < 6; i++) {
+      const motion = Object.assign(new Event('devicemotion'), {
+        acceleration: { x: i % 2 ? -30 : 30, y: 0, z: 0 },
+        accelerationIncludingGravity: null,
+      });
+      window.dispatchEvent(motion);
+      await vi.advanceTimersByTimeAsync(50);
+    }
+    expect(events).toEqual([{ zone: null, gesture: 'shake' }]);
+  });
+
+  it('builds a wardrobe thumbnail for every outfit', () => {
+    for (const { id } of OUTFITS) {
+      const thumb = createOutfitThumbnail(id);
+      expect(thumb.tagName.toLowerCase()).toBe('svg');
+      expect(thumb.querySelector('image')?.getAttribute('href')).toMatch(
+        new RegExp(`${id}\\.webp`),
+      );
+    }
+  });
+});
+
+describe('reaction scripts', () => {
+  const stage = (pose: PoseId, reduced: boolean, ready: boolean): ReactionStage => {
+    const sprite = baseSprite(pose, 'casual-jacket');
+    return {
+      pose,
+      reduced,
+      anchors: sprite.anchors,
+      variantAnchors: (name) => variantOf(sprite, name)?.anchors,
+      canShow: (name) => ready && !!variantOf(sprite, name),
+      hasPatch: (kind) => patchesOf(sprite).has(kind),
+      hand: 1,
+    };
+  };
+
+  it('last at most 2.5 s and keep their cues inside that time, in every pose', () => {
+    for (const pose of POSE_IDS) {
+      for (const reduced of [false, true]) {
+        for (const ready of [false, true]) {
+          for (const reaction of REACTION_IDS) {
+            const script = scriptFor(reaction, stage(pose, reduced, ready));
+            const label = `${reaction} ${pose} reduced=${reduced} ready=${ready}`;
+            expect(script.duration, label).toBeLessThanOrEqual(MAX_REACTION_MS);
+            for (const cue of script.fx) {
+              const end =
+                (cue.timing.delay ?? 0) + cue.timing.duration * (cue.timing.iterations ?? 1);
+              expect(end, label).toBeLessThanOrEqual(script.duration);
+            }
+            if (script.variant)
+              expect(script.variant.to, label).toBeLessThanOrEqual(script.duration);
+          }
+        }
+      }
+    }
+  });
+
+  it('use the drawn hero sprite when it is ready, a generic version otherwise', () => {
+    expect(scriptFor('wave', stage('stand', false, true)).variant?.name).toBe('wave');
+    expect(scriptFor('wave', stage('stand', false, false)).variant).toBeNull();
+    expect(scriptFor('stir-pot', stage('cook', false, true)).flip?.name).toBe('stir');
+    expect(scriptFor('type-faster', stage('sit-laptop', false, true)).patches[0]?.kind).toBe(
+      'type',
+    );
+  });
+
+  it('move a quarter as far with reduced motion', () => {
+    const lift = (reduced: boolean): number => {
+      const frames = scriptFor('hop', stage('stand', reduced, true)).motion ?? [];
+      return Math.min(
+        ...frames.map((frame) => {
+          const match = /translate\([^,]+, (-?[\d.]+)%\)/.exec(String(frame.transform));
+          return Number(match?.[1] ?? 0);
+        }),
+      );
+    };
+    expect(lift(false)).toBeLessThan(-5);
+    expect(lift(true)).toBeCloseTo(lift(false) / 4, 2);
+  });
+});
