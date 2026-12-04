@@ -4,6 +4,7 @@ import {
   DENYLIST_RULES,
   checkLockfile,
   checkNpmrc,
+  gitignoreMatcher,
   isKeystorePath,
   mask,
   parseLocalRules,
@@ -66,6 +67,25 @@ describe('denylist rules', () => {
     expect(isKeystorePath('android/app/release.jks')).toBe(true);
     expect(isKeystorePath('upload.keystore')).toBe(true);
     expect(isKeystorePath('src/keystore.ts')).toBe(false);
+  });
+
+  it('applies .gitignore patterns when there is no git metadata (archive snapshot)', () => {
+    const ignored = gitignoreMatcher(
+      '# comment\nnode_modules/\ndist/\n.denylist.local\n.env*\n*.log\nandroid/app/build/\n*.jks\n!keep.log\n',
+    );
+    expect(ignored('node_modules', true)).toBe(true);
+    expect(ignored('packages/a/node_modules', true)).toBe(true);
+    expect(ignored('dist', true)).toBe(true);
+    expect(ignored('dist', false)).toBe(false);
+    expect(ignored('.denylist.local', false)).toBe(true);
+    expect(ignored('.env.production', false)).toBe(true);
+    expect(ignored('logs/npm-debug.log', false)).toBe(true);
+    expect(ignored('keep.log', false)).toBe(false);
+    expect(ignored('android/app/build', true)).toBe(true);
+    expect(ignored('other/android/app/build', true)).toBe(false);
+    expect(ignored('release.jks', false)).toBe(true);
+    expect(ignored('src/main.ts', false)).toBe(false);
+    expect(ignored('docs', true)).toBe(false);
   });
 });
 

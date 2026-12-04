@@ -135,6 +135,50 @@ export const isBinaryPath = (path) => BINARY_EXTENSIONS.includes(extensionOf(pat
 /** NUL byte in the first 8 KB means binary content. */
 export const looksBinary = (bytes) => bytes.subarray(0, 8192).includes(0);
 
+const globToRegExp = (glob) =>
+  glob
+    .split('**')
+    .map((part) =>
+      part
+        .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+        .replace(/\*/g, '[^/]*')
+        .replace(/\?/g, '[^/]'),
+    )
+    .join('.*');
+
+/**
+ * Matcher for the .gitignore subset this repository uses (`name`, `name/`, `a/b/`, `*.ext`, `!x`), for
+ * trees without git metadata such as a `git archive` snapshot. Returns `(path, isDirectory) => ignored`.
+ */
+export function gitignoreMatcher(text) {
+  const rules = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line !== '' && !line.startsWith('#'))
+    .map((line) => {
+      const negated = line.startsWith('!');
+      let pattern = negated ? line.slice(1) : line;
+      const directoryOnly = pattern.endsWith('/');
+      if (directoryOnly) pattern = pattern.slice(0, -1);
+      const anchored = pattern.includes('/');
+      if (pattern.startsWith('/')) pattern = pattern.slice(1);
+      const body = globToRegExp(pattern);
+      return {
+        negated,
+        directoryOnly,
+        regex: new RegExp(anchored ? `^${body}$` : `(?:^|/)${body}$`),
+      };
+    });
+  return (path, isDirectory) => {
+    let ignored = false;
+    for (const rule of rules) {
+      if (rule.directoryOnly && !isDirectory) continue;
+      if (rule.regex.test(path)) ignored = !rule.negated;
+    }
+    return ignored;
+  };
+}
+
 const REGISTRY_HINT =
   /registry|npmjs|\/_packaging\/|pkgs\.|artifactor|jfrog|nexus|\.tgz(?:$|[?#])/i;
 const URL_LIKE = /^(?:https?|git(?:\+[a-z]+)?|ssh|file):/i;

@@ -2,11 +2,13 @@
  * check:denylist — scans the files git would commit (tracked plus untracked, not ignored) for
  * secrets, tokens, local paths, real e-mail addresses, private registries and keystores
  * (AGENTS.md §10). Also applies the untracked `.denylist.local` (one regex per line) when present.
+ * Outside a git checkout (a `git archive` snapshot) it walks the tree and applies .gitignore.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import {
   DENYLIST_RULES,
+  gitignoreMatcher,
   isBinaryPath,
   isKeystorePath,
   looksBinary,
@@ -16,15 +18,32 @@ import {
 
 const LOCAL_FILE = '.denylist.local';
 
-const files = execFileSync(
-  'git',
-  ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
-  {
-    encoding: 'utf8',
-  },
-)
-  .split('\0')
-  .filter((path) => path !== '' && existsSync(path));
+function listFiles() {
+  try {
+    return execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    })
+      .split('\0')
+      .filter((path) => path !== '' && existsSync(path));
+  } catch {
+    const gitignore = existsSync('.gitignore') ? readFileSync('.gitignore', 'utf8') : '';
+    const ignored = gitignoreMatcher(gitignore);
+    const files = [];
+    const walk = (dir) => {
+      for (const entry of readdirSync(dir || '.', { withFileTypes: true })) {
+        const path = dir ? `${dir}/${entry.name}` : entry.name;
+        if (entry.name === '.git' || ignored(path, entry.isDirectory())) continue;
+        if (entry.isDirectory()) walk(path);
+        else if (entry.isFile()) files.push(path);
+      }
+    };
+    walk('');
+    return files;
+  }
+}
+
+const files = listFiles();
 
 const local = existsSync(LOCAL_FILE)
   ? parseLocalRules(readFileSync(LOCAL_FILE, 'utf8'))
