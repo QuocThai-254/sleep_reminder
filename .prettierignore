@@ -1,0 +1,17 @@
+# Generated output and third-party code
+dist/
+coverage/
+test-results/
+playwright-report/
+blob-report/
+node_modules/
+package-lock.json
+android/
+
+# Supervisor-owned docs are copied byte-for-byte; never reformat them.
+AGENTS.md
+docs/
+
+# Local tool caches live in dot-directories; .github is the only one that belongs to the repository.
+.*/
+!.github/
