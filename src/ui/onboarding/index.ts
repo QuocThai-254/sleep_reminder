@@ -2,8 +2,14 @@
  * First-run flow (session 05; PROJECT AC10.1), shown once on Android: intro, notification permission,
  * exact-alarm check and a battery-optimisation tip. Resolves when the user finishes; never blocks the
  * app on a refused permission. The hidden sleep diary is deliberately not mentioned.
+ * Keyboard (modal dialog): the focus moves to the primary button on every step and Tab cycles through
+ * the dialog's buttons (QA-007, QA-008). Escape closes the dialog, as it closes the sheets: the rest of
+ * the tour is skipped and nothing is requested (notifications can be allowed later in Settings).
+ * The texts (strings.ts) follow the UI language, also while a step is on screen.
  */
 import type { Platform } from '../../contracts';
+import { followLocale } from '../../i18n';
+import { t } from './strings';
 import './onboarding.css';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -40,15 +46,24 @@ const ICONS = {
 } as const satisfies Record<string, readonly IconPart[]>;
 type IconName = keyof typeof ICONS;
 
+/** A string of this flow, written in the UI language when the step is shown (and on a change). */
+type Text = keyof typeof t.catalogs.en;
+
+interface StepState {
+  status: Text | null;
+  ok?: boolean;
+  primary: Text;
+}
+
 interface Step {
   icon: IconName;
-  title: string;
-  text: string;
+  title: Text;
+  text: Text;
   /** Prepares the step; returns the status line (or `null`) and the primary button label. */
-  enter(): Promise<{ status: string | null; ok?: boolean; primary: string }>;
+  enter(): Promise<StepState>;
   /** Runs on the primary button; `true` moves to the next step. */
-  primary?(): Promise<{ status: string | null; ok?: boolean; primary: string } | true>;
-  secondary?: string;
+  primary?(): Promise<StepState | true>;
+  secondary?: Text;
 }
 
 function element<K extends keyof HTMLElementTagNameMap>(
@@ -78,28 +93,24 @@ function icon(name: IconName): SVGSVGElement {
 
 function steps(platform: Platform): Step[] {
   const { notifier } = platform;
-  const notificationsOn = { status: 'Notifications are on.', ok: true, primary: 'Next' };
+  const notificationsOn: StepState = { status: 'notificationsOn', ok: true, primary: 'next' };
   let asked = false;
   return [
     {
       icon: 'moon',
-      title: 'Hi there!',
-      text:
-        'A tiny companion lives on this phone now. He dresses for the time of day, reacts when you ' +
-        'poke him and sends a few sweet reminders.',
-      enter: () => Promise.resolve({ status: null, primary: "Let's start" }),
+      title: 'introTitle',
+      text: 'introText',
+      enter: () => Promise.resolve({ status: null, primary: 'introStart' }),
     },
     {
       icon: 'bell',
-      title: 'Reminders in the notification bar',
-      text:
-        'A good-morning note at 08:00, a lunch reminder at 11:00 and two little check-ins in the ' +
-        'afternoon. Nothing at night.',
-      secondary: 'Not now',
+      title: 'remindersTitle',
+      text: 'remindersText',
+      secondary: 'notNow',
       async enter() {
         return (await notifier.permission()) === 'granted'
           ? notificationsOn
-          : { status: null, primary: 'Allow notifications' };
+          : { status: null, primary: 'allow' };
       },
       async primary() {
         // Ask once; afterwards the button only moves on (a refused permission never blocks the app).
@@ -107,37 +118,24 @@ function steps(platform: Platform): Step[] {
         asked = true;
         const state = await notifier.requestPermission();
         if (state === 'granted') return notificationsOn;
-        return {
-          status:
-            'Notifications are off. Turn them on later in Android Settings › Apps › Sleep Reminder › Notifications.',
-          ok: false,
-          primary: 'Next',
-        };
+        return { status: 'notificationsOff', ok: false, primary: 'next' };
       },
     },
     {
       icon: 'clock',
-      title: 'Right on time',
-      text: 'Reminders are exact alarms, so they arrive at the right minute even while the phone sleeps.',
+      title: 'exactTitle',
+      text: 'exactText',
       async enter() {
         return (await notifier.exactAlarms()) === 'denied'
-          ? {
-              status:
-                'Exact alarms are off on this phone, so reminders may come a few minutes late. Turn on Android ' +
-                'Settings › Apps › Special app access › Alarms & reminders › Sleep Reminder.',
-              ok: false,
-              primary: 'Next',
-            }
-          : { status: 'Exact alarms are on.', ok: true, primary: 'Next' };
+          ? { status: 'exactOff', ok: false, primary: 'next' }
+          : { status: 'exactOn', ok: true, primary: 'next' };
       },
     },
     {
       icon: 'battery',
-      title: 'Keep them coming',
-      text:
-        'Some phones pause apps to save battery, which can delay reminders. If that happens, open ' +
-        'Android Settings › Apps › Sleep Reminder › Battery and choose Unrestricted.',
-      enter: () => Promise.resolve({ status: null, primary: 'Done' }),
+      title: 'batteryTitle',
+      text: 'batteryText',
+      enter: () => Promise.resolve({ status: null, primary: 'done' }),
     },
   ];
 }
@@ -150,6 +148,8 @@ export function runOnboarding(host: HTMLElement, deps: { platform: Platform }): 
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
     root.setAttribute('aria-labelledby', 'sr-onb-title');
+    // Focusable itself, so a tap on the card's text keeps the focus in the dialog (as in the sheets).
+    root.tabIndex = -1;
     const card = element('section', 'sr-onb__card');
     const art = element('div', 'sr-onb__art');
     const title = element('h2', 'sr-onb__title');
@@ -170,51 +170,109 @@ export function runOnboarding(host: HTMLElement, deps: { platform: Platform }): 
     const dotList = flow.map(() => dots.appendChild(element('span', 'sr-onb__dot')));
     card.append(art, title, text, status, actions, dots);
     root.append(card);
+    /** The control that had the focus before the dialog; it gets the focus back at the end. */
+    const before = document.activeElement;
+    const opener = before instanceof HTMLElement && before !== document.body ? before : null;
     host.append(root);
 
     let index = -1;
     let busy = false;
-    const show = (state: { status: string | null; ok?: boolean; primary: string }): void => {
-      status.textContent = state.status ?? '';
+    let finished = false;
+    /** The step on screen and its state, written in the active language by `paint`. */
+    let current: Step | undefined;
+    let shown: StepState | null = null;
+    const setBusy = (value: boolean): void => {
+      busy = value;
+      // Not `disabled`: a disabled button cannot take the focus and drops it (QA-007).
+      primary.setAttribute('aria-disabled', String(value));
+    };
+    const paint = (): void => {
+      if (current) {
+        title.textContent = t(current.title);
+        text.textContent = t(current.text);
+        secondary.textContent = current.secondary ? t(current.secondary) : '';
+      }
+      if (shown) {
+        status.textContent = shown.status ? t(shown.status) : '';
+        primary.textContent = t(shown.primary);
+      }
+    };
+    const show = (state: StepState): void => {
+      shown = state;
       status.hidden = state.status === null;
       status.dataset.ok = state.ok === false ? 'false' : 'true';
-      primary.textContent = state.primary;
+      paint();
     };
+    const stopFollowing = followLocale((locale) => {
+      root.lang = locale;
+      paint();
+    });
     const finish = (): void => {
+      if (finished) return;
+      finished = true;
+      stopFollowing();
+      const focusInside =
+        root.contains(document.activeElement) || document.activeElement === document.body;
       root.remove();
+      if (focusInside && opener?.isConnected) opener.focus({ preventScroll: true });
       resolve();
     };
     const go = async (next: number): Promise<void> => {
+      if (finished) return;
       const step = flow[next];
       if (step === undefined) {
         finish();
         return;
       }
       index = next;
+      // The focus must not vanish with a button this step hides ("Not now" before step 3).
+      if (document.activeElement === secondary) primary.focus();
       root.dataset.step = String(next + 1);
       art.replaceChildren(icon(step.icon));
-      title.textContent = step.title;
-      text.textContent = step.text;
-      secondary.textContent = step.secondary ?? '';
+      current = step;
+      paint();
       secondary.hidden = step.secondary === undefined;
       dotList.forEach((dot, i) => dot.classList.toggle('sr-onb__dot--on', i === next));
-      show(await step.enter());
+      const state = await step.enter();
+      if (finished) return;
+      show(state);
       primary.focus();
     };
     const run = (action: () => Promise<void>): void => {
-      if (busy) return;
-      busy = true;
-      primary.disabled = true;
+      if (busy || finished) return;
+      setBusy(true);
       action()
         .catch((error: unknown) => {
           console.error('Sleep Reminder onboarding:', error);
           return go(index + 1);
         })
-        .finally(() => {
-          busy = false;
-          primary.disabled = false;
-        });
+        .finally(() => setBusy(false));
     };
+
+    root.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        finish();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      // Modal (QA-008): Tab and Shift+Tab cycle through the dialog's buttons and never reach the
+      // toolbar or the debug panel behind it. Between the ends the browser moves the focus as usual.
+      const items = [primary, secondary].filter((item) => !item.hidden);
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!first || !last) {
+        event.preventDefault();
+        return;
+      }
+      const active = document.activeElement;
+      const inList = items.some((item) => item === active);
+      if (event.shiftKey ? !inList || active === first : !inList || active === last) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    });
 
     primary.addEventListener('click', () => {
       run(async () => {

@@ -27,6 +27,10 @@ A short welcome shows four steps:
 3. **Right on time** — checks that exact alarms are allowed so reminders arrive at the exact minute.
 4. **Battery tip** — see section 4.
 
+The app speaks the phone's language: Vietnamese on a phone set to Tiếng Việt, English otherwise. To
+change it, open **Settings › Language · Ngôn ngữ** and pick **English** or **Tiếng Việt**: the whole app
+switches at once and keeps the choice. The chibi's lines and the reminder texts are always Vietnamese.
+
 ## 3. Permissions
 
 | Permission | Why | Where to change it |

@@ -6,7 +6,7 @@ import type { Locator, Page } from '@playwright/test';
 import { TEST_IDS } from '../../src/contracts/index.ts';
 import { DAY, FIXED_LINES, bubble, character, openApp } from './support/app';
 import { openDebugPanel } from './support/debug';
-import { expect, knownDefect, test } from './support/fixtures';
+import { expect, test } from './support/fixtures';
 import { Gestures, requireZonePoint } from './support/gestures';
 import { AREA_HOOKS, DEBUG_HOOKS } from './support/hooks';
 
@@ -176,10 +176,6 @@ test.describe('accessibility', () => {
   test('E-A11Y-07 the first-run flow takes the focus and keeps it from step to step', async ({
     page,
   }) => {
-    knownDefect(
-      'QA-007',
-      '05, onboarding: focus() runs while the button is still disabled, so the focus stays outside.',
-    );
     await openApp(page, { at: `${DAY}T19:30` });
     const dialog = await showOnboarding(page);
     const inside = (): Promise<boolean> => focusInside(page, AREA_HOOKS.onboarding);
@@ -195,10 +191,6 @@ test.describe('accessibility', () => {
   });
 
   test('E-A11Y-08 Tab never reaches the controls behind the first-run dialog', async ({ page }) => {
-    knownDefect(
-      'QA-008',
-      '05, onboarding: Tab reaches the toolbar and the debug panel behind the modal dialog.',
-    );
     await openApp(page, { at: `${DAY}T19:30` });
     const dialog = await showOnboarding(page);
     await dialog.getByTestId(AREA_HOOKS.onboardingNext).focus();
@@ -217,7 +209,6 @@ test.describe('accessibility', () => {
   });
 
   test('E-A11Y-09 the diary value "khò khò" is marked lang="vi"', async ({ page }) => {
-    knownDefect('QA-009', '05, diary: the value inherits lang="en".');
     await openApp(page, { at: `${DAY}T09:00` });
     const panel = await openDebugPanel(page, 'diary');
     await panel.locator(DEBUG_HOOKS.preset('asleep-2310')).click();

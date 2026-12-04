@@ -4,9 +4,17 @@
  */
 import type { ShellParts } from '../../contracts';
 import { TEST_IDS } from '../../contracts';
+import { followLocale } from '../../i18n';
 import './shell.css';
+import { t } from './strings';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/** A fixed text, or one read again after every language change. */
+export type LocalizedText = string | (() => string);
+
+const reader = (text: LocalizedText): (() => string) =>
+  typeof text === 'function' ? text : () => text;
 
 function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -25,7 +33,9 @@ export function createShell(root: HTMLElement): ShellParts {
   const stage = element('div', 'sr-stage');
   stage.dataset.testid = TEST_IDS.stage;
   const toolbar = element('nav', 'sr-toolbar');
-  toolbar.setAttribute('aria-label', 'Actions');
+  followLocale(() => {
+    toolbar.setAttribute('aria-label', t('actions'));
+  });
   const overlay = element('div', 'sr-overlay');
   frame.append(stage, toolbar, overlay);
   shell.append(frame);
@@ -75,16 +85,25 @@ export function createIcon(name: IconName): SVGSVGElement {
 /** Pastel backgrounds of the toolbar buttons. */
 export type ButtonTone = 'pink' | 'peach' | 'mint' | 'lavender';
 
-/** Adds a round pastel icon button to the toolbar. */
+/** Adds a round pastel icon button to the toolbar; a label function follows the UI language. */
 export function addToolbarButton(
   toolbar: HTMLElement,
-  opts: { testId: string; label: string; icon: IconName; tone?: ButtonTone; onClick(): void },
+  opts: {
+    testId: string;
+    label: LocalizedText;
+    icon: IconName;
+    tone?: ButtonTone;
+    onClick(): void;
+  },
 ): HTMLButtonElement {
   const button = element('button', `sr-toolbar__button sr-toolbar__button--${opts.tone ?? 'pink'}`);
   button.type = 'button';
   button.dataset.testid = opts.testId;
-  button.setAttribute('aria-label', opts.label);
-  button.title = opts.label;
+  const label = reader(opts.label);
+  followLocale(() => {
+    button.setAttribute('aria-label', label());
+    button.title = label();
+  });
   button.append(createIcon(opts.icon));
   button.addEventListener('click', () => opts.onClick());
   toolbar.append(button);
@@ -121,16 +140,18 @@ function tabbables(container: HTMLElement): HTMLElement[] {
   );
 }
 
-/** Modal bottom sheet in the overlay (wardrobe, settings, diary). Closes on backdrop, × or Escape. */
+/**
+ * Modal bottom sheet in the overlay (wardrobe, settings, diary). Closes on backdrop, × or Escape. A
+ * title function follows the UI language, like the close button's label.
+ */
 export function createSheet(
   host: HTMLElement,
-  opts: { testId: string; title: string; onClose?: () => void },
+  opts: { testId: string; title: LocalizedText; onClose?: () => void },
 ): SheetController {
   const root = element('div', 'sr-sheet');
   root.dataset.testid = opts.testId;
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true');
-  root.setAttribute('aria-label', opts.title);
   // Focusable itself, so a tap on plain text inside the sheet keeps the focus in the dialog.
   root.tabIndex = -1;
   root.hidden = true;
@@ -138,16 +159,21 @@ export function createSheet(
   const panel = element('section', 'sr-sheet__panel');
   const header = element('header', 'sr-sheet__header');
   const title = element('h2', 'sr-sheet__title');
-  title.textContent = opts.title;
   const closeButton = element('button', 'sr-sheet__close');
   closeButton.type = 'button';
-  closeButton.setAttribute('aria-label', `Close ${opts.title.toLowerCase()}`);
   closeButton.append(createIcon('close'));
   const body = element('div', 'sr-sheet__body');
   header.append(title, closeButton);
   panel.append(header, body);
   root.append(backdrop, panel);
   host.append(root);
+  const titleText = reader(opts.title);
+  const stopFollowing = followLocale((locale) => {
+    const text = titleText();
+    root.setAttribute('aria-label', text);
+    title.textContent = text;
+    closeButton.setAttribute('aria-label', t('close', { title: text.toLocaleLowerCase(locale) }));
+  });
 
   /** The control that had the focus when the sheet opened; it gets the focus back on close. */
   let opener: HTMLElement | null = null;
@@ -204,6 +230,7 @@ export function createSheet(
     close,
     isOpen: () => !root.hidden,
     destroy() {
+      stopFollowing();
       root.remove();
     },
   };

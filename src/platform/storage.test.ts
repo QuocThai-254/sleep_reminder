@@ -266,6 +266,42 @@ describe('createStorage', () => {
     check.close();
   });
 
+  it('never blocks an even newer version while it runs read-only (QA-011)', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const name = uniqueName();
+    const newer: Migration[] = [
+      ...MIGRATIONS,
+      (db) => {
+        unwrap(db).createObjectStore('future_store', { keyPath: 'id' });
+      },
+    ];
+    const future = await openStorageDb(name, newer);
+    await FIXTURES[0]?.write(future);
+    future.close();
+    const port = await createStorage(now, name);
+    expect(await port.getSetting('installSeed')).toBe('feedc0de');
+
+    let blocked = false;
+    const upgrade = openDB(name, newer.length + 1, {
+      upgrade(db) {
+        db.createObjectStore('later_store', { keyPath: 'id' });
+      },
+      blocked() {
+        blocked = true;
+      },
+    }).then((db) => {
+      db.close();
+      return 'upgraded';
+    });
+    const timeout = new Promise<string>((resolve) => setTimeout(() => resolve('blocked'), 1000));
+    expect(await Promise.race([upgrade, timeout])).toBe('upgraded');
+    expect(blocked).toBe(false);
+    // The read-only app keeps running on what this session wrote.
+    await port.setSetting('installSeed', 'in-memory');
+    expect(await port.getSetting('installSeed')).toBe('in-memory');
+    expect(await port.listSleepEntries()).toEqual([]);
+  });
+
   it('keeps data in memory when IndexedDB is unavailable', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     vi.stubGlobal('indexedDB', undefined);

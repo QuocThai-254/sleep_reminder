@@ -24,7 +24,11 @@
   </head>
   <body>
     <div id="app"></div>
-    <noscript>Sleep Reminder needs JavaScript.</noscript>
+    <!-- Without JavaScript the UI language cannot follow the device: say it in both languages. -->
+    <noscript>
+      <p>Sleep Reminder needs JavaScript.</p>
+      <p lang="vi">Sleep Reminder cần JavaScript để chạy.</p>
+    </noscript>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

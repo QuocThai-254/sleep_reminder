@@ -12,6 +12,7 @@ import type {
 } from '../../contracts';
 import { NOTIFICATION_CATEGORIES, SETTINGS_CHANGED_EVENT } from '../../contracts';
 import { MESSAGES, NOTIFICATION_TITLES } from '../../content';
+import { getLocale, setLocale } from '../../i18n';
 import { mountSettings, page } from './index';
 
 function fakeStorage(initial: Partial<SettingValues> = {}): StoragePort {
@@ -76,6 +77,7 @@ const clock = { now: () => new Date(2026, 11, 4, 9, 0), onJump: () => () => unde
 const cleanups: (() => void)[] = [];
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
+  setLocale('en');
   document.body.replaceChildren();
 });
 
@@ -120,6 +122,67 @@ function claim(handler?: (key: string) => void): void {
 }
 
 describe('settings', () => {
+  it('names each language in itself and marks the active one', async () => {
+    const { settings, q, host } = setup();
+    settings.open();
+    await settle();
+    expect(host.querySelector('#sr-set-language')?.textContent).toBe('Language · Ngôn ngữ');
+    const en = q<HTMLInputElement>('language-en');
+    const vi = q<HTMLInputElement>('language-vi');
+    expect(en.closest('[role="radiogroup"]')?.getAttribute('aria-labelledby')).toBe(
+      'sr-set-language',
+    );
+    expect([en.closest('label')?.lang, en.closest('label')?.textContent]).toEqual([
+      'en',
+      'English',
+    ]);
+    expect([vi.closest('label')?.lang, vi.closest('label')?.textContent]).toEqual([
+      'vi',
+      'Tiếng Việt',
+    ]);
+    expect([en.checked, vi.checked]).toEqual([true, false]);
+  });
+
+  it('saves the language and leaves the switch to main.ts when it claims the change', async () => {
+    const keys: string[] = [];
+    claim((key) => keys.push(key));
+    const { settings, q, storage } = setup();
+    settings.open();
+    await settle();
+    q<HTMLInputElement>('language-vi').click();
+    await settle();
+    expect(await storage.getSetting('language')).toBe('vi');
+    expect(keys).toEqual(['language']);
+    expect(getLocale()).toBe('en');
+  });
+
+  it('switches the UI language itself when main.ts does not claim the change', async () => {
+    const { settings, q, host, storage } = setup({ permission: 'granted' });
+    settings.open();
+    await settle();
+    q<HTMLInputElement>('language-vi').click();
+    await settle();
+    expect(await storage.getSetting('language')).toBe('vi');
+    expect(getLocale()).toBe('vi');
+    expect(q('settings').getAttribute('aria-label')).toBe('Cài đặt');
+    expect(q('settings').lang).toBe('vi');
+    expect(q<HTMLInputElement>('language-vi').checked).toBe(true);
+    expect(host.querySelector('#sr-set-language')?.textContent).toBe('Language · Ngôn ngữ');
+    expect(q('test-notification').textContent).toBe('Gửi thử một thông báo');
+    expect(q('notification-status').textContent).toBe(
+      'Thông báo của trình duyệt đang bật; lời nhắc cũng hiện ngay trong app.',
+    );
+    expect(q('usage-status').textContent).toBe('Không cần trong bản xem trước');
+  });
+
+  it('stops following the UI language when destroyed', () => {
+    const { settings, q } = setup();
+    const testButton = q('test-notification');
+    settings.destroy();
+    setLocale('vi');
+    expect(testButton.textContent).toBe('Send a test notification');
+  });
+
   it('shows the stored reminder switches when opened', async () => {
     const { settings, q } = setup({
       settings: { notificationPrefs: { morning: true, lunch: false, afternoon: true } },
