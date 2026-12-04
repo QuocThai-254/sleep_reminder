@@ -5,6 +5,8 @@
  */
 import type { ToastController } from '../../contracts';
 import { TEST_IDS } from '../../contracts';
+import { followLocale } from '../../i18n';
+import { t } from './strings';
 import './toast.css';
 
 export const TOAST_VISIBLE_MS = 6000;
@@ -51,10 +53,14 @@ function buildCard(title: string, body: string): HTMLElement {
   icon.append(appIcon());
   const meta = document.createElement('p');
   meta.className = 'sr-toast__meta';
-  meta.append(text('span', 'sr-toast__app', APP_NAME), text('span', 'sr-toast__time', 'now'));
+  // The app name is the English brand in both UI languages; the time follows the UI language.
+  meta.append(
+    text('span', 'sr-toast__app', APP_NAME, 'en'),
+    text('span', 'sr-toast__time', t('now')),
+  );
   const content = document.createElement('div');
   content.className = 'sr-toast__content';
-  // Notification texts are Vietnamese (ADR-009); the app name line stays English (QA-004).
+  // Notification texts are the owner's Vietnamese content in both UI languages (ADR-009, QA-004).
   content.append(
     meta,
     text('p', 'sr-toast__title', title, 'vi'),
@@ -136,6 +142,10 @@ export function createToast(host: HTMLElement): ToastController {
   stack.className = 'sr-toasts';
   stack.setAttribute('aria-live', 'polite');
   host.append(stack);
+  // Cards on screen switch with the UI language like the rest of the chrome.
+  followLocale(() => {
+    for (const time of stack.querySelectorAll('.sr-toast__time')) time.textContent = t('now');
+  });
 
   /** Drops the oldest cards beyond the limit at once (cards already leaving do not count). */
   const trim = (): void => {

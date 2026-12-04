@@ -5,9 +5,11 @@
 import './styles/base.css';
 import { parseDebugParams } from './app/params';
 import { readDebugClock } from './app/debug-clock';
+import { startLanguage } from './app/language';
 import { readOutfitOverride, wardrobeChoice } from './app/outfit-override';
 import { claimSettingsChanges } from './app/settings-events';
 import { generateInstallSeed, sceneChanged, setStageHooks } from './app/stage';
+import { t } from './app/strings';
 import { createCharacter } from './character';
 import type { NotificationPrefs, OutfitId, OutfitOverride, SceneState } from './contracts';
 import { NOTIFICATION_CATEGORIES, NOTIFY_EVENT, PLAN_DAYS, TEST_IDS } from './contracts';
@@ -65,7 +67,17 @@ async function main(): Promise<void> {
     });
   }
 
-  // 3. Views.
+  // 3. UI language: the saved choice, else the device's; `<html lang>` and the Android channel name follow.
+  // Set before the views, so they start in it.
+  const language = await startLanguage({
+    storage,
+    notifier: platform.notifier,
+    root: document.documentElement,
+    events: window,
+    report,
+  });
+
+  // 4. Views.
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const shell = createShell(root);
   const sceneView = createSceneView(shell.stage, { clock, reducedMotion });
@@ -79,7 +91,7 @@ async function main(): Promise<void> {
     toast.show(event.detail.title, event.detail.body);
   });
 
-  // 4. Tick: scene, outfit, test hooks, due web notifications, plan refresh.
+  // 5. Tick: scene, outfit, test hooks, due web notifications, plan refresh.
   let scene: SceneState | null = null;
   let shownOutfit: OutfitId | null = null;
   // A pick saved by an older version may name an outfit that no longer exists: read as none, cleared.
@@ -123,7 +135,7 @@ async function main(): Promise<void> {
     if (Math.abs(now.getTime() - planSyncedAt) >= PLAN_SYNC_MS) syncPlan(now).catch(report);
   };
 
-  // 5. Interaction: character → rules → reaction, bubble, haptics.
+  // 6. Interaction: character → rules → reaction, bubble, haptics.
   const rand = rngFor(seed, 'interactions');
   character.onInteract((event) => {
     if (!scene) return;
@@ -133,8 +145,8 @@ async function main(): Promise<void> {
     platform.haptics();
   });
 
-  // 6. Wardrobe and settings. Another area that saves a setting held here announces it (§5.1): claim
-  // the event, then re-read the outfit pick or re-sync the notification plan.
+  // 7. Wardrobe and settings. Another area that saves a setting applied here announces it (§5.1):
+  // claim the event, then re-read the outfit pick, re-sync the notification plan or switch the language.
   claimSettingsChanges(window, {
     outfitOverride() {
       readOutfitOverride(storage, report)
@@ -148,6 +160,9 @@ async function main(): Promise<void> {
       planSyncedAt = Number.NEGATIVE_INFINITY;
       tick();
     },
+    language() {
+      language.apply().catch(report);
+    },
   });
   const wardrobe = createWardrobe(shell.overlay, {
     current: () => wardrobeChoice(outfitOverride),
@@ -160,7 +175,7 @@ async function main(): Promise<void> {
   });
   addToolbarButton(shell.toolbar, {
     testId: TEST_IDS.wardrobeButton,
-    label: 'Wardrobe',
+    label: () => t('wardrobe'),
     icon: 'wardrobe',
     tone: 'pink',
     onClick: () => wardrobe.open(),
@@ -168,13 +183,13 @@ async function main(): Promise<void> {
   const settings = mountSettings(shell.overlay, { platform, clock });
   addToolbarButton(shell.toolbar, {
     testId: TEST_IDS.settingsButton,
-    label: 'Settings',
+    label: () => t('settings'),
     icon: 'settings',
     tone: 'lavender',
     onClick: () => settings.open(),
   });
 
-  // 7. Run: tick every second while visible; re-check at once on clock jumps and when shown again.
+  // 8. Run: tick every second while visible; re-check at once on clock jumps and when shown again.
   let timer: number | undefined;
   const setPaused = (paused: boolean): void => {
     sceneView.setPaused(paused);
@@ -203,7 +218,7 @@ async function main(): Promise<void> {
   resume();
   if (document.hidden) pause();
 
-  // 8. First run (Android) and the debug panel (web preview only, never in the Android build).
+  // 9. First run (Android) and the debug panel (web preview only, never in the Android build).
   if (platform.kind === 'android' && !(await storage.getSetting('onboardingDone'))) {
     runOnboarding(shell.overlay, { platform })
       .then(() => storage.setSetting('onboardingDone', true))
