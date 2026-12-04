@@ -1,8 +1,18 @@
 /* Character (session 02): raster sprites animated in code (ADR-017). */
 
-/* The HTML wrapper around the SVG: it carries the idle body motion (composited; Chrome cannot
-   composite `scale`/`rotate` on an SVG element) and the looping idle overlays. */
+/* The HTML box of the character: the body (the SVG in a wrapper that carries the idle body motion) and,
+   outside the body, the looping idle overlays. It mirrors the pose, motion and pause state for CSS. */
 .sr-char-rig {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Carries the idle body motion (composited; Chrome cannot composite `scale`/`rotate` on an SVG element).
+   Nothing that loops may sit inside it: overlays under a scaled box made every frame of the dark
+   bedroom expensive to draw (QA-016). */
+.sr-char-body {
   position: relative;
   width: 100%;
   height: 100%;
@@ -53,27 +63,27 @@
   transform-origin: center;
 }
 
-/* Idle motion of the whole figure (full motion only), on the rig. The values follow an ease-in-out
+/* Idle motion of the whole figure (full motion only), on the body. The values follow an ease-in-out
    curve in sub-pixel steps (about 0.3 px every 0.2–0.5 s): it looks continuous, runs on the
    compositor, and the element still holds still between two frames, which screenshot tools wait for. */
-.sr-char-rig[data-motion='full'][data-pose='stand'] {
+.sr-char-rig[data-motion='full'][data-pose='stand'] > .sr-char-body {
   animation:
     sr-char-breathe 3.6s steps(4, jump-none) infinite alternate,
     sr-char-sway 7.4s steps(4, jump-none) infinite alternate;
 }
 
-.sr-char-rig[data-motion='full'][data-pose='sleepy'] {
+.sr-char-rig[data-motion='full'][data-pose='sleepy'] > .sr-char-body {
   animation:
     sr-char-breathe 4.4s steps(4, jump-none) infinite alternate,
     sr-char-drowse 9s steps(4, jump-none) infinite alternate;
 }
 
-.sr-char-rig[data-motion='full'][data-pose='cook'],
-.sr-char-rig[data-motion='full'][data-pose='sit-laptop'] {
+.sr-char-rig[data-motion='full'][data-pose='cook'] > .sr-char-body,
+.sr-char-rig[data-motion='full'][data-pose='sit-laptop'] > .sr-char-body {
   animation: sr-char-breathe 4s steps(4, jump-none) infinite alternate;
 }
 
-.sr-char-rig[data-motion='full'][data-pose='lie-sleep'] {
+.sr-char-rig[data-motion='full'][data-pose='lie-sleep'] > .sr-char-body {
   animation: sr-char-breathe-asleep 4.8s steps(4, jump-none) infinite alternate;
 }
 
@@ -165,9 +175,10 @@
   }
 }
 
-/* Looping idle overlays (z's, steam): HTML boxes over the SVG, in a box that matches its viewBox
-   (`xMidYMax meet`). Only `transform` and `opacity` change, so they run on the compositor without a
-   layout per frame; the travel is in % of each item's own box (viewBox units in the comments). */
+/* Looping idle overlays (z's, steam): HTML boxes over the SVG, outside the moving body, in a box that
+   matches the SVG's viewBox (`xMidYMax meet`). Only `transform` and `opacity` change, so they run on the
+   compositor without a layout per frame; the travel is in % of each item's own box (viewBox units in
+   the comments). */
 .sr-char-ambient {
   position: absolute;
   inset: 0;
@@ -292,10 +303,10 @@
   opacity: 0.45;
 }
 
-/* Hidden app: everything stands still (AC3.3). The rig's breathing is removed rather than paused: a
-   paused transform animation keeps the rig on its own layer, which the browser draws again at a new
+/* Hidden app: everything stands still (AC3.3). The body's breathing is removed rather than paused: a
+   paused transform animation keeps the body on its own layer, which the browser draws again at a new
    scale a moment later, so the hidden page would still change (E-MOT-03). It starts again at rest. */
-.sr-char-rig[data-paused] {
+.sr-char-rig[data-paused] > .sr-char-body {
   animation: none !important;
 }
 

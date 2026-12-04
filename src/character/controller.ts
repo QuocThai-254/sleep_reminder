@@ -3,12 +3,13 @@
  * the hit zones of the current sprite, idle loops per pose, reactions, gesture recognition and the
  * test hooks of §5.1 (`data-testid="character"`, `data-zone`, `data-reaction`).
  *
- * Motion: the idle breathing and sway are CSS animations of `scale`/`rotate` on an HTML wrapper (the
- * rig) around the SVG, reactions are Web Animations of the SVG's `transform` (both composited, origin
- * at the feet); blinks, glances, typing and stirring swap small patches or whole frames; reaction
- * overlays are small SVG shapes. The looping idle overlays (z's, steam) are HTML boxes next to the SVG:
- * Chrome cannot composite `scale`/`rotate` on an SVG element, and an animated SVG child costs a
- * layout on every frame the page draws.
+ * Motion: the idle breathing and sway are CSS animations of `scale`/`rotate` on an HTML wrapper around
+ * the SVG (the body), reactions are Web Animations of the SVG's `transform` (both composited, origin at
+ * the feet); blinks, glances, typing and stirring swap small patches or whole frames; reaction overlays
+ * are small SVG shapes. The looping idle overlays (z's, steam) are HTML boxes next to the body, in the
+ * rig that holds both: Chrome cannot composite `scale`/`rotate` on an SVG element, an animated SVG child
+ * costs a layout on every frame the page draws, and overlays inside the scaled body made every frame
+ * of the dark bedroom expensive to draw (QA-016).
  */
 import type {
   Appearance,
@@ -177,11 +178,15 @@ export function createCharacter(
   ambient.className = 'sr-char-ambient';
   ambient.setAttribute('aria-hidden', 'true');
   ambient.append(ambientBox);
-  // The rig carries the idle body motion and mirrors the root's pose, motion and pause state for CSS.
+  // The body carries the idle body motion; the rig holds the body and, outside it, the overlays, and
+  // mirrors the root's pose, motion and pause state for CSS.
+  const body = document.createElement('div');
+  body.className = 'sr-char-body';
+  body.append(root);
   const rig = document.createElement('div');
   rig.className = 'sr-char-rig';
   rig.dataset.motion = reduced ? 'reduced' : 'full';
-  rig.append(root, ambient);
+  rig.append(body, ambient);
   host.append(rig);
 
   let destroyed = false;
