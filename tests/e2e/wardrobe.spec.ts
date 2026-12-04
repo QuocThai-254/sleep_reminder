@@ -1,0 +1,167 @@
+/**
+ * Wardrobe end to end (owner: session 06): PROJECT AC5.1, AC5.2, ADR-012 and the owner decision of
+ * 2026-12-04 that wardrobe picks show only in the `stand` pose.
+ */
+import type { Locator, Page } from '@playwright/test';
+import type { OutfitId } from '../../src/contracts/index.ts';
+import { OUTFIT_IDS, TEST_IDS } from '../../src/contracts/index.ts';
+import { DAY, appUrl, character, expectScene, local, openApp, stage } from './support/app';
+import { expect, notLanded, test } from './support/fixtures';
+import { PROPOSED_HOOKS } from './support/hooks';
+import { distinctImages } from './support/motion';
+
+type Choice = OutfitId | 'auto';
+
+const sheet = (page: Page): Locator => page.getByTestId(TEST_IDS.wardrobe);
+const item = (page: Page, choice: Choice): Locator =>
+  sheet(page).getByTestId(choice === 'auto' ? TEST_IDS.outfitAuto : `outfit-${choice}`);
+
+async function openWardrobe(page: Page): Promise<void> {
+  await page.getByTestId(TEST_IDS.wardrobeButton).click();
+  await expect(sheet(page)).toBeVisible();
+}
+
+async function pick(page: Page, choice: Choice): Promise<void> {
+  await openWardrobe(page);
+  await item(page, choice).click();
+  await expect(sheet(page), 'the sheet closes after a pick').toBeHidden();
+}
+
+/** The wardrobe marks the current choice (aria-pressed, aria-checked or aria-current). */
+async function expectCurrent(page: Page, choice: Choice): Promise<void> {
+  await openWardrobe(page);
+  const marked = sheet(page).locator(
+    '[aria-pressed="true"], [aria-checked="true"], [aria-current="true"]',
+  );
+  await expect(marked).toHaveCount(1);
+  await expect(marked).toHaveAttribute(
+    'data-testid',
+    choice === 'auto' ? TEST_IDS.outfitAuto : `outfit-${choice}`,
+  );
+  await page.keyboard.press('Escape');
+  await expect(sheet(page)).toBeHidden();
+}
+
+test.describe('wardrobe (AC5.1, AC5.2)', () => {
+  test('E-WRD-01 the sheet offers Auto and the ten outfits with thumbnails and labels', async ({
+    page,
+  }) => {
+    await openApp(page, { at: `${DAY}T09:30` });
+    await openWardrobe(page);
+    await expect(sheet(page).locator('[data-testid^="outfit-"]')).toHaveCount(11);
+    await expect(item(page, 'auto')).toHaveAccessibleName(/auto/i);
+    for (const outfit of OUTFIT_IDS) {
+      const entry = item(page, outfit);
+      await expect(entry, outfit).toBeAttached();
+      await expect(entry, `${outfit} has a label`).toHaveAccessibleName(/\S/);
+      const thumbnails = entry.locator('svg, img, canvas');
+      expect(await thumbnails.count(), `${outfit} has a thumbnail`).toBeGreaterThan(0);
+      const broken = await entry
+        .locator('img')
+        .evaluateAll(
+          (images) => images.filter((image) => !(image as HTMLImageElement).naturalWidth).length,
+        );
+      expect(broken, `${outfit} thumbnail images load`).toBe(0);
+    }
+  });
+
+  test('E-WRD-02 a pick shows at once in the stand pose and Auto restores the default', async ({
+    page,
+  }) => {
+    await openApp(page, { at: `${DAY}T09:30` });
+    await expectScene(page, 'morning');
+    await pick(page, 'beach');
+    await expect(stage(page)).toHaveAttribute('data-outfit', 'beach');
+    await expectCurrent(page, 'beach');
+
+    await pick(page, 'auto');
+    await expect(stage(page)).toHaveAttribute('data-outfit', 'hoodie');
+    await expectCurrent(page, 'auto');
+  });
+
+  test('E-WRD-03 the pick lasts until the scene ends, then Auto resumes (ADR-012)', async ({
+    page,
+  }) => {
+    await page.clock.install({ time: local(`${DAY}T10:59:00`) });
+    await page.clock.pauseAt(local(`${DAY}T10:59:40`));
+    await openApp(page, { debug: true });
+    await expectScene(page, 'morning');
+    await pick(page, 'sporty');
+    await expect(stage(page)).toHaveAttribute('data-outfit', 'sporty');
+
+    await page.clock.runFor(15_000); // 10:59:55, still morning
+    await expect(stage(page)).toHaveAttribute('data-outfit', 'sporty');
+    await page.clock.runFor(10_000); // 11:00:05, lunch
+    await expectScene(page, 'lunch'); // includes the lunch default outfit
+    await expectCurrent(page, 'auto');
+  });
+
+  test('E-WRD-04 in special poses the sheet shows the note and a pick keeps the scene outfit', async ({
+    page,
+  }) => {
+    notLanded(
+      `ADR-018 (02): picks still apply in every pose; the sheet has no ${PROPOSED_HOOKS.wardrobeNote} yet.`,
+    );
+    const note = sheet(page).getByTestId(PROPOSED_HOOKS.wardrobeNote);
+    await openApp(page, { at: `${DAY}T09:30` });
+    await expectScene(page, 'morning');
+    await openWardrobe(page);
+    await expect(note, 'stand pose: no note').toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(sheet(page)).toBeHidden();
+
+    for (const { time, scene } of [
+      { time: '22:30', scene: 'night-chill' },
+      { time: '02:00', scene: 'sleep' },
+      { time: '08:10', scene: 'wake-up' },
+    ] as const) {
+      await page.goto(appUrl({ at: `${DAY}T${time}` }));
+      await expectScene(page, scene);
+      await openWardrobe(page);
+      await expect(note, `${scene}: the sheet says this pose keeps its outfit`).toBeVisible();
+      const beach = item(page, 'beach');
+      if ((await beach.count()) > 0 && (await beach.isEnabled())) await beach.click();
+      // The pick is ignored (no onPick in special poses); the sheet may stay open.
+      if (await sheet(page).isVisible()) await page.keyboard.press('Escape');
+      await expect(sheet(page)).toBeHidden();
+      await expectScene(page, scene);
+      await page.reload();
+      await expectScene(page, scene); // nothing was stored either
+    }
+  });
+
+  test('E-WRD-05 the pick survives a reload until the scene ends', async ({ page }) => {
+    await openApp(page, { at: `${DAY}T09:30` });
+    await pick(page, 'streetwear');
+    await page.reload();
+    await expect(stage(page)).toHaveAttribute('data-outfit', 'streetwear');
+    await page.goto(appUrl({ at: `${DAY}T11:30` }));
+    await expectScene(page, 'lunch');
+  });
+
+  test('E-WRD-06 every outfit renders in the stand pose and looks different', async ({ page }) => {
+    await openApp(page, { at: `${DAY}T09:30` });
+    const shots: string[] = [];
+    for (const outfit of OUTFIT_IDS) {
+      await pick(page, outfit);
+      await expect(stage(page)).toHaveAttribute('data-outfit', outfit);
+      await expect(character(page)).toBeVisible();
+      const broken = await character(page)
+        .locator('img, image')
+        .evaluateAll(
+          (images) =>
+            images.filter((image) =>
+              image instanceof HTMLImageElement ? !image.naturalWidth : false,
+            ).length,
+        );
+      expect(broken, `${outfit} images load`).toBe(0);
+      await page.waitForTimeout(300); // let the pick settle
+      shots.push((await character(page).screenshot()).toString('base64'));
+    }
+    const similar = await distinctImages(page, shots, 0.005);
+    expect(
+      similar.map(([a, b]) => `${OUTFIT_IDS[a]} ≈ ${OUTFIT_IDS[b]}`),
+      'outfits that look the same',
+    ).toEqual([]);
+  });
+});

@@ -33,10 +33,11 @@ function appIcon(): SVGSVGElement {
   return svg;
 }
 
-function text(tag: 'p' | 'span', className: string, value: string): HTMLElement {
+function text(tag: 'p' | 'span', className: string, value: string, lang?: string): HTMLElement {
   const node = document.createElement(tag);
   node.className = className;
   node.textContent = value;
+  if (lang) node.lang = lang;
   return node;
 }
 
@@ -53,7 +54,12 @@ function buildCard(title: string, body: string): HTMLElement {
   meta.append(text('span', 'sr-toast__app', APP_NAME), text('span', 'sr-toast__time', 'now'));
   const content = document.createElement('div');
   content.className = 'sr-toast__content';
-  content.append(meta, text('p', 'sr-toast__title', title), text('p', 'sr-toast__body', body));
+  // Notification texts are Vietnamese (ADR-009); the app name line stays English (QA-004).
+  content.append(
+    meta,
+    text('p', 'sr-toast__title', title, 'vi'),
+    text('p', 'sr-toast__body', body, 'vi'),
+  );
   card.append(icon, content);
   return card;
 }

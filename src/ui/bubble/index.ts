@@ -41,6 +41,9 @@ export function createBubble(host: HTMLElement, opts: BubbleOptions = {}): Bubbl
   bubble.dataset.testid = TEST_IDS.bubble;
   bubble.setAttribute('role', 'status');
   bubble.setAttribute('aria-live', 'polite');
+  // The character speaks Vietnamese (ADR-009) inside an English page: screen readers and line
+  // breaking need the language (QA-004).
+  bubble.lang = 'vi';
   bubble.hidden = true;
   host.append(bubble);
 

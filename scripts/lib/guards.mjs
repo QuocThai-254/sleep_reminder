@@ -2,6 +2,7 @@
  * Pure helpers for the repository guards (ARCHITECTURE §12, AGENTS.md §10–§11).
  * Every pattern is written so that it does not match its own source text.
  */
+import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 
 /** E-mail domains that may appear in tracked files. */
@@ -257,12 +258,16 @@ export const isImagePath = (path) => IMAGE_EXTENSIONS.includes(extensionOf(path)
 export const SIZE_BUDGETS = Object.freeze({ codeGzipKb: 150, imageKb: 350, imagesTotalMb: 6 });
 
 /**
- * Sizes of `files` ({ path, bytes }) split into code (raw and gzip) and images (raw: they are already
- * compressed), each sorted by path, with totals.
+ * Sizes of the build output `files` ({ path, bytes }) split into code (raw and gzip) and images (raw:
+ * they are already compressed), with totals. Images also include the committed `art` (images under
+ * src/assets) that the build does not contain yet: art lands before the code that loads it, and the
+ * budgets must hold from the start. The build copies image bytes unchanged, so an image counts once by
+ * content; `built` tells whether it is in the build. Rows are sorted by path.
  */
-export function sizeReport(files) {
+export function sizeReport(files, art = []) {
   const byPath = (a, b) => a.path.localeCompare(b.path);
   const sum = (rows, key) => rows.reduce((total, row) => total + row[key], 0);
+  const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
   const code = files
     .filter(({ path }) => !isImagePath(path))
     .map(({ path, bytes }) => ({
@@ -271,10 +276,21 @@ export function sizeReport(files) {
       gzip: gzipSync(bytes, { level: 9 }).length,
     }))
     .sort(byPath);
-  const images = files
+  const built = files.filter(({ path }) => isImagePath(path));
+  const seen = new Set(built.map(({ bytes }) => digest(bytes)));
+  const notBuilt = [...art]
     .filter(({ path }) => isImagePath(path))
-    .map(({ path, bytes }) => ({ path, raw: bytes.length }))
-    .sort(byPath);
+    .sort(byPath)
+    .filter(({ bytes }) => {
+      const hash = digest(bytes);
+      if (seen.has(hash)) return false;
+      seen.add(hash);
+      return true;
+    });
+  const images = [
+    ...built.map(({ path, bytes }) => ({ path, raw: bytes.length, built: true })),
+    ...notBuilt.map(({ path, bytes }) => ({ path, raw: bytes.length, built: false })),
+  ].sort(byPath);
   return {
     code: { rows: code, raw: sum(code, 'raw'), gzip: sum(code, 'gzip') },
     images: { rows: images, raw: sum(images, 'raw') },

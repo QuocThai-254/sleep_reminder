@@ -17,6 +17,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
+    "android:sync": "node scripts/android.mjs sync",
+    "android:build": "node scripts/android.mjs build",
     "check:denylist": "node scripts/check-denylist.mjs",
     "check:lockfile": "node scripts/check-lockfile.mjs",
     "check:size": "node scripts/check-size.mjs",

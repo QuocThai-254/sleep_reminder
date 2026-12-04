@@ -16,7 +16,9 @@
       name="description"
       content="A tiny offline companion: a chibi who follows the time of day and sends cute reminders."
     />
-    <link rel="icon" href="data:," />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <!-- iOS paints transparent pixels black and rounds the corners itself: use the opaque full-bleed icon. -->
+    <link rel="apple-touch-icon" href="./icons/icon-maskable-512.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <title>Sleep Reminder</title>
   </head>

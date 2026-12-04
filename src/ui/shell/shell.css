@@ -42,6 +42,8 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
+  /* Own stacking context: no z-index inside the scene can paint over the toolbar or the overlay. */
+  isolation: isolate;
 }
 
 /* Toolbar: round pastel buttons with a white ring, bottom right. */
@@ -141,13 +143,20 @@
   pointer-events: auto;
 }
 
-/* Bottom sheet (wardrobe, settings, diary). */
+/* Bottom sheet (wardrobe, settings, diary): above the speech bubble, below the debug panel and the
+   toasts (--sr-z-* in base.css). */
 .sr-sheet {
   position: absolute;
   inset: 0;
+  z-index: var(--sr-z-sheet);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
+}
+
+/* The dialog takes the focus only to keep it inside (a tap on plain text); it is not a control. */
+.sr-sheet:focus-visible {
+  outline: none;
 }
 
 .sr-sheet__backdrop {

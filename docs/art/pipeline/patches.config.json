@@ -1,0 +1,216 @@
+[
+  {
+    "base": "stand-casual-jacket",
+    "variant": "stand-casual-jacket-blink",
+    "kind": "blink",
+    "search": [
+      140,
+      192,
+      262,
+      245
+    ]
+  },
+  {
+    "base": "stand-pajamas",
+    "variant": "stand-pajamas-blink",
+    "kind": "blink",
+    "search": [
+      140,
+      192,
+      262,
+      245
+    ]
+  },
+  {
+    "base": "stand-hoodie",
+    "variant": "stand-hoodie-blink",
+    "kind": "blink",
+    "search": [
+      140,
+      192,
+      262,
+      245
+    ]
+  },
+  {
+    "base": "stand-office",
+    "variant": "stand-office-blink",
+    "kind": "blink",
+    "search": [
+      140,
+      192,
+      262,
+      245
+    ]
+  },
+  {
+    "base": "stand-chef",
+    "variant": "stand-chef-blink",
+    "kind": "blink",
+    "search": [
+      140,
+      192,
+      262,
+      245
+    ]
+  },
+  {
+    "base": "stand-sporty",
+    "variant": "stand-sporty-blink",
+    "kind": "blink",
+    "search": [
+      140,
+      192,
+      262,
+      245
+    ]
+  },
+  {
+    "base": "stand-streetwear",
+    "variant": "stand-streetwear-blink",
+    "kind": "blink",
+    "search": [
+      140,
+      192,
+      262,
+      245
+    ]
+  },
+  {
+    "base": "stand-ao-dai",
+    "variant": "stand-ao-dai-blink",
+    "kind": "blink",
+    "search": [
+      140,
+      192,
+      262,
+      245
+    ]
+  },
+  {
+    "base": "stand-beach",
+    "variant": "stand-beach-blink",
+    "kind": "blink",
+    "search": [
+      140,
+      192,
+      262,
+      245
+    ]
+  },
+  {
+    "base": "stand-date-suit",
+    "variant": "stand-date-suit-blink",
+    "kind": "blink",
+    "search": [
+      140,
+      192,
+      262,
+      245
+    ]
+  },
+  {
+    "base": "stand-casual-jacket",
+    "variant": "stand-casual-jacket-look-a",
+    "kind": "look-a",
+    "search": [
+      140,
+      192,
+      262,
+      245
+    ]
+  },
+  {
+    "base": "stand-casual-jacket",
+    "variant": "stand-casual-jacket-look-b",
+    "kind": "look-b",
+    "search": [
+      140,
+      192,
+      262,
+      245
+    ]
+  },
+  {
+    "base": "sleepy-pajamas-drowsy",
+    "variant": "sleepy-pajamas-drowsy-blink",
+    "kind": "blink",
+    "search": [
+      130,
+      185,
+      270,
+      250
+    ]
+  },
+  {
+    "base": "cook-chef",
+    "variant": "cook-chef-blink",
+    "kind": "blink",
+    "search": [
+      130,
+      165,
+      265,
+      225
+    ]
+  },
+  {
+    "base": "sit-laptop-pajamas",
+    "variant": "sit-laptop-pajamas-blink",
+    "kind": "blink",
+    "search": [
+      120,
+      300,
+      290,
+      360
+    ]
+  },
+  {
+    "base": "stand-hoodie",
+    "variant": "stand-hoodie-look-a",
+    "kind": "look-a",
+    "search": [
+      140,
+      192,
+      262,
+      245
+    ]
+  },
+  {
+    "base": "stand-hoodie",
+    "variant": "stand-hoodie-look-b",
+    "kind": "look-b",
+    "search": [
+      140,
+      192,
+      262,
+      245
+    ]
+  },
+  {
+    "base": "cook-chef",
+    "variant": "cook-chef-stir",
+    "kind": "stir",
+    "search": [
+      60,
+      228,
+      310,
+      345
+    ],
+    "threshold": 110,
+    "margin": 4,
+    "full": true
+  },
+  {
+    "base": "sit-laptop-pajamas",
+    "variant": "sit-laptop-pajamas-type",
+    "kind": "type",
+    "search": [
+      150,
+      455,
+      262,
+      535
+    ],
+    "threshold": 100,
+    "margin": 4
+  }
+]

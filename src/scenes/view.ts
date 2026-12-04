@@ -1,0 +1,321 @@
+/**
+ * Scene view (session 03, T30–T33; ARCHITECTURE §5, §5.1). The background "board" (2:3, the painted
+ * image) covers the stage and stays centred, so its content keeps its place on every phone shape; the
+ * character slot, the live wall clock and the ambient overlays are positioned in board fractions.
+ * A new background fades in only once its image is decoded, over at most `FADE_MS`.
+ */
+import type { Clock, SceneState, SceneView } from '../contracts';
+import { buildAmbient } from './ambient';
+import {
+  BACKGROUND_LABELS,
+  BACKGROUNDS,
+  NATIVE_LIGHTING,
+  backgroundFor,
+  imageUrl,
+  type BackgroundId,
+} from './backgrounds';
+import { placeCharacter } from './placement';
+import { TINTS, minuteOf, tintOpacity, type TintSpec } from './tints';
+import { clockDateTime, clockText, createWallClock, type WallClock } from './wall-clock';
+
+/**
+ * `data-testid` of the visually hidden `<time datetime="YYYY-MM-DDTHH:MM">HH:MM</time>` (local time)
+ * that mirrors the wall clock and lies over the painted clock face.
+ */
+export const SCENE_CLOCK_TEST_ID = 'scene-clock';
+/** Cross-fade between two backgrounds (PROJECT AC6.2: at most 800 ms). */
+export const FADE_MS = 700;
+export const REDUCED_FADE_MS = 250;
+/** A background is shown at the latest this long after it was requested, even if still loading. */
+export const LOAD_TIMEOUT_MS = 3000;
+/** How long before a scene ends its known successor background starts loading. */
+export const PRELOAD_LEAD_MS = 3 * 60_000;
+const TICK_MS = 1000;
+
+/** Backgrounds that can follow `state` at its end (several when the next place is a daily choice). */
+export function nextBackgrounds(state: SceneState): BackgroundId[] {
+  switch (state.scene) {
+    case 'sleep':
+      return ['bedroom-morning'];
+    case 'wake-up':
+      return ['street-morning'];
+    case 'morning':
+      return ['office', 'cafe', 'kitchen'];
+    case 'lunch':
+      // The afternoon keeps an office or café lunch's place; after a kitchen lunch it is one of the two.
+      return state.location === 'kitchen' ? ['office', 'cafe'] : [];
+    case 'afternoon':
+      return ['night-food-street'];
+    case 'evening':
+      return ['bedroom-night-lamp'];
+    case 'night-chill':
+      return ['bedroom-dark'];
+  }
+}
+
+export interface SceneViewDeps {
+  /** Resolves once `img` can be painted without a flash (decoded), failed, or took too long. */
+  ready(img: HTMLImageElement): Promise<void>;
+}
+
+/** Default `ready`: `decode()` (or load/error events), with `LOAD_TIMEOUT_MS` as the upper bound. */
+export function imageReady(img: HTMLImageElement): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = window.setTimeout(resolve, LOAD_TIMEOUT_MS);
+    const finish = (): void => {
+      window.clearTimeout(timer);
+      resolve();
+    };
+    if (typeof img.decode === 'function') {
+      img.decode().then(finish, finish);
+    } else if (img.complete) {
+      finish();
+    } else {
+      img.addEventListener('load', finish, { once: true });
+      img.addEventListener('error', finish, { once: true });
+    }
+  });
+}
+
+function div(className: string): HTMLDivElement {
+  const node = document.createElement('div');
+  node.className = className;
+  return node;
+}
+
+function picture(className: string, file: string, alt: string): HTMLImageElement {
+  const img = document.createElement('img');
+  img.className = className;
+  img.alt = alt;
+  img.decoding = 'async';
+  img.draggable = false;
+  const url = imageUrl(file);
+  if (url) img.src = url;
+  return img;
+}
+
+interface Layer {
+  readonly id: BackgroundId;
+  /** Painting, wall clock, ambient overlays and tints: behind the character. */
+  readonly back: HTMLElement;
+  /** Furniture in front of the character (kitchen counter), if any. */
+  readonly front: HTMLElement | null;
+  readonly img: HTMLImageElement;
+  readonly clock: WallClock;
+  readonly tints: readonly { node: HTMLElement; spec: TintSpec }[];
+}
+
+export function createSceneViewWith(
+  host: HTMLElement,
+  opts: { clock: Clock; reducedMotion: boolean },
+  deps: SceneViewDeps,
+): SceneView {
+  const fadeMs = opts.reducedMotion ? REDUCED_FADE_MS : FADE_MS;
+  const root = div('sr-scene');
+  root.classList.toggle('is-reduced-motion', opts.reducedMotion);
+  root.style.setProperty('--sr-scene-fade', `${fadeMs}ms`);
+  const board = div('sr-scene__board');
+  const relight = div('sr-scene__relight');
+  const characterSlot = div('sr-scene__character');
+  // The painted clock's time for assistive technology and the e2e tests: it covers the clock face of
+  // the current painting (placed by `show`) but is clipped, so it is never painted.
+  const time = document.createElement('time');
+  time.className = 'sr-scene__time';
+  time.dataset.testid = SCENE_CLOCK_TEST_ID;
+  board.append(relight, characterSlot, time);
+  root.append(board);
+  host.append(root);
+
+  let scene: SceneState | null = null;
+  /** Fully shown layer, and the one waiting for its image before it fades in. */
+  let shown: Layer | null = null;
+  let entering: Layer | null = null;
+  let timer: number | undefined;
+  let destroyed = false;
+  const timeouts = new Set<number>();
+  const preloaded = new Map<string, HTMLImageElement>();
+
+  const later = (fn: () => void, ms: number): void => {
+    const id = window.setTimeout(() => {
+      timeouts.delete(id);
+      fn();
+    }, ms);
+    timeouts.add(id);
+  };
+
+  const buildLayer = (id: BackgroundId): Layer => {
+    const meta = BACKGROUNDS[id];
+    const back = div('sr-scene__layer sr-scene__back');
+    back.dataset.background = id;
+    const img = picture('sr-scene__img', meta.file, BACKGROUND_LABELS[id]);
+    // Fills the strip above the board (behind the status bar) with the top rows of the painting.
+    const cap = div('sr-scene__cap');
+    const url = imageUrl(meta.file);
+    if (url) cap.style.backgroundImage = `url("${url}")`;
+    const clock = createWallClock(meta.clock, { seconds: !opts.reducedMotion });
+    const tints = (TINTS[id] ?? []).map((spec) => {
+      const node = div(`sr-tint sr-tint--${spec.name}`);
+      node.setAttribute('aria-hidden', 'true');
+      node.style.setProperty('--sr-light-x', `${meta.light.x * 100}%`);
+      node.style.setProperty('--sr-light-y', `${meta.light.y * 100}%`);
+      return { node, spec };
+    });
+    back.append(cap, img, clock.element, buildAmbient(meta.fx, id), ...tints.map((t) => t.node));
+    let front: HTMLElement | null = null;
+    if (meta.counter) {
+      front = div('sr-scene__layer sr-scene__front');
+      front.dataset.background = id;
+      const counter = picture('sr-scene__counter', meta.counter.file, '');
+      counter.style.top = `${meta.counter.y * 100}%`;
+      counter.style.height = `${(1 - meta.counter.y) * 100}%`;
+      front.append(counter);
+    }
+    return { id, back, front, img, clock, tints };
+  };
+
+  const refresh = (layer: Layer, now: Date): void => {
+    layer.clock.set(now);
+    const minute = minuteOf(now);
+    for (const { node, spec } of layer.tints) {
+      const opacity = tintOpacity(spec.keys, minute).toFixed(3);
+      if (node.style.opacity !== opacity) node.style.opacity = opacity;
+    }
+  };
+
+  /**
+   * Warms up the backgrounds that can follow the current scene shortly before it ends: fetched always,
+   * decoded too when the next place is certain (a decoded bitmap costs memory).
+   */
+  const preloadNext = (now: Date): void => {
+    if (!scene) return;
+    const left = scene.end.getTime() - now.getTime();
+    if (left <= 0 || left > PRELOAD_LEAD_MS) return;
+    const next = nextBackgrounds(scene);
+    for (const id of next) {
+      const url = imageUrl(BACKGROUNDS[id].file);
+      if (!url || preloaded.has(url)) continue;
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = url;
+      if (next.length === 1) img.decode?.().catch(() => undefined);
+      preloaded.set(url, img);
+    }
+    // Keep only the most recent few so their memory can be released.
+    for (const key of [...preloaded.keys()].slice(0, -3)) preloaded.delete(key);
+  };
+
+  const tick = (): void => {
+    const now = opts.clock.now();
+    for (const layer of [shown, entering]) if (layer) refresh(layer, now);
+    // Compared on the full stamp: a jump of whole days keeps HH:MM but changes the date.
+    const stamp = clockDateTime(now);
+    if (time.dateTime !== stamp) {
+      time.dateTime = stamp;
+      time.textContent = clockText(now);
+    }
+    preloadNext(now);
+  };
+
+  const start = (): void => {
+    tick();
+    timer ??= window.setInterval(tick, TICK_MS);
+  };
+  const stop = (): void => {
+    if (timer !== undefined) window.clearInterval(timer);
+    timer = undefined;
+  };
+
+  const drop = (layer: Layer): void => {
+    layer.back.remove();
+    layer.front?.remove();
+  };
+
+  const reveal = (layer: Layer): void => {
+    entering = null;
+    const previous = shown;
+    shown = layer;
+    // Resolve the starting opacity first so the fade runs even when the image was already decoded.
+    void getComputedStyle(layer.back).opacity;
+    layer.back.classList.add('is-shown');
+    layer.front?.classList.add('is-shown');
+    if (previous) {
+      previous.front?.classList.remove('is-shown');
+      later(() => drop(previous), fadeMs + 100);
+    }
+  };
+
+  const switchTo = (id: BackgroundId): void => {
+    if (entering?.id === id || (!entering && shown?.id === id)) return;
+    if (entering) {
+      drop(entering);
+      entering = null;
+    }
+    // Back to the background that is still on screen: nothing to load.
+    if (shown?.id === id) return;
+    const layer = buildLayer(id);
+    entering = layer;
+    characterSlot.before(layer.back);
+    if (layer.front) board.append(layer.front);
+    refresh(layer, opts.clock.now());
+    deps.ready(layer.img).then(
+      () => {
+        if (entering === layer && !destroyed) reveal(layer);
+      },
+      () => undefined,
+    );
+  };
+
+  const unsubscribe = opts.clock.onJump(tick);
+  start();
+
+  return {
+    characterSlot,
+    show(state: SceneState) {
+      scene = state;
+      const id = backgroundFor(state.location, state.lighting);
+      root.dataset.scene = state.scene;
+      root.dataset.location = state.location;
+      root.dataset.lighting = state.lighting;
+      root.dataset.pose = state.pose;
+      root.dataset.background = id;
+      // Lighting that the painting does not have (never produced by the timeline): a CSS tint.
+      if (state.lighting === NATIVE_LIGHTING[id]) delete root.dataset.relight;
+      else root.dataset.relight = state.lighting;
+      const box = placeCharacter(BACKGROUNDS[id], state.pose);
+      characterSlot.style.left = `${box.left.toFixed(3)}%`;
+      characterSlot.style.bottom = `${box.bottom.toFixed(3)}%`;
+      characterSlot.style.height = `${box.height.toFixed(3)}%`;
+      characterSlot.dataset.pose = state.pose;
+      characterSlot.dataset.lighting = state.lighting;
+      // The hidden time takes the box of the painted clock face (radius r of the board width).
+      const face = BACKGROUNDS[id].clock;
+      time.style.left = `${(face.x * 100).toFixed(3)}%`;
+      time.style.top = `${(face.y * 100).toFixed(3)}%`;
+      time.style.width = `${(face.r * 200).toFixed(3)}%`;
+      switchTo(id);
+      tick();
+    },
+    setPaused(paused) {
+      root.classList.toggle('is-paused', paused);
+      if (paused) stop();
+      else start();
+    },
+    destroy() {
+      destroyed = true;
+      stop();
+      for (const id of timeouts) window.clearTimeout(id);
+      timeouts.clear();
+      preloaded.clear();
+      unsubscribe();
+      root.remove();
+    },
+  };
+}
+
+/** Mounts the scene view into `host` (ARCHITECTURE §5). */
+export function createSceneView(
+  host: HTMLElement,
+  opts: { clock: Clock; reducedMotion: boolean },
+): SceneView {
+  return createSceneViewWith(host, opts, { ready: imageReady });
+}
