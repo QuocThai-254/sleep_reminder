@@ -150,6 +150,11 @@
   justify-content: flex-end;
 }
 
+/* The dialog takes the focus only to keep it inside (a tap on plain text); it is not a control. */
+.sr-sheet:focus-visible {
+  outline: none;
+}
+
 .sr-sheet__backdrop {
   position: absolute;
   inset: 0;

@@ -61,4 +61,82 @@ describe('createSheet', () => {
     sheet.destroy();
     host.remove();
   });
+
+  it('returns the focus to the control that opened it (QA-002)', () => {
+    const host = document.createElement('div');
+    const opener = document.createElement('button');
+    document.body.append(opener, host);
+    const sheet = createSheet(host, { testId: 'wardrobe', title: 'Wardrobe' });
+    const closeButton = host.querySelector<HTMLButtonElement>('.sr-sheet__close');
+
+    opener.focus();
+    sheet.open();
+    expect(document.activeElement).toBe(closeButton);
+    closeButton?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(document.activeElement).toBe(opener);
+
+    opener.focus();
+    sheet.open();
+    host.querySelector<HTMLElement>('.sr-sheet__backdrop')?.click();
+    expect(document.activeElement).toBe(opener);
+
+    // An opener that left the page in the meantime is skipped.
+    opener.focus();
+    sheet.open();
+    opener.remove();
+    sheet.close();
+    expect(document.activeElement).not.toBe(opener);
+
+    sheet.destroy();
+    host.remove();
+  });
+
+  it('keeps Tab and Shift+Tab inside the open sheet (QA-003)', () => {
+    const outside = document.createElement('button');
+    const host = document.createElement('div');
+    document.body.append(outside, host);
+    const sheet = createSheet(host, { testId: 'settings', title: 'Settings' });
+    const root = sheet.element;
+    const closeButton = host.querySelector<HTMLButtonElement>('.sr-sheet__close');
+    const toggle = document.createElement('input');
+    toggle.type = 'checkbox';
+    const last = document.createElement('button');
+    const disabled = document.createElement('button');
+    disabled.disabled = true;
+    const hiddenRow = document.createElement('div');
+    hiddenRow.hidden = true;
+    hiddenRow.append(document.createElement('button'));
+    sheet.body.append(toggle, last, disabled, hiddenRow);
+    const tab = (shiftKey = false): boolean => {
+      const event = new KeyboardEvent('keydown', {
+        key: 'Tab',
+        shiftKey,
+        bubbles: true,
+        cancelable: true,
+      });
+      document.activeElement?.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    sheet.open();
+    expect(document.activeElement).toBe(closeButton);
+    // Shift+Tab on the first control wraps to the last shown, enabled one.
+    expect(tab(true)).toBe(true);
+    expect(document.activeElement).toBe(last);
+    // Tab on the last control wraps to the first.
+    expect(tab()).toBe(true);
+    expect(document.activeElement).toBe(closeButton);
+    // Between the ends the browser moves the focus itself.
+    toggle.focus();
+    expect(tab()).toBe(false);
+    // With the focus on the dialog itself (a tap on plain text), Tab enters at the first control.
+    root.focus();
+    expect(tab()).toBe(true);
+    expect(document.activeElement).toBe(closeButton);
+    expect(outside).not.toBe(document.activeElement);
+
+    sheet.destroy();
+    host.remove();
+    outside.remove();
+  });
 });
