@@ -9,14 +9,21 @@ The app is a small TypeScript web app (Vite, no UI framework). The same build ru
 web preview and inside Android through Capacitor. Notifications are scheduled locally by the OS; all
 data stays on the device.
 
-## Web preview
+## Review locally
 
-- Live preview (GitHub Pages, updated on every push to `main`):
-  https://quocthai-254.github.io/sleep_reminder/
-- Add `?debug=1` for the debug panel (web preview only, never in the Android build):
-  - `&at=YYYY-MM-DDTHH:MM` starts at that local time, e.g. `?debug=1&at=2026-12-04T19:00`
-  - `&speed=N` runs the clock N times faster, e.g. `&speed=60`
-  - `&seed=<hex>` uses a fixed seed for this page load, so daily choices are reproducible
+The web preview runs only on your own computer; it is not published anywhere. Both servers bind to
+127.0.0.1 on a fixed port and stop with an error if the port is busy.
+
+- Development server with live reload: `npm run dev`, then open http://127.0.0.1:5173/?debug=1
+- Production build: `npm run build && npm run preview`, then open http://127.0.0.1:4173/
+  (add `?debug=1` for the debug panel)
+
+Debug URL parameters (web preview only, never in the Android build):
+
+- `?debug=1` shows the debug panel
+- `&at=YYYY-MM-DDTHH:MM` starts at that local time, e.g. `?debug=1&at=2026-12-04T19:00`
+- `&speed=N` runs the clock N times faster, e.g. `&speed=60`
+- `&seed=<hex>` uses a fixed seed for this page load, so daily choices are reproducible
 
 ## Status
 
@@ -35,7 +42,7 @@ npm run dev        # http://127.0.0.1:5173/
 
 | Script                   | What it does                                                        |
 | ------------------------ | ------------------------------------------------------------------- |
-| `npm run dev`            | Vite dev server on 127.0.0.1                                        |
+| `npm run dev`            | Vite dev server on http://127.0.0.1:5173/                           |
 | `npm run build`          | Production build into `dist/` (`VITE_TARGET=web` or `android`)      |
 | `npm run preview`        | Serves `dist/` on http://127.0.0.1:4173/                            |
 | `npm run lint`           | ESLint, including the rule that forbids reading the time directly   |

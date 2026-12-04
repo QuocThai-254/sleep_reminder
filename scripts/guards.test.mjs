@@ -43,7 +43,7 @@ describe('denylist rules', () => {
       j('contact: someone', '@', 'example.com'),
       '"@capacitor/core": "8.6.3", vite@8.4.0, @media (min-width: 600px)',
       'const token = clock.now(); // tokens and passwords are words, not secrets',
-      'https://quocthai-254.github.io/sleep_reminder/?debug=1',
+      'http://127.0.0.1:5173/?debug=1&at=2026-12-04T19:00',
     ].join('\n');
     expect(scanText('clean.txt', clean, DENYLIST_RULES)).toEqual([]);
   });
