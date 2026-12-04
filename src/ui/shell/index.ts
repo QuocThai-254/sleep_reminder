@@ -127,9 +127,17 @@ export function createSheet(
   root.append(backdrop, panel);
   host.append(root);
 
+  /** The control that had the focus when the sheet opened; it gets the focus back on close. */
+  let opener: HTMLElement | null = null;
   const close = (): void => {
     if (root.hidden) return;
+    const focusWasInside = root.contains(document.activeElement);
     root.hidden = true;
+    const target = opener;
+    opener = null;
+    if (target?.isConnected && (focusWasInside || document.activeElement === document.body)) {
+      target.focus({ preventScroll: true });
+    }
     opts.onClose?.();
   };
   backdrop.addEventListener('click', close);
@@ -142,6 +150,13 @@ export function createSheet(
     element: root,
     body,
     open() {
+      if (root.hidden) {
+        const active = document.activeElement;
+        opener =
+          active instanceof HTMLElement && active !== document.body && !root.contains(active)
+            ? active
+            : null;
+      }
       root.hidden = false;
       closeButton.focus();
     },

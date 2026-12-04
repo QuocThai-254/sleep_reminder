@@ -61,4 +61,33 @@ describe('createSheet', () => {
     sheet.destroy();
     host.remove();
   });
+
+  it('returns the focus to the control that opened it (QA-002)', () => {
+    const host = document.createElement('div');
+    const opener = document.createElement('button');
+    document.body.append(opener, host);
+    const sheet = createSheet(host, { testId: 'wardrobe', title: 'Wardrobe' });
+    const closeButton = host.querySelector<HTMLButtonElement>('.sr-sheet__close');
+
+    opener.focus();
+    sheet.open();
+    expect(document.activeElement).toBe(closeButton);
+    closeButton?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(document.activeElement).toBe(opener);
+
+    opener.focus();
+    sheet.open();
+    host.querySelector<HTMLElement>('.sr-sheet__backdrop')?.click();
+    expect(document.activeElement).toBe(opener);
+
+    // An opener that left the page in the meantime is skipped.
+    opener.focus();
+    sheet.open();
+    opener.remove();
+    sheet.close();
+    expect(document.activeElement).not.toBe(opener);
+
+    sheet.destroy();
+    host.remove();
+  });
 });
