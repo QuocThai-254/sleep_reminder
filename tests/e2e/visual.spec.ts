@@ -2,7 +2,8 @@
  * Screenshots for visual review (owner: session 06). Not a pass/fail gate: runs only when
  * `QA_SHOTS_DIR` names a folder outside the repository (AGENTS.md §5), for example
  *   QA_SHOTS_DIR=<session files>/shots/<sha7> npx playwright test visual --workers=1
- * Every scene on three phones, every outfit in the stand pose, the sheets, the bubble and a toast.
+ * Every scene on three phones, every outfit in the stand pose, the sheets, the bubble and a toast (the last
+ * set on an English and on a Vietnamese device).
  */
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
@@ -45,33 +46,40 @@ test.describe('visual capture', () => {
     }
   });
 
-  test('V-03 sheets, bubble and toast', async ({ page }) => {
-    await openApp(page, { at: `${DAY}T22:30` });
-    const gestures = await Gestures.attach(page);
-    await gestures.tap(await requireZonePoint(page, 'body'));
-    await page.evaluate(() => {
-      window.dispatchEvent(
-        new CustomEvent('sr:notify', {
-          detail: {
-            title: 'Sleep Reminder',
-            body: 'Chào vợ iu buổi sáng, dậy thui nè, anh hun cái hehe',
-            category: 'morning',
-          },
-        }),
-      );
+  for (const locale of ['en-US', 'vi-VN'] as const) {
+    test.describe(locale, () => {
+      test.use({ locale }); // the UI language follows the device (F12)
+      const lang = locale.slice(0, 2);
+
+      test(`V-03 sheets, bubble and toast (${locale})`, async ({ page }) => {
+        await openApp(page, { at: `${DAY}T22:30` });
+        const gestures = await Gestures.attach(page);
+        await gestures.tap(await requireZonePoint(page, 'body'));
+        await page.evaluate(() => {
+          window.dispatchEvent(
+            new CustomEvent('sr:notify', {
+              detail: {
+                title: 'Sleep Reminder',
+                body: 'Chào vợ iu buổi sáng, dậy thui nè, anh hun cái hehe',
+                category: 'morning',
+              },
+            }),
+          );
+        });
+        await page.waitForTimeout(600);
+        await shot(page, `bubble-and-toast-${lang}`);
+        for (const [button, name] of [
+          [TEST_IDS.wardrobeButton, 'wardrobe'],
+          [TEST_IDS.settingsButton, 'settings'],
+        ] as const) {
+          await page.getByTestId(button).click();
+          await page.waitForTimeout(400);
+          await shot(page, `sheet-${name}-${lang}`);
+          await page.keyboard.press('Escape');
+        }
+        await openApp(page, { debug: true });
+        await shot(page, `debug-panel-${lang}`);
+      });
     });
-    await page.waitForTimeout(600);
-    await shot(page, 'bubble-and-toast');
-    for (const [button, name] of [
-      [TEST_IDS.wardrobeButton, 'wardrobe'],
-      [TEST_IDS.settingsButton, 'settings'],
-    ] as const) {
-      await page.getByTestId(button).click();
-      await page.waitForTimeout(400);
-      await shot(page, `sheet-${name}`);
-      await page.keyboard.press('Escape');
-    }
-    await openApp(page, { debug: true });
-    await shot(page, 'debug-panel');
-  });
+  }
 });
