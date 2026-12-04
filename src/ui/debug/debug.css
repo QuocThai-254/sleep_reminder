@@ -1,47 +1,323 @@
-/* STUB written by session 01; owner: session 04. Web preview only. */
+/* Debug panel (session 04). Web preview only (?debug=1), never in the Android build.
+   Uses the shared design tokens of src/styles/base.css. */
 
 .sr-debug {
   position: absolute;
-  top: 52px;
-  left: 10px;
-  z-index: 40;
-  max-width: calc(100% - 20px);
-  padding: 6px 10px;
-  border-radius: 14px;
-  background: rgb(255 255 255 / 0.9);
-  box-shadow: var(--sr-shadow-soft);
-  font-size: 12px;
+  top: calc(56px + var(--sr-safe-top));
+  left: calc(var(--sr-space-2) + var(--sr-safe-left));
+  z-index: var(--sr-z-debug);
+  max-width: calc(100% - 2 * var(--sr-space-2) - var(--sr-safe-left) - var(--sr-safe-right));
+  color: var(--sr-color-text);
+  font-size: var(--sr-text-xs);
+  line-height: var(--sr-leading-tight);
 }
 
-.sr-debug summary {
-  font-weight: 700;
+.sr-debug[open] {
+  width: min(
+    372px,
+    calc(100% - 2 * var(--sr-space-2) - var(--sr-safe-left) - var(--sr-safe-right))
+  );
+}
+
+/* Collapsed: a small pill with the virtual time and speed. */
+.sr-debug__summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sr-space-2);
+  max-width: 100%;
+  padding: var(--sr-space-1) var(--sr-space-3) var(--sr-space-1) var(--sr-space-1);
+  border-radius: var(--sr-radius-pill);
+  background: var(--sr-color-surface);
+  box-shadow: var(--sr-shadow-md);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  list-style: none;
   cursor: pointer;
+}
+
+.sr-debug__summary::-webkit-details-marker {
+  display: none;
+}
+
+.sr-debug__badge {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--sr-color-accent-soft);
+  font-size: var(--sr-text-sm);
+}
+
+.sr-debug__now {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: var(--sr-font-weight-bold);
+}
+
+.sr-debug__speed {
+  color: var(--sr-color-text-soft);
+}
+
+.sr-debug__speed[data-fast] {
+  padding: 0 var(--sr-space-2);
+  border-radius: var(--sr-radius-pill);
+  background: var(--sr-color-accent-strong);
+  color: var(--sr-white);
+  font-weight: var(--sr-font-weight-bold);
+}
+
+.sr-debug__card {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--sr-space-2);
+  overflow: hidden;
+  border-radius: var(--sr-radius-lg);
+  background: var(--sr-color-surface);
+  box-shadow: var(--sr-shadow-lg);
+}
+
+.sr-debug__tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--sr-space-1);
+  padding: var(--sr-space-1);
+  background: var(--sr-cream-100);
+}
+
+.sr-debug__tab {
+  min-height: 32px;
+  padding: var(--sr-space-1) 0;
+  border: 0;
+  border-radius: var(--sr-radius-sm);
+  background: transparent;
+  color: var(--sr-color-text-soft);
+  font-size: var(--sr-text-xs);
+  font-weight: var(--sr-font-weight-bold);
+  cursor: pointer;
+  transition: background-color var(--sr-duration-fast) var(--sr-ease-out);
+}
+
+.sr-debug__tab[aria-selected='true'] {
+  background: var(--sr-color-surface-solid);
+  color: var(--sr-color-text);
+  box-shadow: var(--sr-shadow-sm);
+}
+
+.sr-debug__body {
+  max-height: min(60vh, 520px);
+  max-height: min(60dvh, 520px);
+  padding: var(--sr-space-2) var(--sr-space-3) var(--sr-space-3);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.sr-debug__label {
+  margin: var(--sr-space-3) 0 var(--sr-space-1);
+  color: var(--sr-color-text-soft);
+  font-size: var(--sr-text-xs);
+  font-weight: var(--sr-font-weight-bold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sr-debug__scene {
+  margin: var(--sr-space-1) 0 0;
+  font-size: var(--sr-text-sm);
+  font-weight: var(--sr-font-weight-bold);
+}
+
+.sr-debug__muted,
+.sr-debug__hint {
+  margin: var(--sr-space-1) 0;
+  color: var(--sr-color-text-soft);
+}
+
+.sr-debug__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sr-space-1);
+}
+
+.sr-debug__chip {
+  min-height: 32px;
+  padding: var(--sr-space-1) var(--sr-space-3);
+  border: 0;
+  border-radius: var(--sr-radius-pill);
+  background: var(--sr-color-accent-soft);
+  color: var(--sr-color-text);
+  font-size: var(--sr-text-xs);
+  cursor: pointer;
+  transition:
+    background-color var(--sr-duration-fast) var(--sr-ease-out),
+    transform var(--sr-duration-fast) var(--sr-ease-out);
+}
+
+.sr-debug__chip:active,
+.sr-debug__preset:active,
+.sr-debug__item:active {
+  transform: scale(0.97);
+}
+
+.sr-debug__chip[aria-pressed='true'],
+.sr-debug__chip--strong {
+  background: var(--sr-color-accent-strong);
+  color: var(--sr-white);
+  font-weight: var(--sr-font-weight-bold);
+}
+
+.sr-debug__chip--danger {
+  background: var(--sr-peach-100);
+  font-weight: var(--sr-font-weight-bold);
+}
+
+.sr-debug__chip--danger[data-armed] {
+  background: var(--sr-color-text);
+  color: var(--sr-white);
+}
+
+.sr-debug__form {
+  display: flex;
+  gap: var(--sr-space-2);
+}
+
+.sr-debug input {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  padding: var(--sr-space-1) var(--sr-space-2);
+  border: 1.5px solid var(--sr-pink-200);
+  border-radius: var(--sr-radius-sm);
+  background: var(--sr-color-surface-solid);
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.sr-debug__status {
+  margin: var(--sr-space-2) 0 0;
+  color: var(--sr-color-text-soft);
+  font-style: italic;
+}
+
+.sr-debug__status:empty {
+  display: none;
+}
+
+/* Plan: one header per day, one row per notification. */
+.sr-debug__plan {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sr-debug__day {
+  position: sticky;
+  top: calc(-1 * var(--sr-space-2));
+  z-index: 1;
+  margin: var(--sr-space-2) 0 2px;
+  padding: var(--sr-space-1) var(--sr-space-2);
+  border-radius: var(--sr-radius-xs);
+  background: var(--sr-lavender-100);
+  font-weight: var(--sr-font-weight-bold);
+}
+
+.sr-debug__item {
+  display: grid;
+  grid-template-columns: 38px 18px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--sr-space-1);
+  width: 100%;
+  padding: var(--sr-space-1) 6px;
+  border: 0;
+  border-radius: var(--sr-radius-xs);
+  background: transparent;
+  color: inherit;
+  font-size: var(--sr-text-xs);
+  text-align: left;
+  cursor: pointer;
+}
+
+.sr-debug__item:hover {
+  background: var(--sr-cream-100);
+}
+
+.sr-debug__item[data-past] {
+  opacity: 0.45;
+}
+
+.sr-debug__item[data-next] {
+  background: var(--sr-mint-100);
+}
+
+.sr-debug__item[data-next] .sr-debug__time {
+  color: var(--sr-color-accent-strong);
+}
+
+.sr-debug__item[data-off] .sr-debug__text {
+  text-decoration: line-through;
 }
 
 .sr-debug__time {
-  display: block;
-  margin: 6px 0;
+  font-weight: var(--sr-font-weight-bold);
   font-variant-numeric: tabular-nums;
 }
 
-.sr-debug__row {
+.sr-debug__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Sleep-diary presets: two columns of small cards. */
+.sr-debug__presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sr-space-1);
+  margin: var(--sr-space-2) 0;
+}
+
+.sr-debug__preset {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-bottom: 6px;
-}
-
-.sr-debug__row button {
-  min-height: 32px;
-  padding: 4px 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px var(--sr-space-2);
   border: 0;
-  border-radius: 8px;
-  background: var(--sr-pink-100);
-  font-size: 12px;
+  border-radius: var(--sr-radius-sm);
+  background: var(--sr-lavender-100);
+  color: inherit;
+  font-size: var(--sr-text-xs);
+  text-align: left;
   cursor: pointer;
+  transition: transform var(--sr-duration-fast) var(--sr-ease-out);
 }
 
-.sr-debug__info {
+.sr-debug__preset small {
+  color: var(--sr-color-text-soft);
+  font-size: var(--sr-text-xs);
+  font-weight: var(--sr-font-weight-bold);
+}
+
+.sr-debug__entries {
   margin: 0;
-  color: var(--sr-ink-soft);
+  padding-left: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sr-debug__tab,
+  .sr-debug__chip,
+  .sr-debug__preset {
+    transition: none;
+  }
+
+  .sr-debug__chip:active,
+  .sr-debug__preset:active,
+  .sr-debug__item:active {
+    transform: none;
+  }
 }
