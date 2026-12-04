@@ -4,6 +4,7 @@
  * conformance at compile time so a replaced stub cannot drift from the contract.
  */
 import type { InteractionDecision, InteractionEvent, ReactionId } from './interaction';
+import type { Locale, StringCatalog, StringCatalogs, Translate } from './i18n';
 import type { NotificationCategory, NotificationPrefs, PlannedNotification } from './notifications';
 import type { OutfitId, OutfitMeta } from './outfit';
 import type { Platform } from './platform';
@@ -176,6 +177,23 @@ export type MountSettings = (
 ) => { open(): void; destroy(): void };
 /** `runOnboarding(host, deps)` */
 export type RunOnboarding = (host: HTMLElement, deps: { platform: Platform }) => Promise<void>;
+
+// ---------------------------------------------------------------- i18n (01)
+
+/** `defineStrings({ en, vi })`: one area's chrome strings, kept in `src/<area>/strings.ts`. */
+export type DefineStrings = <const E extends StringCatalog>(
+  catalogs: StringCatalogs<E>,
+) => Translate<E>;
+/** `followLocale(render)`: runs `render` now and after every language change; returns a stop function. */
+export type FollowLocale = (render: (locale: Locale) => void) => () => void;
+/** `getLocale()`: the active UI language. */
+export type GetLocale = () => Locale;
+/** `setLocale(locale)`: switches the UI language; every `followLocale` render runs again at once. */
+export type SetLocale = (locale: Locale) => void;
+/** `deviceLocale(preferred?)`: the first app language among the device's preferred languages, else English. */
+export type DeviceLocale = (preferred?: readonly string[]) => Locale;
+/** `resolveLocale(saved, device?)`: the saved language, or the device's when none (or an unknown one) is saved. */
+export type ResolveLocale = (saved: unknown, device?: Locale) => Locale;
 
 // ---------------------------------------------------------------- ui/shell, ui/bubble, ui/toast (01)
 

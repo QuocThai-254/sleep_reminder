@@ -1,6 +1,59 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { addToolbarButton, createSheet, createShell } from '.';
+import { getLocale, setLocale } from '../../i18n';
 import shellCss from './shell.css?raw';
+
+describe('UI language', () => {
+  afterEach(() => {
+    setLocale('en');
+  });
+
+  it('names the toolbar, its buttons and a sheet in the active language and switches them at once', () => {
+    const { toolbar, overlay } = createShell(document.createElement('div'));
+    const wardrobe = { en: 'Wardrobe', vi: 'Tủ đồ' };
+    const settings = { en: 'Settings', vi: 'Cài đặt' };
+    const button = addToolbarButton(toolbar, {
+      testId: 'wardrobe-button',
+      label: () => wardrobe[getLocale()],
+      icon: 'wardrobe',
+      onClick: vi.fn(),
+    });
+    const sheet = createSheet(overlay, { testId: 'settings', title: () => settings[getLocale()] });
+    const title = sheet.element.querySelector('.sr-sheet__title');
+    const close = sheet.element.querySelector('.sr-sheet__close');
+    const names = () => [
+      toolbar.getAttribute('aria-label'),
+      button.getAttribute('aria-label'),
+      button.title,
+      sheet.element.getAttribute('aria-label'),
+      title?.textContent,
+      close?.getAttribute('aria-label'),
+    ];
+    expect(names()).toEqual([
+      'Actions',
+      'Wardrobe',
+      'Wardrobe',
+      'Settings',
+      'Settings',
+      'Close settings',
+    ]);
+    setLocale('vi');
+    expect(names()).toEqual(['Thao tác', 'Tủ đồ', 'Tủ đồ', 'Cài đặt', 'Cài đặt', 'Đóng cài đặt']);
+    sheet.destroy();
+    setLocale('en');
+    expect(title?.textContent).toBe('Cài đặt');
+  });
+
+  it('keeps a fixed sheet title and still translates the close label', () => {
+    const sheet = createSheet(document.createElement('div'), { testId: 'diary', title: 'Diary' });
+    setLocale('vi');
+    expect(sheet.element.querySelector('.sr-sheet__title')?.textContent).toBe('Diary');
+    expect(sheet.element.querySelector('.sr-sheet__close')?.getAttribute('aria-label')).toBe(
+      'Đóng diary',
+    );
+    sheet.destroy();
+  });
+});
 
 describe('createShell', () => {
   it('replaces the root content with stage, toolbar and overlay', () => {

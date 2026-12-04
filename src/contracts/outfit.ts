@@ -7,9 +7,9 @@ export const OUTFIT_IDS = [
   'office',
   'sporty',
   'streetwear',
-  'ao-dai',
+  'date-night',
   'beach',
-  'date-suit',
+  'suit',
 ] as const;
 export type OutfitId = (typeof OUTFIT_IDS)[number];
 

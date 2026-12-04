@@ -77,8 +77,19 @@
     ]
   },
   {
-    "base": "stand-ao-dai",
-    "variant": "stand-ao-dai-blink",
+    "base": "stand-date-night",
+    "variant": "stand-date-night-blink",
+    "kind": "blink",
+    "search": [
+      140,
+      192,
+      262,
+      245
+    ]
+  },
+  {
+    "base": "stand-suit",
+    "variant": "stand-suit-blink",
     "kind": "blink",
     "search": [
       140,
@@ -90,17 +101,6 @@
   {
     "base": "stand-beach",
     "variant": "stand-beach-blink",
-    "kind": "blink",
-    "search": [
-      140,
-      192,
-      262,
-      245
-    ]
-  },
-  {
-    "base": "stand-date-suit",
-    "variant": "stand-date-suit-blink",
     "kind": "blink",
     "search": [
       140,

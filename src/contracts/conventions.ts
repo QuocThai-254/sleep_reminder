@@ -16,9 +16,10 @@ export interface NotifyEventDetail {
 
 /**
  * Window event an area dispatches, with `cancelable: true`, after it saved a setting that `main.ts`
- * holds in memory. `main.ts` claims it with `preventDefault()` and applies the change: it re-reads
- * `outfitOverride` (then ticks) or re-syncs the notification plan for `notificationPrefs`. When
- * `dispatchEvent` returns `true`, nobody claimed it and the sender applies its own fallback.
+ * applies. `main.ts` claims it with `preventDefault()` and applies the change: it re-reads
+ * `outfitOverride` (then ticks), re-syncs the notification plan for `notificationPrefs`, or switches the
+ * UI to the saved `language`. When `dispatchEvent` returns `true`, nobody claimed it and the sender
+ * applies its own fallback.
  */
 export const SETTINGS_CHANGED_EVENT = 'sr:settings-changed';
 

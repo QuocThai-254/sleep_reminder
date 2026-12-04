@@ -2,7 +2,8 @@
  * Wardrobe sheet (session 02, T24; PROJECT AC5.2, ADR-012, ADR-018): "Auto (follow time)" and the ten
  * outfits with thumbnails cut from the stand sprites. A pick shows in the `stand` pose until the scene
  * ends; special poses (sleepy, cook, sit-laptop, lie-sleep) keep their own outfit and the sheet says
- * so. Thumbnails load the first time the sheet opens.
+ * so. The cards are built the first time the sheet opens; their thumbnails are usually decoded by
+ * then (the character warms them up once per run, src/character/outfits.ts).
  */
 import type { OutfitId, PoseId, WardrobeController } from '../../contracts';
 import { TEST_IDS } from '../../contracts';

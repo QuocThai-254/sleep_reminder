@@ -42,13 +42,18 @@ All files are in `src/assets/character/` (WebP with alpha, 2 px per viewBox unit
 | `sit-laptop` | `pajamas` | `base` (cross-legged, laptop on the lap) | `blink`, `type` (hands moved) |
 | `lie-sleep` | `pajamas` | `base` (asleep, head on a pillow, blanket to the chest) | |
 
-The ten outfits (PROJECT AC5.1): `pajamas` (pastel blue set with moons and stars, slippers),
-`casual-jacket` (the concept outfit: white T-shirt, grey-sage harrington jacket with a darker collar,
-blue jeans, white sneakers), `chef` (white chef coat, pink neckerchief, blue apron, short toque),
-`hoodie` (blue hoodie, grey joggers), `office` (light blue shirt, navy tie, grey slacks), `sporty`
-(white tee, navy shorts, red headband, running shoes), `streetwear` (oversized black tee, beige cargo
-pants, cream cap), `ao-dai` (navy men's áo dài with gold embroidery, white trousers), `beach`
-(Hawaiian shirt, striped shorts, sunglasses, flip-flops) and `date-suit` (navy suit, red tie, a rose).
+The ten outfits (PROJECT AC5.1), in wardrobe order: `casual-jacket` (the concept outfit: white
+T-shirt, grey-sage harrington jacket with a darker collar, blue jeans, white sneakers), `hoodie` (blue
+hoodie, grey joggers), `office` (light blue shirt, navy tie, grey slacks, a watch), `streetwear`
+(oversized black tee, beige cargo pants, cream cap), `sporty` (white tee, navy shorts, red headband,
+running shoes), `beach` (Hawaiian shirt, striped shorts, sunglasses, flip-flops), `date-night`
+(smart casual: a dusty-rose knit polo tucked into light stone chinos, slim brown belt, white leather
+sneakers, a watch; no tie, no blazer, nothing in his hands), `suit` (navy suit, white shirt with an
+open collar and no tie, pink pocket square, brown loafers, empty hands), `chef` (white chef coat, pink
+neckerchief, blue apron, short toque) and `pajamas` (pastel blue set with moons and stars, slippers).
+The suit and date-night sprites are edits of earlier stand sprites (the suit without its rose and tie;
+date-night re-dressed from the office sprite), so their heads stay pixel-aligned with the others and
+the blink patches and face anchors line up.
 
 Wardrobe rule (ADR-018): outfits show in the `stand` pose; `sleepy`, `cook`, `sit-laptop` and
 `lie-sleep` keep their own outfit. `thumbs/<outfit>.webp` are the wardrobe thumbnails, cut from the
@@ -113,12 +118,15 @@ anchors and six zones, that every pose × outfit resolves, and that patches lie 
   so swaps never flicker; the hit-zone polygons (`data-zone`) come from the metadata at once.
 - Loading (AC9.2): nothing loads before the first `setPose`/`setOutfit`, and a cold start decodes
   only the sprite on screen (`fetchpriority="high"`). After its first frame is painted, the rest of
-  that pose and outfit (`warmUpList`: idle frames and patches first, then the hero reactions) loads
-  one image at a time in idle moments (`requestIdleCallback`, at the latest after 2 s) with low
-  priority; a pose or outfit change stops it. Until an image is decoded its effect is skipped (a
-  blink) or a generic version plays (a reaction). The wardrobe thumbnails load when the sheet first
-  opens. The first sprite on screen sets the performance mark `sr:character-shown`, for startup
-  measurements on a device (`performance.getEntriesByName('sr:character-shown')[0].startTime`).
+  that pose and outfit (`warmUpList`: idle frames and patches first, then the hero reactions) and
+  then the ten wardrobe thumbnails (`src/character/outfits.ts`, display order, once per app run)
+  load one image at a time in idle moments (`requestIdleCallback`, at the latest after 2 s) with low
+  priority. A pose or outfit change stops this queue; the next one starts with the new sprite's own
+  images and then the thumbnails still missing. Until an image is decoded its effect is skipped (a
+  blink) or a generic version plays (a reaction); the decoded thumbnails are kept, so the wardrobe
+  opens with its pictures from memory. The first sprite on screen sets the performance mark
+  `sr:character-shown`, for startup measurements on a device
+  (`performance.getEntriesByName('sr:character-shown')[0].startTime`).
 - Idle per pose: breathing and a small sway on the root (CSS `scale`/`rotate`, composited, stepped
   in sub-pixel increments); blinks and glances (patches); drowsy yawns, stretches and dozes; stirring
   (base/stir frames) with steam; typing bursts (patch); floating z's.

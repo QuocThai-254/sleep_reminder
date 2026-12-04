@@ -3,6 +3,7 @@
  * Owner: session 01; changes need the supervisor's approval (AGENTS.md §3).
  */
 export * from './time';
+export * from './i18n';
 export * from './scene';
 export * from './outfit';
 export * from './interaction';

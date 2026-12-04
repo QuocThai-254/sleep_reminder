@@ -19,8 +19,12 @@ import type {
   CreateWardrobe,
   DayKeyOf,
   DecideInteraction,
+  DefineStrings,
   DetectSleepOnset,
+  DeviceLocale,
   FixedLines,
+  FollowLocale,
+  GetLocale,
   Messages,
   MountDebugPanel,
   MountSettings,
@@ -28,14 +32,17 @@ import type {
   NotificationTitles,
   OutfitList,
   ReactionLines,
+  ResolveLocale,
   ResolveScene,
   RngFor,
   RunOnboarding,
   RunSleepDiary,
   SceneView,
+  SetLocale,
 } from '../contracts';
 import type * as core from '../core';
 import type * as sleep from '../core/sleep';
+import type * as i18n from '../i18n';
 import type * as platform from '../platform';
 import type * as scenes from '../scenes';
 import type * as bubble from '../ui/bubble';
@@ -74,6 +81,12 @@ export type EntryPointConformance = [
   Implements<typeof platform.runSleepDiary, RunSleepDiary>,
   Implements<typeof settings.mountSettings, MountSettings>,
   Implements<typeof onboarding.runOnboarding, RunOnboarding>,
+  Implements<typeof i18n.defineStrings, DefineStrings>,
+  Implements<typeof i18n.followLocale, FollowLocale>,
+  Implements<typeof i18n.getLocale, GetLocale>,
+  Implements<typeof i18n.setLocale, SetLocale>,
+  Implements<typeof i18n.deviceLocale, DeviceLocale>,
+  Implements<typeof i18n.resolveLocale, ResolveLocale>,
   Implements<typeof shell.createShell, CreateShell>,
   Implements<typeof bubble.createBubble, CreateBubble>,
   Implements<typeof toast.createToast, CreateToast>,

@@ -274,6 +274,71 @@ describe('loading (AC9.2: a cold start decodes only the sprite on screen)', () =
     // Only the first sprite on screen is marked.
     expect(mark.mock.calls.filter(([name]) => name === SHOWN_MARK)).toHaveLength(1);
   });
+
+  /** A fresh copy of the character module, so its once-per-run caches start empty. */
+  async function freshModule(): Promise<typeof import('.')> {
+    vi.resetModules();
+    return import('.');
+  }
+
+  /**
+   * Records the images the character starts to load (sprites and thumbnails are fetched and decoded
+   * through `new Image()`), as files relative to src/assets/character/, in request order.
+   */
+  function recordRequests(): () => string[] {
+    const src = vi.spyOn(HTMLImageElement.prototype, 'src', 'set');
+    return () => src.mock.calls.map(([url]) => url.replace(/^.*assets\/character\//, ''));
+  }
+
+  const thumbFiles = (outfits: readonly { id: string }[]): string[] =>
+    outfits.map(({ id }) => `thumbs/${id}.webp`);
+
+  it('decodes the wardrobe thumbnails last, after the sprite on screen and its hero reactions', async () => {
+    const fresh = await freshModule();
+    const requested = recordRequests();
+    character = fresh.createCharacter(host, { reducedMotion: false });
+    character.setPose('stand');
+    character.setOutfit('casual-jacket');
+    await vi.advanceTimersByTimeAsync(210);
+    expect(character.element.dataset.sprite).toBe('stand-casual-jacket');
+    expect(requested()).toEqual(['stand-casual-jacket.webp']);
+
+    await vi.advanceTimersByTimeAsync(6000);
+    // Patches and glances, then the five hero reactions, then the ten thumbnails in display order.
+    expect(requested()).toEqual([
+      'stand-casual-jacket.webp',
+      ...warmUpList(baseSprite('stand', 'casual-jacket')).map((sprite) => sprite.file),
+      ...thumbFiles(fresh.OUTFITS),
+    ]);
+  });
+
+  it('decodes each thumbnail once per run; a pose change pauses them like the rest', async () => {
+    const fresh = await freshModule();
+    const requested = recordRequests();
+    const thumbs = (): string[] => requested().filter((file) => file.startsWith('thumbs/'));
+    character = fresh.createCharacter(host, { reducedMotion: false });
+    // Asleep he has no other images, so the thumbnails follow his first frame.
+    character.setPose('lie-sleep');
+    for (let i = 0; i < 200 && thumbs().length < 3; i++) await vi.advanceTimersByTimeAsync(10);
+    expect(thumbs()).toEqual(thumbFiles(fresh.OUTFITS.slice(0, 3)));
+
+    character.setPose('sit-laptop');
+    await vi.advanceTimersByTimeAsync(6000);
+    const log = requested();
+    // Nothing until his new sprite is on screen, then its own images, then the missing thumbnails.
+    expect(log.slice(log.indexOf('sit-laptop-pajamas.webp'))).toEqual([
+      'sit-laptop-pajamas.webp',
+      ...warmUpList(baseSprite('sit-laptop', 'pajamas')).map((sprite) => sprite.file),
+      ...thumbFiles(fresh.OUTFITS.slice(3)),
+    ]);
+
+    // Later pose and outfit changes do not load them again.
+    character.setPose('stand');
+    character.setOutfit('beach');
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(character.element.dataset.sprite).toBe('stand-beach');
+    expect(thumbs()).toEqual(thumbFiles(fresh.OUTFITS));
+  });
 });
 
 describe('reaction scripts', () => {

@@ -21,8 +21,17 @@ import { steam, svgEl, zGlyph } from './fx';
 import { createGestureRecognizer, createShakeDetector } from './gestures';
 import type { FxCue, ReactionStage } from './reactions';
 import { scriptFor } from './reactions';
+import { OUTFITS, preloadThumbnail, thumbnailDone } from './outfits';
 import type { FullSprite, Sprite } from './sprites';
-import { assetUrl, baseSprite, patchesOf, shownOutfit, variantOf, warmUpList } from './sprites';
+import {
+  assetUrl,
+  baseSprite,
+  loadImage,
+  patchesOf,
+  shownOutfit,
+  variantOf,
+  warmUpList,
+} from './sprites';
 
 const DEFAULT_APPEARANCE: Appearance = {
   skin: '#f6d2b8',
@@ -53,27 +62,24 @@ function decodeImage(url: string, priority: 'high' | 'low'): Promise<void> {
     decodedImages.set(url, known);
     return known.ready;
   }
-  const image = new Image();
-  image.decoding = 'async';
-  // Before `src`: the sprite on screen first, background loading after everything else.
-  image.setAttribute('fetchpriority', priority);
-  image.src = url;
-  const ready =
-    typeof image.decode === 'function'
-      ? Promise.race([
-          image.decode().catch(() => undefined),
-          new Promise<void>((resolve) => window.setTimeout(resolve, 3000)),
-        ])
-      : Promise.resolve();
-  decodedImages.set(url, { image, ready });
+  // High for the sprite on screen, low for background loading.
+  const loaded = loadImage(url, priority);
+  decodedImages.set(url, loaded);
   for (const key of decodedImages.keys()) {
     if (decodedImages.size <= MAX_DECODED) break;
     decodedImages.delete(key);
   }
-  return ready;
+  return loaded.ready;
 }
 
 type Cancel = () => void;
+
+/** One image of the background warm-up. */
+interface WarmUpStep {
+  /** Already loaded: skipped without waiting for an idle moment. */
+  done: () => boolean;
+  load: () => Promise<void>;
+}
 
 /** Runs `run` once the next frame has been painted. */
 function afterPaint(run: () => void): Cancel {
@@ -267,26 +273,36 @@ export function createCharacter(
   };
 
   /**
-   * Loads what `sprite` may show besides itself (patches, idle frames, hero reactions) only after
-   * its first frame is on screen, one image at a time in idle moments, so a cold start decodes
-   * nothing but the sprite on screen (AC9.2).
+   * Loads what `sprite` may show besides itself (patches, idle frames, hero reactions), then the
+   * wardrobe thumbnails (once per app run), only after its first frame is on screen: one image at a
+   * time in idle moments, so a cold start decodes nothing but the sprite on screen (AC9.2). A pose
+   * or outfit change stops the queue; the next one starts with the new sprite's images.
    */
   let stopWarmUp: Cancel = () => undefined;
   const startWarmUp = (sprite: FullSprite): void => {
     stopWarmUp();
-    const queue = warmUpList(sprite);
+    const queue: WarmUpStep[] = [
+      ...warmUpList(sprite).map((extra) => ({
+        done: () => layers.get(extra.id)?.isReady === true,
+        load: () => layerFor(extra, 'low').ready,
+      })),
+      ...OUTFITS.map(({ id }) => ({
+        done: () => thumbnailDone(id),
+        load: () => preloadThumbnail(id),
+      })),
+    ];
     let cancelled = false;
     let cancelStep: Cancel;
     const step = (): void => {
       const next = queue.shift();
       if (cancelled || !next) return;
-      if (layers.get(next.id)?.isReady) {
+      if (next.done()) {
         step();
         return;
       }
       cancelStep = whenIdle(() => {
         if (cancelled) return;
-        void layerFor(next, 'low').ready.then(() => {
+        void next.load().then(() => {
           if (!cancelled) step();
         });
       });
