@@ -189,17 +189,22 @@
 
 /* ---------------------------------------------------------------- live wall clock (AC1.5) */
 
-/* The clock's time as text: read by assistive technology and the e2e tests, never painted. */
+/* The clock's time as text, read by assistive technology and the e2e tests. The scene gives it the box of
+   the painted clock face (left, top, width), so it lies where the clock is, clear of a notch; it is
+   clipped to nothing and never painted. Until the first scene it waits in the middle of the board. */
 .sr-scene__time {
   position: absolute;
+  top: 50%;
+  left: 50%;
   width: 1px;
-  height: 1px;
-  margin: -1px;
+  aspect-ratio: 1;
+  translate: -50% -50%;
   padding: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+  pointer-events: none;
 }
 
 .sr-clock {

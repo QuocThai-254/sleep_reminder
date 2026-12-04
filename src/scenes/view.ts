@@ -16,9 +16,12 @@ import {
 } from './backgrounds';
 import { placeCharacter } from './placement';
 import { TINTS, minuteOf, tintOpacity, type TintSpec } from './tints';
-import { clockText, createWallClock, type WallClock } from './wall-clock';
+import { clockDateTime, clockText, createWallClock, type WallClock } from './wall-clock';
 
-/** `data-testid` of the visually hidden `<time datetime="HH:MM">` that mirrors the wall clock. */
+/**
+ * `data-testid` of the visually hidden `<time datetime="YYYY-MM-DDTHH:MM">HH:MM</time>` (local time)
+ * that mirrors the wall clock and lies over the painted clock face.
+ */
 export const SCENE_CLOCK_TEST_ID = 'scene-clock';
 /** Cross-fade between two backgrounds (PROJECT AC6.2: at most 800 ms). */
 export const FADE_MS = 700;
@@ -114,12 +117,13 @@ export function createSceneViewWith(
   const board = div('sr-scene__board');
   const relight = div('sr-scene__relight');
   const characterSlot = div('sr-scene__character');
-  board.append(relight, characterSlot);
-  // The painted clock's time for assistive technology and the e2e tests (visually hidden).
+  // The painted clock's time for assistive technology and the e2e tests: it covers the clock face of
+  // the current painting (placed by `show`) but is clipped, so it is never painted.
   const time = document.createElement('time');
   time.className = 'sr-scene__time';
   time.dataset.testid = SCENE_CLOCK_TEST_ID;
-  root.append(board, time);
+  board.append(relight, characterSlot, time);
+  root.append(board);
   host.append(root);
 
   let scene: SceneState | null = null;
@@ -203,10 +207,11 @@ export function createSceneViewWith(
   const tick = (): void => {
     const now = opts.clock.now();
     for (const layer of [shown, entering]) if (layer) refresh(layer, now);
-    const text = clockText(now);
-    if (time.textContent !== text) {
-      time.textContent = text;
-      time.dateTime = text;
+    // Compared on the full stamp: a jump of whole days keeps HH:MM but changes the date.
+    const stamp = clockDateTime(now);
+    if (time.dateTime !== stamp) {
+      time.dateTime = stamp;
+      time.textContent = clockText(now);
     }
     preloadNext(now);
   };
@@ -282,6 +287,11 @@ export function createSceneViewWith(
       characterSlot.style.height = `${box.height.toFixed(3)}%`;
       characterSlot.dataset.pose = state.pose;
       characterSlot.dataset.lighting = state.lighting;
+      // The hidden time takes the box of the painted clock face (radius r of the board width).
+      const face = BACKGROUNDS[id].clock;
+      time.style.left = `${(face.x * 100).toFixed(3)}%`;
+      time.style.top = `${(face.y * 100).toFixed(3)}%`;
+      time.style.width = `${(face.r * 200).toFixed(3)}%`;
       switchTo(id);
       tick();
     },
