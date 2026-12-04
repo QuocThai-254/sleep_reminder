@@ -203,3 +203,8 @@ Android's 66-of-108 dp circle; shoulders run to the bottom edge) and `ic_launche
 white stencil for themed icons: hair and face filled, glasses, eyes, mouth and outlines cut out, a gap
 around the moon). Session 05 commits them under `android/app/src/main/res/` and draws the background
 (gradient `#ffe6ef` → `#ffd3c0` with a soft glow) and the status-bar glyph as vectors from this script.
+
+When the icon art changes: run the script with `--android <temporary folder>` (never into `android/`,
+which belongs to session 05) and send 05 the two layers together with the new `icon-192.png` (its
+Android 7 launcher icon). Tell 05 too when the gradient or glow colours change, so its vector
+background follows.
