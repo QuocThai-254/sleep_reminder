@@ -35,14 +35,24 @@ async function waitForStep(host: HTMLElement, step: number): Promise<HTMLElement
     const root = host.querySelector<HTMLElement>('[data-testid="onboarding"]');
     expect(root?.dataset.step).toBe(String(step));
     expect(
-      root?.querySelector<HTMLButtonElement>('[data-testid="onboarding-next"]')?.disabled,
-    ).toBe(false);
+      root
+        ?.querySelector<HTMLButtonElement>('[data-testid="onboarding-next"]')
+        ?.getAttribute('aria-disabled'),
+    ).toBe('false');
   });
   return host.querySelector<HTMLElement>('[data-testid="onboarding"]') as HTMLElement;
 }
 
 const button = (root: HTMLElement, testId: string): HTMLButtonElement =>
   root.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`) as HTMLButtonElement;
+
+/** Dispatches a key on the focused element; returns whether the dialog cancelled the default. */
+function press(key: string, shiftKey = false): boolean {
+  const target = document.activeElement ?? document.body;
+  const event = new KeyboardEvent('keydown', { key, shiftKey, bubbles: true, cancelable: true });
+  target.dispatchEvent(event);
+  return event.defaultPrevented;
+}
 
 describe('onboarding', () => {
   it('walks through intro, notifications, exact alarms and the battery tip, then goes away', async () => {
@@ -110,5 +120,74 @@ describe('onboarding', () => {
     button(root, 'onboarding-skip').click();
     await waitForStep(host, 3);
     expect(notifier.requestPermission).not.toHaveBeenCalled();
+  });
+
+  it('takes the focus when it opens and keeps it on every step (QA-007)', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const { platform } = platformWith({ permission: 'prompt', grant: 'granted' });
+    void runOnboarding(host, { platform });
+
+    let root = await waitForStep(host, 1);
+    expect(document.activeElement).toBe(button(root, 'onboarding-next'));
+    button(root, 'onboarding-next').click();
+    root = await waitForStep(host, 2);
+    expect(document.activeElement).toBe(button(root, 'onboarding-next'));
+    // "Not now" is gone on step 3: the focus must not vanish with it.
+    button(root, 'onboarding-skip').focus();
+    button(root, 'onboarding-skip').click();
+    root = await waitForStep(host, 3);
+    expect(button(root, 'onboarding-skip').hidden).toBe(true);
+    expect(document.activeElement).toBe(button(root, 'onboarding-next'));
+  });
+
+  it('keeps Tab and Shift+Tab on its own buttons (QA-008)', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const { platform } = platformWith({ permission: 'prompt', grant: 'granted' });
+    void runOnboarding(host, { platform });
+
+    let root = await waitForStep(host, 1);
+    const next = button(root, 'onboarding-next');
+    // One button: Tab and Shift+Tab stay on it.
+    expect(press('Tab')).toBe(true);
+    expect(document.activeElement).toBe(next);
+    expect(press('Tab', true)).toBe(true);
+    expect(document.activeElement).toBe(next);
+
+    next.click();
+    root = await waitForStep(host, 2);
+    const skip = button(root, 'onboarding-skip');
+    // Between the ends the browser moves on by itself; at the ends the dialog wraps around.
+    expect(press('Tab')).toBe(false);
+    skip.focus();
+    expect(press('Tab')).toBe(true);
+    expect(document.activeElement).toBe(next);
+    expect(press('Tab', true)).toBe(true);
+    expect(document.activeElement).toBe(skip);
+    // From the dialog itself (a tap on its text), Tab goes to the first button.
+    root.focus();
+    expect(press('Tab')).toBe(true);
+    expect(document.activeElement).toBe(next);
+  });
+
+  it('closes on Escape without asking for anything and gives the focus back', async () => {
+    const opener = document.createElement('button');
+    const host = document.createElement('div');
+    document.body.append(opener, host);
+    opener.focus();
+    const { platform, notifier } = platformWith({ permission: 'prompt', grant: 'granted' });
+    const done = vi.fn();
+    void runOnboarding(host, { platform }).then(done);
+
+    const root = await waitForStep(host, 1);
+    button(root, 'onboarding-next').click();
+    await waitForStep(host, 2);
+    expect(press('Escape')).toBe(true);
+
+    await vi.waitFor(() => expect(done).toHaveBeenCalledTimes(1));
+    expect(host.querySelector('[data-testid="onboarding"]')).toBeNull();
+    expect(notifier.requestPermission).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(opener);
   });
 });

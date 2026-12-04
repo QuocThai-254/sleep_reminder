@@ -2,6 +2,9 @@
  * First-run flow (session 05; PROJECT AC10.1), shown once on Android: intro, notification permission,
  * exact-alarm check and a battery-optimisation tip. Resolves when the user finishes; never blocks the
  * app on a refused permission. The hidden sleep diary is deliberately not mentioned.
+ * Keyboard (modal dialog): the focus moves to the primary button on every step and Tab cycles through
+ * the dialog's buttons (QA-007, QA-008). Escape closes the dialog, as it closes the sheets: the rest of
+ * the tour is skipped and nothing is requested (notifications can be allowed later in Settings).
  */
 import type { Platform } from '../../contracts';
 import './onboarding.css';
@@ -150,6 +153,8 @@ export function runOnboarding(host: HTMLElement, deps: { platform: Platform }): 
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
     root.setAttribute('aria-labelledby', 'sr-onb-title');
+    // Focusable itself, so a tap on the card's text keeps the focus in the dialog (as in the sheets).
+    root.tabIndex = -1;
     const card = element('section', 'sr-onb__card');
     const art = element('div', 'sr-onb__art');
     const title = element('h2', 'sr-onb__title');
@@ -170,10 +175,19 @@ export function runOnboarding(host: HTMLElement, deps: { platform: Platform }): 
     const dotList = flow.map(() => dots.appendChild(element('span', 'sr-onb__dot')));
     card.append(art, title, text, status, actions, dots);
     root.append(card);
+    /** The control that had the focus before the dialog; it gets the focus back at the end. */
+    const before = document.activeElement;
+    const opener = before instanceof HTMLElement && before !== document.body ? before : null;
     host.append(root);
 
     let index = -1;
     let busy = false;
+    let finished = false;
+    const setBusy = (value: boolean): void => {
+      busy = value;
+      // Not `disabled`: a disabled button cannot take the focus and drops it (QA-007).
+      primary.setAttribute('aria-disabled', String(value));
+    };
     const show = (state: { status: string | null; ok?: boolean; primary: string }): void => {
       status.textContent = state.status ?? '';
       status.hidden = state.status === null;
@@ -181,16 +195,24 @@ export function runOnboarding(host: HTMLElement, deps: { platform: Platform }): 
       primary.textContent = state.primary;
     };
     const finish = (): void => {
+      if (finished) return;
+      finished = true;
+      const focusInside =
+        root.contains(document.activeElement) || document.activeElement === document.body;
       root.remove();
+      if (focusInside && opener?.isConnected) opener.focus({ preventScroll: true });
       resolve();
     };
     const go = async (next: number): Promise<void> => {
+      if (finished) return;
       const step = flow[next];
       if (step === undefined) {
         finish();
         return;
       }
       index = next;
+      // The focus must not vanish with a button this step hides ("Not now" before step 3).
+      if (document.activeElement === secondary) primary.focus();
       root.dataset.step = String(next + 1);
       art.replaceChildren(icon(step.icon));
       title.textContent = step.title;
@@ -198,23 +220,46 @@ export function runOnboarding(host: HTMLElement, deps: { platform: Platform }): 
       secondary.textContent = step.secondary ?? '';
       secondary.hidden = step.secondary === undefined;
       dotList.forEach((dot, i) => dot.classList.toggle('sr-onb__dot--on', i === next));
-      show(await step.enter());
+      const state = await step.enter();
+      if (finished) return;
+      show(state);
       primary.focus();
     };
     const run = (action: () => Promise<void>): void => {
-      if (busy) return;
-      busy = true;
-      primary.disabled = true;
+      if (busy || finished) return;
+      setBusy(true);
       action()
         .catch((error: unknown) => {
           console.error('Sleep Reminder onboarding:', error);
           return go(index + 1);
         })
-        .finally(() => {
-          busy = false;
-          primary.disabled = false;
-        });
+        .finally(() => setBusy(false));
     };
+
+    root.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        finish();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      // Modal (QA-008): Tab and Shift+Tab cycle through the dialog's buttons and never reach the
+      // toolbar or the debug panel behind it. Between the ends the browser moves the focus as usual.
+      const items = [primary, secondary].filter((item) => !item.hidden);
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!first || !last) {
+        event.preventDefault();
+        return;
+      }
+      const active = document.activeElement;
+      const inList = items.some((item) => item === active);
+      if (event.shiftKey ? !inList || active === first : !inList || active === last) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    });
 
     primary.addEventListener('click', () => {
       run(async () => {

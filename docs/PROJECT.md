@@ -1,7 +1,8 @@
 # Sleep Reminder — Project
 
-Status: Phase 0 complete (2026-12-03). Owner-facing language: Vietnamese. Repository language: English,
-except the character's lines and the notification texts, which are Vietnamese content (ADR-009).
+Status: G2/G3 integrated on `main`, owner review on localhost in progress (2026-12-04). Owner-facing language:
+Vietnamese. Repository language: English, except the character's lines and the notification texts, which are
+Vietnamese content (ADR-009), and the Vietnamese UI strings of F12 (ADR-020).
 
 ## 1. Vision
 
@@ -121,8 +122,11 @@ Priorities: **Must**, **Should**, **Could** (MoSCoW).
   `pajamas`, `casual-jacket` (white T-shirt, grey-sage zip-up harrington jacket with a darker green-grey collar,
   blue jeans, white sneakers — the outfit of the owner's reference photo), `chef` (chef coat, apron, chef hat), `hoodie`
   (hoodie, joggers, sneakers), `office` (shirt, tie, slacks), `sporty` (tee, shorts, headband, running shoes),
-  `streetwear` (oversized tee, cargo pants, cap), `ao-dai` (men's áo dài), `beach` (Hawaiian shirt, shorts,
-  sunglasses), `date-suit` (suit for a date night).
+  `streetwear` (oversized tee, cargo pants, cap), `beach` (Hawaiian shirt, shorts, sunglasses), `date-night`
+  (smart-casual: dusty-rose knit polo, light chinos, brown belt, watch, white sneakers; no blazer, tie or props) and
+  `suit` (navy suit, white shirt with an open collar, pocket square; no tie, nothing in the hands). Owner feedback
+  2026-12-04: the áo dài was removed, the former date suit lost its rose and tie and became `suit`, and `date-night`
+  was added as the less formal date look (ADR-021).
 - AC5.2 A wardrobe sheet shows ten thumbnails plus "Auto (follow time)". A chosen outfit is shown in the `stand`
   pose until the next scene boundary, then Auto resumes; special poses (`sleepy`, `cook`, `sit-laptop`,
   `lie-sleep`) keep their own outfit and the sheet says so (ADR-018). The choice survives a reload until then.
@@ -175,19 +179,34 @@ Priorities: **Must**, **Should**, **Could** (MoSCoW).
 ### F10 Onboarding and settings — Should
 - AC10.1 First launch: short intro, notification permission, exact-alarm check, battery-optimisation tip.
 - AC10.2 Settings: notification switch per category, "send a test notification", sleep diary (usage-access
-  status, button to open the system setting, diary viewer), reset outfit, about and version.
+  status, button to open the system setting, diary viewer), reset outfit, language (F12), about and version.
 
 ### F11 Action bar — Could
 - AC11.1 Three quick actions (heart → hug, milk tea → happy sip, pillow → pillow toss) with animations that fit the
   scene (in `sleep` only a soft pillow pat).
 
+### F12 UI language (English / Tiếng Việt) — Must (owner request 2026-12-04, ADR-020)
+- AC12.1 Settings has a "Language · Ngôn ngữ" control with "English" and "Tiếng Việt". A switch updates every
+  visible piece of chrome at once, without a reload, and is saved on the device.
+- AC12.2 With no saved choice the app follows the device: Vietnamese when the device's preferred languages list
+  Vietnamese before English, otherwise English. `<html lang>` follows the active language.
+- AC12.3 Translated: every user-visible chrome string, including aria-labels, titles and alt texts: toolbar,
+  sheets, wardrobe and outfit names, settings, onboarding, diary, toasts, scene descriptions, and the Android
+  notification channel name and description.
+- AC12.4 Not translated: the character's lines and the notification titles and texts (always the owner's
+  Vietnamese content, marked `lang="vi"` when the chrome is English), the app name "Sleep Reminder", and the debug
+  panel (a developer tool, English).
+- AC12.5 A build fails when a string is missing or empty in either language or its placeholders differ; the
+  Vietnamese chrome avoids second-person pronouns and calls the character "anh ấy".
+
 ## 5. Non-goals
 Voice recording or mimicry; iOS; Play Store publishing; accounts; any backend or cloud sync; analytics; ads;
-in-app purchases; more than one user; localisation beyond the owner's Vietnamese content.
+in-app purchases; more than one user; UI languages other than English and Vietnamese.
 
 ## 6. Limits, content, IP and privacy
-- **Cost and hosting:** free and permanent only — GitHub Pages (web preview), GitHub Actions (CI and APK builds)
-  and GitHub Releases (APK), all free for this public repository. No paid service, no server.
+- **Cost and hosting:** free and permanent only — GitHub Actions (CI and APK builds) and GitHub Releases (APK),
+  free for this public repository; the web preview runs on localhost only (owner decision 2026-12-04). No paid
+  service, no server.
 - **Weight:** code (HTML, JS, CSS, fonts) ≤ 150 KB gzipped; each image ≤ 350 KB, all images ≤ 6 MB (only the
   current background and sprite load first); APK ≤ 15 MB.
 - **Content and IP:** original character, art and text only. Talking-pet apps are a reference for the interaction
@@ -197,7 +216,8 @@ in-app purchases; more than one user; localisation beyond the owner's Vietnamese
 - **Privacy:** all data stays on the device (IndexedDB): settings, outfit override, sleep diary. No network
   requests, no analytics. The sleep diary requires the user to grant "Usage access"; it reads only screen, lock and
   power events (no app names, no content) and keeps one timestamp per night; the user can view and clear it.
-  The public web preview contains no personal data.
+  Nothing personal is published: the reference photo stays outside the repository; the chibi art derived from it
+  is public with the repository (Q5).
 
 ## 7. Roadmap and milestone gates
 | Gate | Content | Closed when |
@@ -218,13 +238,15 @@ in-app purchases; more than one user; localisation beyond the owner's Vietnamese
 - A7 "Turning the phone off" means the screen goes off after real use (power button or timeout) or the phone is
   powered off; the diary logs the start of the first phone-free stretch of ≥ 20 minutes that covers 00:20 or starts
   between 00:20 and 08:00 (owner decision 2026-12-04: sleeping before 00:20 also counts; 20-minute quiet period).
-- A8 UI chrome is English and mostly icons; all Vietnamese content is the character's voice.
+- A8 UI chrome is mostly icons, in English or Vietnamese (F12; superseded the English-only chrome on 2026-12-04);
+  the character's voice and the notification texts are always Vietnamese.
 - A9 The chibi follows the owner's reference photo (received 2026-12-04); a concept sheet (v1) was shared with the
   owner for feedback; both stay outside the repository.
 - A10 The APK is sideloaded, not published on the Play Store.
 
 ## 9. Open questions for the owner
-- Q1 ~~Reference photo for the chibi~~ — received 2026-12-04; concept v1 shared; waiting for feedback on the look.
+- Q1 ~~Reference photo for the chibi~~ — received 2026-12-04; concept v1 approved; outfit feedback applied
+  2026-12-04 (AC5.1).
 - Q2 Sleep diary privacy: the default is local-only, opt-in "Usage access", viewer in Settings. Confirm.
 - Q3 Morning 08:30–11:00 look (A6) — change if you prefer another outfit or background.
 - Q4 Approval to export the APK after reviewing the web preview on localhost (G4).
