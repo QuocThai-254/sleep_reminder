@@ -1,0 +1,136 @@
+{
+  "baseName": "stand-casual-jacket",
+  "base": {
+    "file": "stand-casual-jacket.png",
+    "faceRect": {
+      "x": 315,
+      "y": 285,
+      "w": 405,
+      "h": 220
+    }
+  },
+  "sprites": [
+    {
+      "name": "stand-casual-jacket",
+      "file": "stand-casual-jacket.png",
+      "mode": "stand"
+    },
+    {
+      "name": "stand-casual-jacket-blink",
+      "file": "stand-casual-jacket-blink.png",
+      "mode": "stand"
+    },
+    {
+      "name": "stand-pajamas",
+      "file": "stand-pajamas.png",
+      "mode": "stand"
+    },
+    {
+      "name": "stand-chef",
+      "file": "stand-chef.png",
+      "mode": "stand"
+    },
+    {
+      "name": "stand-hoodie",
+      "file": "stand-hoodie.png",
+      "mode": "stand"
+    },
+    {
+      "name": "stand-office",
+      "file": "stand-office.png",
+      "mode": "stand"
+    },
+    {
+      "name": "stand-sporty",
+      "file": "stand-sporty.png",
+      "mode": "stand"
+    },
+    {
+      "name": "stand-streetwear",
+      "file": "stand-streetwear.png",
+      "mode": "stand"
+    },
+    {
+      "name": "stand-ao-dai",
+      "file": "stand-ao-dai.png",
+      "mode": "stand"
+    },
+    {
+      "name": "stand-beach",
+      "file": "stand-beach.png",
+      "mode": "stand"
+    },
+    {
+      "name": "stand-date-suit",
+      "file": "stand-date-suit.png",
+      "mode": "stand"
+    },
+    {
+      "name": "sleepy-pajamas",
+      "file": "sleepy-pajamas.png",
+      "mode": "stand"
+    },
+    {
+      "name": "cook-chef",
+      "file": "cook-chef.png",
+      "mode": "stand"
+    },
+    {
+      "name": "sit-laptop-pajamas",
+      "file": "sit-laptop-pajamas.png",
+      "mode": "contact"
+    },
+    {
+      "name": "lie-sleep-pajamas",
+      "file": "lie-sleep-pajamas.png",
+      "mode": "fit",
+      "fitWidth": 360,
+      "centerX": 200
+    },
+    {
+      "name": "react-wave",
+      "file": "react-wave.png",
+      "mode": "stand"
+    },
+    {
+      "name": "react-laugh",
+      "file": "react-laugh.png",
+      "mode": "stand"
+    },
+    {
+      "name": "react-shy-blush",
+      "file": "react-shy-blush.png",
+      "mode": "stand"
+    },
+    {
+      "name": "react-surprised",
+      "file": "react-surprised.png",
+      "mode": "stand"
+    },
+    {
+      "name": "react-hug",
+      "file": "react-hug.png",
+      "mode": "stand"
+    },
+    {
+      "name": "stand-casual-jacket-look-a",
+      "file": "stand-casual-jacket-look-a.png",
+      "mode": "stand"
+    },
+    {
+      "name": "stand-casual-jacket-look-b",
+      "file": "stand-casual-jacket-look-b.png",
+      "mode": "stand"
+    },
+    {
+      "name": "sleepy-pajamas-drowsy",
+      "file": "sleepy-pajamas-drowsy.png",
+      "mode": "stand"
+    },
+    {
+      "name": "sleepy-pajamas-stretch",
+      "file": "sleepy-pajamas-stretch.png",
+      "mode": "contact"
+    }
+  ]
+}
