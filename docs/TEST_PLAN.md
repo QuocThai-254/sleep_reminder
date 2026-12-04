@@ -25,7 +25,9 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 - Every test is guarded: it fails on a request to a host other than 127.0.0.1/localhost, a CSP violation, a page error or a
   `console.error`. In-page notifications are observed through the `sr:notify` event (ARCHITECTURE §5.1); haptics,
   browser notifications and permission prompts are recorded by spies, never shown.
-- Input: real touch, pen and mouse events through the Chrome DevTools Protocol (`tests/e2e/support/gestures.ts`).
+- Input: real touch, pen and mouse events through the Chrome DevTools Protocol (`tests/e2e/support/gestures.ts`). Touch
+  and pen events carry the time stamp of their place in the gesture (a 200 ms swipe is 200 ms for the app however long
+  the dispatch takes on a busy machine; unstamped, it reached the app as a 5–18 s drag or a long press).
 - Expected values (scene table, owner lines, sleep rule) are copied from PROJECT.md and ARCHITECTURE §7.4 into the tests,
   not imported from the implementation; only ids and test hooks come from `src/contracts/` and the areas' `data-testid`s.
 - Data set-up through documented storage: the diary viewer tests write `SleepLogEntry` rows into the `sleep_log` store
@@ -104,7 +106,7 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 |---|---|---|---|---|---|
 | AC6.1 | six locations with lighting variants, raster art with code-driven ambient overlays | U03-01 required (T31/T32) | E-SCN-01 (`data-location`, `data-lighting`), E-MOT-05 (every place and light moves), V-01 | M-UI-01 | active |
 | AC6.2 | cross-fade ≤ 800 ms | U03-01 required (T30) | E-SCN-10 | — | active |
-| AC6.3 | portrait phones 320–480 px edge to edge, 9:16 column on wider screens, safe areas | — | E-LAY-01…E-LAY-08 | M-UI-01 (notch, gesture bar) | active |
+| AC6.3 | portrait phones 320–480 px edge to edge, 9:16 column on wider screens, safe areas | — | E-LAY-01…E-LAY-09 | M-UI-01 (notch, gesture bar) | active |
 
 ### F7 Hidden sleep diary
 | AC | Checked | Unit (owner) | E2E | Device | Status |
@@ -306,7 +308,8 @@ the app is reloaded at 2026-12-04 09:00, so `runSleepDiary` runs on start.
 | E-LAY-05 | 1280×800, 768×1024 (no touch) | centred full-height 9:16 column; no overflow | active |
 | E-LAY-06 | Safe-area insets top 48, bottom 34 (DevTools emulation) | toolbar, clock, bubble, toast, wardrobe close button and last item inside the safe area | active |
 | E-LAY-07 | 360×800: open wardrobe and settings | sheet inside the screen; last button reachable by scrolling inside the sheet | active |
-| E-LAY-08 | 360×800: tap in night-chill (long line), open the wardrobe; screenshot its panel with and without the bubble | identical: the bubble is hidden or painted below the sheet | active (QA-005 fixed in 282f56d) |
+| E-LAY-08 | 360×800: tap in night-chill, open the wardrobe; pin the bubble inside the sheet's opaque panel and keep it shown; once the panel stops changing (thumbnails load on the first open), screenshot it with the bubble hidden, shown, and lifted on top (control) | shown = hidden (< 0.05 % of pixels): the bubble paints below the sheet; the control differs (> 1 %) | active (QA-005 fixed in 282f56d; deterministic since 40633c8: the old with/without pair raced the thumbnails) |
+| E-LAY-09 | 360×800, morning: add a full-stage layer with the highest z-index inside the stage, then next to it (control); screenshot the middle of both toolbar buttons each time | inside the stage: buttons unchanged (< 0.05 %), the stage is its own stacking context (today's scene layers use z-index 0–3, so only an added layer shows it); next to the stage: covered (> 50 %) | active (since b2dcac5) |
 
 ### 5.9 Accessibility (`a11y.spec.ts`)
 | Id | Steps | Expected | Status |
@@ -324,9 +327,9 @@ the app is reloaded at 2026-12-04 09:00, so `runSleepDiary` runs on start.
 ### 5.10 Motion (`motion.spec.ts`)
 | Id | Steps | Expected | Status |
 |---|---|---|---|
-| E-MOT-01 | Reduced motion; sleep, morning, lunch, evening, night-chill; 5 screenshots 0.4 s apart | < 2 % of the stage pixels change per frame (provisional until the final art) | active |
+| E-MOT-01 | Reduced motion; sleep, morning, lunch, evening, night-chill; wait until the stage is painted (as E-MOT-03); 5 screenshots 0.4 s apart | < 2 % of the stage pixels change per frame (provisional until the final art) | active |
 | E-MOT-02 | Morning: tap the feet with full and with reduced motion | full motion moves > 4 px; reduced ≤ ½ of full | active |
-| E-MOT-03 | Evening: wait until the stage is painted (painting decoded, sprite shown, no fade running); hide the page; 4 screenshots | < 0.05 % of pixels change; no running animation | active |
+| E-MOT-03 | Evening: wait until the stage is painted (painting decoded and fully opaque, sprite shown, no fade running); hide the page; 4 screenshots | < 0.05 % of pixels change; no running animation | active |
 | E-MOT-04 | 4× CPU throttling; 3 s of frames per scene (`QA_PERF=1`, one worker) | ≥ 55 fps | active (@perf) |
 | E-MOT-06 | Morning and evening: 5 cold starts each (new context, empty cache and IndexedDB, fixed time), 4× CPU throttling, 390 × 844 (`QA_PERF=1`, one worker); wall clock from the navigation request | median time to a painted stage (all hooks, painting decoded, a sprite shown) ≤ 2.5 s; the time until the fade-in ends is reported | active (@perf) |
 | E-MOT-05 (×6) | Full motion; character and bubble hidden; every place and light of AC6.1 (bedroom dark, morning light and night lamp; street; night-food street; the office, cafe and kitchen lunches); 5 screenshots 0.8 s apart | more than 0.2 % of the stage differs from the first frame by more than 6 RGB levels (a faint glow or steam counts; the ticking wall clock alone stays near 0.05 %, NC-33) | active |
@@ -372,7 +375,7 @@ Android version and APK SHA in the verdict file.
 | M-ONB-02 | After onboarding | Open Settings | Per-category switches, test notification, sleep diary (usage-access status and button), reset outfit, about and version | AC10.2 |
 | M-NTF-01 | Permission granted; set the phone clock to 07:58 | Lock the phone (screen off) and wait for 08:00; repeat at 10:58 and before the afternoon times | Notification in the bar at 08:00, 11:00 and both afternoon times with app icon, title and full text (expanded: big text); tapping opens the app; nothing between 18:00 and 08:00 | AC2.1, AC2.4, AC2.5, J2 |
 | M-NTF-02 | Plan synced | Reboot; do not open the app; wait for the next planned time (or check `adb shell dumpsys alarm` for `<pkg>`) | Alarms restored after the reboot; the notification arrives | AC2.4 |
-| M-NTF-03 | Exact alarms unavailable (Android 12/13: Settings › Apps › Special app access › Alarms & reminders › off, or `adb shell cmd appops set <pkg> SCHEDULE_EXACT_ALARM deny`) | Open the app and Settings; wait for the next time | Visible warning in Settings; notifications still arrive (possibly a few minutes late); no crash | AC2.6, R7 |
+| M-NTF-03 | Exact alarms unavailable: Android 12/12L only (API 31–32: Settings › Apps › Special app access › Alarms & reminders › off, or `adb shell cmd appops set <pkg> SCHEDULE_EXACT_ALARM deny`). From Android 13 the app holds `USE_EXACT_ALARM`, granted at install and not revocable, so use an API 31/32 emulator | Open the app and Settings; wait for the next time | Visible warning in Settings; notifications still arrive (possibly a few minutes late); no crash | AC2.6, R7 |
 | M-NTF-04 | Deny the notification permission | Use the app | No crash; Settings shows the permission state and how to fix it | AC2.6 |
 | M-NTF-05 | Plan synced | Open and close the app 5 times; `adb shell dumpsys alarm` | Each planned id once (no duplicates); 4 per day for 30 days; re-sync idempotent | AC2.3, AC2.4 |
 | M-NTF-06 | — | Switch lunch off in Settings | Lunch alarms removed; no 11:00 notification; switching on restores them | AC2.8 |
@@ -421,12 +424,20 @@ Android version and APK SHA in the verdict file.
 | QA-011 | 05 (`storage.ts`) | The read-only fallback opens the newer database without a `versionchange` handler: while an older tab runs read-only, every later upgrade is blocked and the newer version cannot start (web preview; Android runs one version at a time). | E-DIA-08 | open (05) |
 | QA-012 | 01 (`main.ts`) | Stored values are used without checks: a non-number `debugClock.offsetMs` makes `clock.travel` throw, so `?debug=1` shows a blank page until site data is cleared; an `outfitOverride.until` that `Date.parse` cannot read never expires. | E-DBG-09, E-WRD-07 | open (01) |
 | QA-013 | 03 (`scenes/view.ts`) | The `scene-clock` `<time>` shipped with `datetime="HH:MM"` instead of the approved `YYYY-MM-DDTHH:MM` (TEST_PLAN §8); the approved format passes E-SCN-09 (PC-10). | E-SCN-09 | fixed in bc79997 |
+| QA-014 | 05 (`.github/workflows/android.yml`) | The release job puts the four signing secrets in job-level `env`: every step receives them, including `npm ci` (dependency install scripts), the web build, `npx cap sync` and the third-party `gradle/actions/setup-gradle`. | review of b2dcac5 (no test: Actions cannot run) | open (05): secrets only in the steps that use them |
+| QA-015 | 02 (wardrobe) | In a special pose the outfit cards are dimmed (label 3.16:1 against 11.64:1; WCAG 1.4.3) but remain active toggle buttons for assistive technology (no `aria-disabled`); activating one closes the sheet without a change. | probe at b2dcac5 (verdict 2026-12-04-b2dcac5) | open (02): `aria-disabled="true"` on locked cards, or full contrast |
 
 Info from the scoped review of b51954a (no test): the usage-access button is named only "Open" (Android); the names
 "Open sleep diary ›" and "‹ Settings" include the chevron character; the diary's "Clear all" confirmation is only a new
 text on the focused button; the diary back button (84 × 36) and the sheet close buttons (40 × 40) are below 44 px (above
 the 24 px of WCAG 2.5.8); the debug panel's tabs have no `aria-controls` or arrow keys, and its selected chips, "Go" and
 speed badge are white on `--sr-color-accent-strong` at 3.33:1 (web preview only).
+
+Info from the review of b2dcac5 (no test): the sleep scene runs a layout every frame (60.5/s against 2.0 elsewhere; the
+z's animate inside the character's SVG while the SVG root breathes; 02); the Gradle distribution has no
+`distributionSha256Sum`, the workflow calls `npx cap sync`, and `data_extraction_rules.xml` has no `<device-transfer>`
+section (05); the collapsed debug chip covers part of the painted clock at 360 × 800 (04, web preview only). E-MOT-04 is
+inconclusive on the shared machine (CPU at 81–100 % from other sessions): re-measure on an idle machine or a phone.
 
 QA-001…QA-004 were confirmed fixed with `QA_STRICT=1` against `main` fe20fe1, QA-005 against 731ba3e and QA-013 against
 5be1bb5; their tests now run as normal tests. An

@@ -54,13 +54,20 @@ npm run e2e                                          # Playwright on 127.0.0.1:4
 $env:E2E_PORT='4391'; npm run e2e                    # the same on another port when 4173 is busy
 ```
 Record passed / skipped (pending) / expected-to-fail counts and the ids of any failure. The server is always a fresh
-build of the snapshot; a busy port fails the run instead of reusing another checkout's server.
+build of the snapshot; a busy port fails the run instead of reusing another checkout's server. Also run the QA
+branch's suite over the snapshot (`git archive <tip> tests/e2e`, replacing the folder): the SHA's own copy of the suite
+may predate fixes it contains (a `knownDefect` test that now passes counts as unexpected). Before calling a failure a
+product defect, reproduce it (`--repeat-each` under the usual load) and look at what differs; a pixel comparison must
+wait until its region stops changing (images load lazily, transitions run) and carry a control that proves the
+screenshot would see the defect (E-LAY-08).
 Then:
 - `$env:QA_STRICT='1'; npx playwright test` — pending tests that now pass belong to merged features: enable them
   (remove `notLanded`) on the QA branch; known defects that now pass are fixed: remove `knownDefect`. Record both lists.
 - `$env:QA_PERF='1'; npx playwright test -g "@perf" --workers=1` — fps per scene (E-MOT-04, AC3.3) and the cold start
   of the preview (E-MOT-06: median of 5 cold starts to a painted stage ≤ 2.5 s at 4× CPU throttling, AC9.2 proxy), on
-  an otherwise idle machine; note the CPU load when other work runs.
+  an otherwise idle machine; note the CPU load when other work runs. On a busy machine fps is inconclusive (the same SHA
+  passed and failed all five scenes within minutes): record it as such and add load-independent work counts per scene
+  (layouts and style recalculations per second from CDP `Performance.getMetrics`).
 - Visual work: `$env:QA_SHOTS_DIR='<session files>\shots\<sha7>'; npx playwright test visual --workers=1` — screenshots
   for the owner and the supervisor (never inside the repository).
 
@@ -128,6 +135,12 @@ Run the controls of pending tests with `QA_STRICT=1`. Controls so far:
 | PC-10 | `scene-clock` `datetime` as `YYYY-MM-DDTHH:MM` on 731ba3e (QA-013 fix, strict; landed as bc79997) | E-SCN-09 must pass |
 | NC-36 | the favicon link points to a missing file (the preview answers with its HTML page) | E-SMK-03 (content type) |
 | NC-37 | the 512 px manifest icon points to the 192 px file | E-SMK-03 (declared size) |
+| NC-38 | `--sr-z-bubble` 35: the bubble above the sheets again (QA-005) | E-LAY-08 (the bubble paints over the open sheet) |
+| NC-39 | `.sr-sheet` without its `z-index` | E-LAY-08 (the bubble paints over the open sheet) |
+| NC-40 | `swipeMaxMs` 150: the app sees the stamped 200 ms swipes as drags | E-INT-02, E-INT-04 |
+| PC-11 | `swipeMaxMs` 400 | E-INT-02 and E-INT-04 must pass (the app sees 200 ms, however busy the machine) |
+| NC-41 | the stage without `isolation: isolate` | E-LAY-09 (a scene layer paints over the toolbar); E-LAY-08 still passes: the bubble is not in the stage |
+| PC-12 | the painting revealed 1.5 s after its decode (a busy phone) | E-MOT-01 must pass; the previous E-MOT-01 (fixed 800 ms wait) failed it 5 of 5 |
 
 ### 3.5 Security review of new code paths
 `git diff --stat $prev $sha`, then read every changed file of `index.html`, `public/`, `src/`, `android/`,
