@@ -69,6 +69,11 @@
   opacity: 1;
 }
 
+/* The first painting after a cold start appears without a fade (there is nothing to fade from). */
+.sr-scene__layer.is-instant {
+  transition: none;
+}
+
 .sr-scene__back {
   z-index: 0;
 }
