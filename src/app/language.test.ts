@@ -5,7 +5,7 @@ import type { LanguageControl } from './language';
 import { startLanguage } from './language';
 
 const EN_CHANNEL = { name: 'Reminders', description: 'Morning, lunch and afternoon reminders' };
-const VI_CHANNEL = { name: 'Nhắc nhở', description: 'Nhắc nhở buổi sáng, buổi trưa và buổi chiều' };
+const VI_CHANNEL = { name: 'Lời nhắc', description: 'Lời nhắc buổi sáng, buổi trưa và buổi chiều' };
 
 const started: LanguageControl[] = [];
 
