@@ -6,7 +6,7 @@ import type { Locator, Page } from '@playwright/test';
 import { TEST_IDS } from '../../src/contracts/index.ts';
 import { DAY, FIXED_LINES, bubble, character, openApp } from './support/app';
 import { openDebugPanel } from './support/debug';
-import { expect, knownDefect, test } from './support/fixtures';
+import { expect, test } from './support/fixtures';
 import { Gestures, requireZonePoint } from './support/gestures';
 import { AREA_HOOKS, DEBUG_HOOKS } from './support/hooks';
 
@@ -209,7 +209,6 @@ test.describe('accessibility', () => {
   });
 
   test('E-A11Y-09 the diary value "khò khò" is marked lang="vi"', async ({ page }) => {
-    knownDefect('QA-009', '05, diary: the value inherits lang="en".');
     await openApp(page, { at: `${DAY}T09:00` });
     const panel = await openDebugPanel(page, 'diary');
     await panel.locator(DEBUG_HOOKS.preset('asleep-2310')).click();

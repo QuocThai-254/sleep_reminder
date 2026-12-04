@@ -11,7 +11,7 @@ export const t = defineStrings({
   vi: {
     wardrobe: 'Tủ đồ',
     settings: 'Cài đặt',
-    channelName: 'Nhắc nhở',
-    channelDescription: 'Nhắc nhở buổi sáng, buổi trưa và buổi chiều',
+    channelName: 'Lời nhắc',
+    channelDescription: 'Lời nhắc buổi sáng, buổi trưa và buổi chiều',
   },
 });

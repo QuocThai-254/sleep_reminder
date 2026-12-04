@@ -197,10 +197,55 @@ label.sr-set__row,
   transform: translateX(20px);
 }
 
+/* Language picker: two segments, each language named in itself; the chosen one is filled. */
+.sr-set__langs {
+  display: flex;
+  gap: var(--sr-space-1);
+  padding: var(--sr-space-1);
+}
+
+.sr-set__lang {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: var(--sr-radius-md);
+  color: var(--sr-color-text-soft);
+  font-size: var(--sr-text-md);
+  cursor: pointer;
+  transition: background-color var(--sr-duration-fast) var(--sr-ease-out);
+}
+
+.sr-set__lang:has(:checked) {
+  background: var(--sr-color-accent);
+  box-shadow: var(--sr-shadow-sm);
+  color: var(--sr-color-text);
+  font-weight: var(--sr-font-weight-bold);
+}
+
+.sr-set__lang:has(:focus-visible) {
+  outline: 3px solid var(--sr-color-focus);
+  outline-offset: 2px;
+}
+
+/* The native radio covers its segment: taps, arrow keys and screen readers all use it. */
+.sr-set__lang-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sr-btn,
   .sr-switch,
-  .sr-switch::after {
+  .sr-switch::after,
+  .sr-set__lang {
     transition: none;
   }
 }

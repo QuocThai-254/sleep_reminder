@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { NotifierPort, Platform, PermissionState } from '../../contracts';
+import { setLocale } from '../../i18n';
 import { runOnboarding } from './index';
 
 function platformWith(state: {
@@ -27,6 +28,7 @@ function platformWith(state: {
 }
 
 afterEach(() => {
+  setLocale('en');
   document.body.replaceChildren();
 });
 
@@ -189,5 +191,40 @@ describe('onboarding', () => {
     expect(host.querySelector('[data-testid="onboarding"]')).toBeNull();
     expect(notifier.requestPermission).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(opener);
+  });
+
+  it('follows the UI language, also for the state of the step on screen', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const { platform } = platformWith({ permission: 'prompt', grant: 'denied' });
+    void runOnboarding(host, { platform });
+
+    let root = await waitForStep(host, 1);
+    setLocale('vi');
+    expect(root.lang).toBe('vi');
+    expect(root.querySelector('h2')?.textContent).toBe('Xin chào!');
+    expect(button(root, 'onboarding-next').textContent).toBe('Bắt đầu thôi');
+    button(root, 'onboarding-next').click();
+    root = await waitForStep(host, 2);
+    expect(button(root, 'onboarding-skip').textContent).toBe('Để sau');
+    button(root, 'onboarding-next').click();
+    await vi.waitFor(() =>
+      expect(root.querySelector('.sr-onb__status')?.textContent).toMatch(/^Thông báo đang tắt/),
+    );
+    setLocale('en');
+    expect(root.lang).toBe('en');
+    expect(root.querySelector('.sr-onb__status')?.textContent).toMatch(/^Notifications are off/);
+    expect(button(root, 'onboarding-next').textContent).toBe('Next');
+  });
+
+  it('stops following the UI language once it is closed', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const { platform } = platformWith({ permission: 'granted', grant: 'granted' });
+    void runOnboarding(host, { platform });
+    const root = await waitForStep(host, 1);
+    expect(press('Escape')).toBe(true);
+    setLocale('vi');
+    expect(root.querySelector('h2')?.textContent).toBe('Hi there!');
   });
 });

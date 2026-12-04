@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Platform, SleepLogEntry, StoragePort } from '../../contracts';
 import { SLEEP_VALUE } from '../../contracts';
+import { setLocale } from '../../i18n';
 import { describeEntry, mountDiary } from './index';
 
 function entry(night: string, at: string): SleepLogEntry {
@@ -29,6 +30,7 @@ function platformWith(initial: SleepLogEntry[]) {
 
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 afterEach(() => {
+  setLocale('en');
   document.body.replaceChildren();
 });
 
@@ -69,7 +71,9 @@ describe('sleep diary viewer', () => {
       '2026-12-03',
       '2026-12-02',
     ]);
-    expect(rows[0]?.textContent).toBe('Sat2026-12-0501:12khò khò');
+    expect(rows[0]?.textContent).toBe('Saturday2026-12-0501:12khò khò');
+    // The owner's Vietnamese word is marked as Vietnamese in the English UI too (QA-009).
+    expect(rows[0]?.querySelector('.sr-diary__value')?.getAttribute('lang')).toBe('vi');
   });
 
   it('asks for a second tap before clearing everything', async () => {
@@ -99,8 +103,33 @@ describe('sleep diary viewer', () => {
   it('describes an entry by its own local date and time', () => {
     expect(describeEntry(entry('2026-12-04', '2026-12-05T01:12:00+07:00'))).toEqual({
       date: '2026-12-05',
-      weekday: 'Sat',
+      weekday: 'Saturday',
       time: '01:12',
     });
+    expect(describeEntry(entry('2026-12-04', '2026-12-05T01:12:00+07:00'), 'vi')).toEqual({
+      date: '2026-12-05',
+      weekday: 'Thứ Bảy',
+      time: '01:12',
+    });
+  });
+
+  it('follows the UI language while open and stops when destroyed', async () => {
+    const { diary, q, host } = mount([entry('2026-12-04', '2026-12-05T01:12:00+07:00')], vi.fn());
+    diary.open();
+    await settle();
+    q('diary-clear').click();
+    setLocale('vi');
+    expect(q('diary').getAttribute('aria-label')).toBe('Nhật ký ngủ');
+    expect(q('diary').lang).toBe('vi');
+    expect(host.querySelector('.sr-diary__back')?.textContent).toBe('‹ Cài đặt');
+    expect(q('diary-clear').textContent).toBe('Chạm lần nữa để xóa hết các đêm');
+    expect(q('diary-list').textContent).toBe('Thứ Bảy2026-12-0501:12khò khò');
+
+    const intro = host.querySelector('.sr-diary__intro') as HTMLElement;
+    diary.destroy();
+    setLocale('en');
+    expect(intro.textContent).toBe(
+      'Giờ đặt điện thoại xuống đi ngủ mỗi đêm. Chỉ lưu trên điện thoại này.',
+    );
   });
 });

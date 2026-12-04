@@ -64,6 +64,10 @@ function toPermission(state: string): PermissionState {
   return state === 'denied' ? 'denied' : 'prompt';
 }
 
+/** The plugin's answer where a call has no meaning on this Android version (`call.unavailable()`). */
+const isUnavailable = (error: unknown): boolean =>
+  typeof error === 'object' && error !== null && 'code' in error && error.code === 'UNAVAILABLE';
+
 function toSchema(item: PlannedNotification, exact: boolean): LocalNotificationSchema {
   const extra: ReminderExtra = {
     v: 1,
@@ -101,15 +105,27 @@ export function createAndroidNotifier(deps: AndroidNotifierDeps): NotifierPort {
   const { plugin } = deps;
   let lastPlan: readonly PlannedNotification[] | null = null;
   let waitingForPermission = false;
+  /** The reminder channel as it should read now (`setChannelText`); its id never changes. */
+  let channel: Channel = REMINDER_CHANNEL;
   let channelReady: Promise<void> | null = null;
 
-  const ensureChannel = (): Promise<void> => {
-    channelReady ??= plugin.createChannel(REMINDER_CHANNEL).catch((error: unknown) => {
-      channelReady = null;
-      throw error;
-    });
-    return channelReady;
+  /** Creates or renames the channel after any earlier creation, so the last text always wins. */
+  const createChannel = (): Promise<void> => {
+    const previous = channelReady ?? Promise.resolve();
+    const wanted = channel;
+    const created: Promise<void> = previous
+      .catch(() => undefined)
+      .then(() => plugin.createChannel(wanted))
+      .catch((error: unknown) => {
+        // Android 7 has no channels and notifications post without one.
+        if (isUnavailable(error)) return;
+        if (channelReady === created) channelReady = null;
+        throw error;
+      });
+    channelReady = created;
+    return created;
   };
+  const ensureChannel = (): Promise<void> => channelReady ?? createChannel();
   const permission = async (): Promise<PermissionState> =>
     toPermission((await plugin.checkPermissions()).display);
   const exactAlarms = async (): Promise<'granted' | 'denied'> => {
@@ -187,6 +203,15 @@ export function createAndroidNotifier(deps: AndroidNotifierDeps): NotifierPort {
     },
     exactAlarms,
     sync,
+    setChannelText(text) {
+      if (channelReady && text.name === channel.name && text.description === channel.description) {
+        return channelReady;
+      }
+      // Same id: Android renames the channel in place and keeps what the user set for it (sound,
+      // importance); scheduled alarms refer to the id only.
+      channel = { ...REMINDER_CHANNEL, name: text.name, description: text.description };
+      return createChannel();
+    },
     async showNow(n) {
       await ensureChannel();
       await plugin.schedule({
