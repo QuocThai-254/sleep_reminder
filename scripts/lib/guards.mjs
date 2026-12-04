@@ -249,20 +249,54 @@ export function checkNpmrc(text) {
     : ['.npmrc: missing "omit-lockfile-registry-resolved=true"'];
 }
 
-/** Raw and gzip sizes of `files` ({ path, bytes }), sorted by path, plus totals. */
+/** Image file types: budgeted per file and in total; every other file in the build counts as code. */
+export const IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp', '.avif', '.gif', '.svg', '.ico'];
+export const isImagePath = (path) => IMAGE_EXTENSIONS.includes(extensionOf(path));
+
+/** Build size budgets: code (JS, CSS, HTML, fonts, other text) in gzip; images as stored. */
+export const SIZE_BUDGETS = Object.freeze({ codeGzipKb: 150, imageKb: 350, imagesTotalMb: 6 });
+
+/**
+ * Sizes of `files` ({ path, bytes }) split into code (raw and gzip) and images (raw: they are already
+ * compressed), each sorted by path, with totals.
+ */
 export function sizeReport(files) {
-  const rows = files
+  const byPath = (a, b) => a.path.localeCompare(b.path);
+  const sum = (rows, key) => rows.reduce((total, row) => total + row[key], 0);
+  const code = files
+    .filter(({ path }) => !isImagePath(path))
     .map(({ path, bytes }) => ({
       path,
       raw: bytes.length,
       gzip: gzipSync(bytes, { level: 9 }).length,
     }))
-    .sort((a, b) => a.path.localeCompare(b.path));
+    .sort(byPath);
+  const images = files
+    .filter(({ path }) => isImagePath(path))
+    .map(({ path, bytes }) => ({ path, raw: bytes.length }))
+    .sort(byPath);
   return {
-    rows,
-    raw: rows.reduce((sum, row) => sum + row.raw, 0),
-    gzip: rows.reduce((sum, row) => sum + row.gzip, 0),
+    code: { rows: code, raw: sum(code, 'raw'), gzip: sum(code, 'gzip') },
+    images: { rows: images, raw: sum(images, 'raw') },
   };
 }
 
 export const formatKb = (bytes) => `${(bytes / 1024).toFixed(2)} KB`;
+export const formatMb = (bytes) => `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+
+/** Budget violations of a size report (empty when everything fits). */
+export function checkSizeBudgets(report, budgets = SIZE_BUDGETS) {
+  const problems = [];
+  if (report.code.gzip > budgets.codeGzipKb * 1024) {
+    problems.push(`code: ${formatKb(report.code.gzip)} gzip > ${budgets.codeGzipKb} KB`);
+  }
+  for (const row of report.images.rows) {
+    if (row.raw > budgets.imageKb * 1024) {
+      problems.push(`${row.path}: ${formatKb(row.raw)} > ${budgets.imageKb} KB per image`);
+    }
+  }
+  if (report.images.raw > budgets.imagesTotalMb * 1024 * 1024) {
+    problems.push(`images: ${formatMb(report.images.raw)} > ${budgets.imagesTotalMb} MB in total`);
+  }
+  return problems;
+}

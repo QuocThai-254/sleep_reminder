@@ -52,7 +52,7 @@ npm run dev        # http://127.0.0.1:5173/
 | `npm run e2e`            | End-to-end tests (Playwright, 390 × 844 touch viewport)                                  |
 | `npm run check:denylist` | No secrets, tokens, local paths, real e-mail addresses or keystores in files and commits |
 | `npm run check:lockfile` | No registry URLs or `resolved` fields in `package-lock.json`                             |
-| `npm run check:size`     | Gzip size of `dist/` within the 400 KB first-load budget                                 |
+| `npm run check:size`     | Code (JS, CSS, HTML, fonts) ≤ 150 KB gzip; each image ≤ 350 KB, all images ≤ 6 MB        |
 | `npm run verify`         | Lint, format check, typecheck, unit tests, build and all checks                          |
 
 Every change is validated with `npm ci && npm run verify && npm run e2e`.
