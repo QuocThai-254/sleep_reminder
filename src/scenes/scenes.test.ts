@@ -1,9 +1,10 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Clock, LightingId, LocationId, PoseId, SceneId, SceneState } from '../contracts';
 import { CHARACTER_VIEWBOX, LIGHTING_IDS, LOCATION_IDS, POSE_IDS } from '../contracts';
 import { addDays, dayKeyOf, resolveScene } from '../core';
+import { setLocale } from '../i18n';
 import { buildAmbient } from './ambient';
 import {
   BACKGROUNDS,
@@ -15,6 +16,7 @@ import {
   imageUrl,
 } from './backgrounds';
 import { POSE_ANCHORS, figureBounds, placeCharacter, slotWidthOf } from './placement';
+import { t } from './strings';
 import { TINTS, tintOpacity } from './tints';
 import {
   FADE_MS,
@@ -583,6 +585,79 @@ describe('scene view', () => {
     expect(nextBackgrounds(stateOf('night-chill', 'bedroom', 'night-lamp', 'sit-laptop'))).toEqual([
       'bedroom-dark',
     ]);
+  });
+});
+
+describe('UI language', () => {
+  afterEach(() => {
+    setLocale('en');
+  });
+
+  /** Alt text of every painting in the DOM, by background. */
+  const alts = (host: HTMLElement): Record<string, string | null> =>
+    Object.fromEntries(
+      [...host.querySelectorAll<HTMLElement>('.sr-scene__back')].map(
+        (layer): [string, string | null] => [
+          layer.dataset.background ?? '',
+          layer.querySelector('.sr-scene__img')?.getAttribute('alt') ?? null,
+        ],
+      ),
+    );
+
+  it('describes each painting in the active language and renames all on screen at a change', async () => {
+    vi.useFakeTimers();
+    try {
+      const { en, vi: vn } = t.catalogs;
+      const { host, view, settle, clock } = mountView({ at: new Date(2026, 11, 4, 22, 15) });
+      view.show(stateOf('evening', 'night-food-street', 'night', 'stand'));
+      await settle('night-food-street');
+      expect(alts(host)).toEqual({ 'night-food-street': en['night-food-street'] });
+      // The next painting is still loading: both follow the change.
+      view.show(stateOf('night-chill', 'bedroom', 'night-lamp', 'sit-laptop'));
+      setLocale('vi');
+      expect(alts(host)).toEqual({
+        'night-food-street': vn['night-food-street'],
+        'bedroom-night-lamp': vn['bedroom-night-lamp'],
+      });
+      // Revealed: the old painting is fading out and follows too.
+      await settle('bedroom-night-lamp');
+      setLocale('en');
+      expect(alts(host)).toEqual({
+        'night-food-street': en['night-food-street'],
+        'bedroom-night-lamp': en['bedroom-night-lamp'],
+      });
+      // Dropped after the fade: no longer held, so no longer renamed.
+      const dropped = host.querySelector<HTMLImageElement>(
+        '[data-background="night-food-street"] .sr-scene__img',
+      );
+      vi.advanceTimersByTime(FADE_MS + 150);
+      expect(Object.keys(alts(host))).toEqual(['bedroom-night-lamp']);
+      setLocale('vi');
+      expect(dropped?.alt).toBe(en['night-food-street']);
+      expect(alts(host)).toEqual({ 'bedroom-night-lamp': vn['bedroom-night-lamp'] });
+      // A painting built while Vietnamese is active is described in Vietnamese from the start.
+      view.show(stateOf('sleep', 'bedroom', 'dark', 'lie-sleep'));
+      expect(alts(host)['bedroom-dark']).toBe(vn['bedroom-dark']);
+      // The hidden clock keeps its digits in every language.
+      clock.set(new Date(2026, 11, 4, 22, 16));
+      clock.jump();
+      const time = host.querySelector<HTMLTimeElement>(`[data-testid="${SCENE_CLOCK_TEST_ID}"]`);
+      expect(time?.textContent).toBe('22:16');
+      expect(time?.dateTime).toBe('2026-12-04T22:16');
+      view.destroy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('stops following the language once destroyed', async () => {
+    const { host, view, settle } = mountView();
+    view.show(stateOf('lunch', 'cafe', 'day', 'stand'));
+    await settle('cafe');
+    const painting = host.querySelector<HTMLImageElement>('.sr-scene__img');
+    view.destroy();
+    setLocale('vi');
+    expect(painting?.alt).toBe(t.catalogs.en.cafe);
   });
 });
 
