@@ -169,8 +169,8 @@ Priorities: **Must**, **Should**, **Could** (MoSCoW).
 - AC9.3 GitHub Actions builds a debug APK artifact on every push to `main`; a signed release APK is attached to a
   GitHub Release when the owner approves (tag `v*`).
 - AC9.4 Permissions limited to POST_NOTIFICATIONS, USE_EXACT_ALARM (or SCHEDULE_EXACT_ALARM), RECEIVE_BOOT_COMPLETED,
-  WAKE_LOCK (plugin) and PACKAGE_USAGE_STATS (sleep diary, granted by the user in system settings).
-  No INTERNET permission if the WebView works without it (ADR-006), no location, no contacts.
+  WAKE_LOCK (plugin), VIBRATE (haptics, ADR-019) and PACKAGE_USAGE_STATS (sleep diary, granted by the user in system
+  settings). No INTERNET permission (ADR-006, verified), no location, no contacts.
 
 ### F10 Onboarding and settings — Should
 - AC10.1 First launch: short intro, notification permission, exact-alarm check, battery-optimisation tip.

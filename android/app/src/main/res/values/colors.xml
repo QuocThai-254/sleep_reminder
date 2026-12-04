@@ -2,5 +2,6 @@
 <resources>
     <!-- Design tokens of src/styles/base.css used by the native shell. -->
     <color name="sr_cream">#FFFBF5</color>
-    <color name="ic_launcher_background">#FFE4EC</color>
+    <!-- Start colour of the app icon gradient (docs/art/pipeline/make-icons.mjs). -->
+    <color name="sr_icon_pink">#FFE6EF</color>
 </resources>

@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Layers: drawable/ic_launcher_background.xml (vector gradient and glow) and the chibi PNGs in
+     drawable-nodpi, written by docs/art/pipeline/make-icons.mjs with its android option pointed at
+     android/app/src/main/res/drawable-nodpi. The foreground is also the splash icon (styles.xml). -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/ic_launcher_background" />
+    <background android:drawable="@drawable/ic_launcher_background" />
     <foreground android:drawable="@drawable/ic_launcher_foreground" />
     <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
 </adaptive-icon>
