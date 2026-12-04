@@ -287,9 +287,10 @@ export function defineStrings<E>(catalogs: StringCatalogs<E>): Translate<E>;   /
   follow the language, and the close button reads "Close {title}" / "Đóng {title}" with the title in lower case.
   `src/i18n/catalogs.test.ts` scans every catalog: a missing, empty or extra key, different placeholders, leading or
   trailing white space, or "bạn" in Vietnamese fails the build. Vietnamese chrome avoids second-person pronouns and
-  calls the character "anh ấy". Vietnamese content (the character's lines, notification titles and texts,
-  "khò khò") always carries `lang="vi"`; sheet and dialog roots carry the active language; the app name in the toast
-  carries `lang="en"`. Dates and numbers use `Intl` with `getLocale()`; the diary keeps ISO dates and 24-hour times
+  calls the character "anh ấy". The app name in the toast carries `lang="en"`. Sheets and dialogs take the active
+  language from `<html lang>` (settings, diary and onboarding also set it on their root). Vietnamese content (the
+  character's lines, notification titles and texts, "khò khò") always carries `lang="vi"` outside the debug panel.
+  Dates and numbers use `Intl` with `getLocale()`; the diary keeps ISO dates and 24-hour times
   in both languages. Not translated: the debug panel and the app name. The e2e suite runs as an English device
   (`locale: 'en-US'`); language tests set their own context locale, and the check for English left in Vietnamese
   mode allows the brand, the endonyms, the "Language · Ngôn ngữ" label, "Hoodie", "chibi", "Android" and the
@@ -318,11 +319,12 @@ export function defineStrings<E>(catalogs: StringCatalogs<E>): Translate<E>;   /
   shows `data-testid="wardrobe-note"` (why, and "you can dress him again when he stands"), the outfit cards are
   `aria-disabled` and described by the note, a tap on one keeps the sheet open and focused on it (no `onPick`),
   and "Auto" stays available (QA-015).
-- **Character rendering:** the idle breathing and sway run on an HTML wrapper `.sr-char-rig` around the character
+- **Character rendering:** the idle breathing and sway run on an HTML wrapper `.sr-char-body` around the character
   SVG (Chrome cannot composite transforms on SVG elements, which forced a main-thread frame and an SVG layout on
-  every vsync); effects such as the sleep "z"s and the pot steam are HTML boxes in the rig, placed in viewBox
-  percentages, animating only `transform`/`opacity`. `CharacterController.element` stays the SVG and every test hook
-  is unchanged. While the app is hidden the rig animation is removed rather than paused.
+  every vsync). Effects such as the sleep "z"s and the pot steam are HTML boxes in `.sr-char-rig` next to the body,
+  never inside it (inside a scaled box they made every frame of the dark bedroom expensive, QA-016), placed in
+  viewBox percentages and animating only `transform`/`opacity`. `CharacterController.element` stays the SVG and
+  every test hook is unchanged. While the app is hidden the body animation is removed rather than paused.
 - **Design tokens:** all UI chrome (toolbar, sheets, wardrobe, settings, bubble, toasts, onboarding, diary) uses the
   shared tokens in `src/styles/base.css` (`--sr-color-*`, `--sr-radius-*`, `--sr-shadow-*`, `--sr-space-*`,
   `--sr-text-*`, `--sr-leading-*`, `--sr-border-*`, `--sr-icon-*`, `--sr-duration-*`, `--sr-ease-out`, `--sr-z-*`,
@@ -512,9 +514,11 @@ Some OEM ROMs may omit keyguard events; the no-lock heuristic then applies.
 - Release keystore only outside the repository and outside every git working tree (local file referenced by
   `ANDROID_KEYSTORE_FILE`, or GitHub Secrets). `npm run android:release` takes the four signing values only from the
   environment, never prints or stores them, gives them only to the Gradle run, refuses the Android debug certificate
-  and an APK over 15 MB, and prints the APK's size and SHA-256 and the certificate's SHA-256. Gradle may keep the key
-  alias in its gitignored task history; no password is written anywhere (verified). In CI the signing secrets reach
-  only the two steps that use them (QA-014).
+  and an APK over 15 MB, and prints the APK's size and SHA-256 and the certificate's SHA-256 (it needs a build-tools
+  folder with `lib/apksigner.jar`; the newest is used). Gradle keeps the key alias in its gitignored task history
+  (`android/.gradle`), and its daemon log (GRADLE_USER_HOME, outside the repo) keeps the alias and the keystore path
+  when signing fails; no password is written anywhere (verified with a correct and a wrong key password). In CI the
+  signing secrets reach only the two steps that use them (QA-014).
 - The Capacitor CLI's opt-out telemetry never runs: `scripts/android.mjs` runs the CLI non-interactively.
 
 ## 11. Performance budget
@@ -539,7 +543,9 @@ half the frame rate). `performance.mark('sr:character-shown')` marks the first s
 E-MOT-06 keeps the first painted frame under 2.5 s at 4× CPU throttle (measured ≈ 0.6–0.9 s on a desktop). On the
 software-GPU emulator the first paint now needs 2 images (341 KiB) instead of 6–11, but its timings (3–20 s) were
 dominated by host load, so the ≤ 2 s target is confirmed on the real phone (device checklist). With the character
-rig, every scene runs at about 1–2 layouts per second instead of 60 in the sleep and kitchen scenes.
+body and rig, every scene runs at about 1–2 layouts per second instead of 60 in the sleep and kitchen scenes, and the
+quiet-machine perf run (`node tests/e2e/perf-run.ts`, Playwright trace screencast on, which is stricter than a phone)
+gives 58–60 fps in every scene and a first painted frame of ≈ 0.55–0.6 s at 4× CPU throttle.
 
 ## 12. Configuration, build and deployment
 - npm scripts: `dev` (Vite on 127.0.0.1:5173), `build`, `preview` (127.0.0.1:4173), `lint`, `format`,

@@ -130,7 +130,7 @@ Short: SHAs, what changed, evidence, decisions you took (with reasons), open ris
 - The debug panel (`?debug=1`) must never ship in the Android build (`import.meta.env.VITE_TARGET === 'android'`).
 - Release signing (`npm run android:release`): the keystore and its passwords come only from the four
   `ANDROID_KEY*` environment variables; the keystore file lives outside every git working tree. On Windows, Java tools
-  such as keytool read command-line arguments in the ANSI code page, so a keystore path with Vietnamese letters fails
-  as a keytool argument (Gradle reads the environment variable correctly).
+  such as keytool read command-line arguments in the ANSI code page, so a keystore path with letters outside it (for
+  example ử, đ, ơ) fails as a keytool argument (Gradle reads the environment variable correctly).
 - E2E tests run as an English device (`locale: 'en-US'` in the config and the fixtures); a language test sets its own
   context locale. Tests that look for chrome text by name break when the UI follows a Vietnamese device.
