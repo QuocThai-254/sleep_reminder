@@ -27,9 +27,8 @@ Debug URL parameters (web preview only, never in the Android build):
 
 ## Status
 
-Foundation (gate G1): tooling, contracts, the app shell and working stubs for every area. The real
-character, scenes, schedule, notifications and Android app follow; see
-[docs/PROGRESS.md](docs/PROGRESS.md).
+The foundation (gate G1) is done; the web app (G2) and the Android app (G3) are being built and
+integrated. Gates, tasks and owners: [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Development
 
@@ -50,6 +49,8 @@ npm run dev        # http://127.0.0.1:5173/
 | `npm run typecheck`      | TypeScript, strict                                                                       |
 | `npm run test`           | Unit tests (Vitest + jsdom + fake-indexeddb)                                             |
 | `npm run e2e`            | End-to-end tests (Playwright, 390 × 844 touch viewport) on port 4173 or `E2E_PORT`       |
+| `npm run android:sync`   | Android build of the web app (`VITE_TARGET=android`), copied into the Capacitor project  |
+| `npm run android:build`  | `android:sync`, then the debug APK (needs JDK 21 and the Android SDK, see below)         |
 | `npm run check:denylist` | No secrets, tokens, local paths, real e-mail addresses or keystores in files and commits |
 | `npm run check:lockfile` | No registry URLs or `resolved` fields in `package-lock.json`                             |
 | `npm run check:size`     | Code (JS, CSS, HTML, fonts) ≤ 150 KB gzip; each image ≤ 350 KB, all images ≤ 6 MB        |
@@ -67,6 +68,18 @@ PowerShell `$env:E2E_PORT = '4180'; npm run e2e`.
 `.denylist.local`, one case-insensitive regex per line, in this checkout and in the main worktree, so
 every linked worktree inherits the main checkout's list. Findings show the file or commit, line,
 column and rule; matched text is never printed.
+
+## Android app
+
+`npm run android:sync` builds the web app for Android and copies it into the Capacitor project in
+`android/`. `npm run android:build` does the same and then assembles the debug APK at
+`android/app/build/outputs/apk/debug/app-debug.apk`. Both work on Windows, macOS and Linux.
+
+The APK build needs **JDK 21** and the **Android SDK** on your computer. Set `JAVA_HOME` to the JDK
+folder and `ANDROID_HOME` to the SDK folder; the script checks both before it starts, and no path is
+stored in the repository. The first build downloads Gradle and the Android libraries into
+`GRADLE_USER_HOME` (default `~/.gradle`). The Capacitor CLI runs non-interactively, so it never asks
+for or sends usage data. Installing the APK on a phone: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
 
 ## Documentation
 
