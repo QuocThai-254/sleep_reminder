@@ -9,7 +9,7 @@ import { DAY, appUrl, character, expectScene, local, openApp, stage } from './su
 import { expect, test } from './support/fixtures';
 import { CHARACTER_HOOKS } from './support/hooks';
 import { distinctImages } from './support/motion';
-import { putSettings } from './support/storage';
+import { putSettings, readSetting } from './support/storage';
 
 type Choice = OutfitId | 'auto';
 
@@ -172,5 +172,26 @@ test.describe('wardrobe (AC5.1, AC5.2)', () => {
     // Afternoon is a stand-pose scene, so the default outfit there proves the pick has ended.
     await page.goto(appUrl({ at: `${DAY}T14:00` }));
     await expectScene(page, 'afternoon');
+  });
+
+  test('E-WRD-08 a saved pick of an outfit that no longer exists is dropped', async ({ page }) => {
+    // ADR-021: the áo dài was removed. A pick an older version saved for it reads as none and is
+    // cleared; the same pick with an outfit that exists shows (the control of this test).
+    const until = local(`${DAY}T10:59`).toISOString(); // still within the morning scene
+    await openApp(page, { at: `${DAY}T09:30` });
+    await putSettings(page, { outfitOverride: { outfit: 'beach', until } });
+    await page.reload();
+    await expect(stage(page), 'control: a valid saved pick shows').toHaveAttribute(
+      'data-outfit',
+      'beach',
+    );
+
+    await putSettings(page, { outfitOverride: { outfit: 'ao-dai', until } });
+    await page.reload();
+    await expectScene(page, 'morning'); // the morning look: the hoodie
+    await expect
+      .poll(() => readSetting(page, 'outfitOverride'), { message: 'the stale pick is cleared' })
+      .toBeFalsy();
+    await expectCurrent(page, 'auto');
   });
 });

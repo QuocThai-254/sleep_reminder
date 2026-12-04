@@ -3,7 +3,7 @@
 Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJECT.md` is traced here to unit tests
 (owned by the area that owns the code), end-to-end tests (owned by 06, `tests/e2e/`) and manual Android device checks
 (run by 06 with the owner's phone or an emulator). The validation procedure for each integration SHA is in
-`docs/qa/README.md`. Statuses are as of `main` 40633c8 (2026-12-04).
+`docs/qa/README.md`. Statuses are as of `main` 792089f (2026-12-04).
 
 ## 1. Scope and levels
 
@@ -14,12 +14,14 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 | Static | `tests/e2e/static.spec.ts`, `build.spec.ts` (Node side) | 06 | `npm run e2e` |
 | Guards | `check:denylist`, `check:lockfile`, `check:size` | 01 | `npm run verify` |
 | Visual review | `tests/e2e/visual.spec.ts` screenshots, saved outside the repository | 06 + owner | `QA_SHOTS_DIR=… npx playwright test visual` |
-| Performance | `E-MOT-04` (fps at 4× CPU throttling) | 06 | `QA_PERF=1 npx playwright test -g @perf --workers=1` |
+| Performance | `E-MOT-04` (fps at 4× CPU throttling), `E-MOT-06` (cold start) | 06 | `node tests/e2e/perf-run.ts` (quiet check, E-MOT-04 three times with the median, E-MOT-06, load during the run) |
 | Device | checklist §6 (Android phone or emulator) | 06 + owner | per APK, before G3 and G4 |
 
 ### 1.1 Environment of the e2e suite
 - Viewport 390 × 844, touch, mobile emulation (playwright.config.ts); time zone `Asia/Ho_Chi_Minh` (UTC+07:00, no daylight
-  saving time) and locale `vi-VN` for every test (`tests/e2e/support/fixtures.ts`).
+  saving time) and locale `en-US` for every test (`tests/e2e/support/fixtures.ts`, also pinned in playwright.config.ts):
+  the UI language follows the device language, so the suite runs as an English device and the language tests (§5.14)
+  open a `vi-VN` context themselves.
 - Time control: debug URL parameters (`?debug=1&at=YYYY-MM-DDTHH:MM&speed=N&seed=<hex>`, ARCHITECTURE §5.1) with the fixed
   seed `0123456789abcdef0123456789abcdef`, or Playwright's fake clock (`page.clock`) for speed-1 timing without waiting.
 - Every test is guarded: it fails on a request to a host other than 127.0.0.1/localhost, a CSP violation, a page error or a
@@ -44,7 +46,8 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
   the marker is removed). `QA_STRICT=1` runs both kinds for real: failure evidence, and the list of pending tests that
   already pass after a merge.
 - Status words: **active** (runs and passes), **pending Txx** (`notLanded` until the task merges), **defect QA-NNN**
-  (`knownDefect`), **exists** / **required** (unit test of the owning area), **manual**.
+  (`knownDefect`), **planned** (specified here; the test is written once the feature's first SHA lands), **exists** /
+  **required** (unit test of the owning area), **manual**.
 
 ## 2. Owner decisions of 2026-12-04 (now in PROJECT.md)
 
@@ -55,6 +58,8 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 | D3 | Wardrobe picks show only in the `stand` pose; special poses keep their outfit and the sheet says so | AC5.2, ADR-018 | E-WRD-02, E-WRD-04 |
 | D4 | Sleep diary: first ≥ 20-minute phone-free stretch that covers 00:20 or starts before 08:00, never before 18:00 | AC7.1, ADR-015, ARCH §7.4 | U05-04, E-DIA-02 |
 | D5 | Raster art (WebP sprites and backgrounds) animated in code; budgets: code ≤ 150 KB gzip, each image ≤ 350 KB, all images ≤ 6 MB, APK ≤ 15 MB | AC3.1, AC6.1, AC9.2, §6, ADR-017 | `check:size`, E-WRD-06, V-01, V-02, M-APK-01 |
+| D6 | Outfits (owner request, later on 2026-12-04): áo dài removed, the date suit becomes `suit` without the rose and the tie, new `date-night`; still ten. A stored outfit choice with an id that no longer exists is dropped | AC5.1, AC5.2, ADR-021 (02: ef90080; guard: f320bd0) | E-WRD-01, E-WRD-06, E-WRD-08, V-02, U02-08, U01-11 |
+| D7 | UI language switch English / Vietnamese: a control in Settings; the device language decides until the user chooses; character lines, notification texts, the app name and the debug panel unchanged | F12 (AC12.1–AC12.5), ADR-020 | E-LNG-01…E-LNG-09, V-03, U01-08…U01-10, U02-09, U03-04, U05-10, M-LNG-01, M-LNG-02 |
 
 ## 3. Traceability matrix
 
@@ -98,8 +103,8 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 ### F5 Wardrobe
 | AC | Checked | Unit (owner) | E2E | Device | Status |
 |---|---|---|---|---|---|
-| AC5.1 | ten outfits for a man aged 20–25 (in `stand`; special poses keep their outfit, ADR-018) | U02-03 required (T22) | E-WRD-06 (each renders, all look different), V-02 | M-UI-01 | active + visual |
-| AC5.2 | sheet: ten thumbnails + Auto; a pick shows in `stand` until the scene ends; special poses keep their outfit and the sheet says so; survives a reload | U02-07 required (T24) | E-WRD-01, E-WRD-02, E-WRD-03, E-WRD-04, E-WRD-05, E-WRD-07, E-SET-03 | M-UI-05 | active |
+| AC5.1 | ten outfits for a man aged 20–25 (in `stand`; special poses keep their outfit, ADR-018); from 02's outfit change (D6): casual jacket, hoodie, office, streetwear, sporty, beach, suit (no rose, no tie), date night, chef, pajamas | U02-03 required (T22), U02-08 exists (`sprites.test.ts`, `wardrobe.test.ts`) | E-WRD-06 (each renders, all look different; the ids come from `OUTFIT_IDS`, so the new set needed no test change), V-02 | M-UI-01 | active + visual (D6 landed in ef90080) |
+| AC5.2 | sheet: ten thumbnails + Auto; a pick shows in `stand` until the scene ends; special poses keep their outfit and the sheet says so; survives a reload; a stored pick of an outfit that no longer exists is dropped (D6) | U02-07 required (T24), U01-11 exists (`outfit-override.test.ts`) | E-WRD-01, E-WRD-02, E-WRD-03, E-WRD-04, E-WRD-05, E-WRD-07, E-WRD-08, E-SET-03 | M-UI-05 | active |
 
 ### F6 Live backgrounds
 | AC | Checked | Unit (owner) | E2E | Device | Status |
@@ -115,7 +120,7 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 | AC7.2 | notification wake-ups are not use | U05-04 exists | E-DIA-02 "notification wake-ups" | M-DIA-04 | active |
 | AC7.3 | no background service, no persistent notification; backfill 7 nights; foreground fallback | U05-06 exists (`sleep-diary.test.ts`) | — | M-DIA-09, M-DIA-10, M-DIA-11 | unit + manual |
 | AC7.4 | IndexedDB only, never sent anywhere | U05-01, U05-02 exist (`storage.test.ts`) | E-DIA-05, E-NET-01, E-STA-02 | M-PRV-01 | active |
-| AC7.5 | no entry on the main screen; Settings → Sleep diary; list and clear all | U05-08 exists (`diary.test.ts`) | E-DIA-01, E-DIA-04, E-SET-01, E-A11Y-09 | M-DIA-12 | active; E-A11Y-09 defect QA-009 |
+| AC7.5 | no entry on the main screen; Settings → Sleep diary; list and clear all | U05-08 exists (`diary.test.ts`) | E-DIA-01, E-DIA-04, E-SET-01, E-A11Y-09 | M-DIA-12 | active (QA-009 fixed in 3c09b9d) |
 | AC7.6 | pure detection with the listed cases | U05-04 exists: every listed case plus the ARCH §7.4 examples and edges | (E-DIA-02 mirrors the main cases end to end) | — | exists |
 
 ### F8 Web preview and debug tools
@@ -135,13 +140,22 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 ### F10 Onboarding and settings (Should)
 | AC | Checked | Unit (owner) | E2E | Device | Status |
 |---|---|---|---|---|---|
-| AC10.1 | intro, notification permission, exact-alarm check, battery tip | U05-09 exists (`onboarding.test.ts`) | E-A11Y-07, E-A11Y-08 (keyboard and focus, shown from the debug panel) | M-ONB-01 | unit + manual; E-A11Y-07/08 defects QA-007, QA-008 |
+| AC10.1 | intro, notification permission, exact-alarm check, battery tip | U05-09 exists (`onboarding.test.ts`) | E-A11Y-07, E-A11Y-08 (keyboard and focus, shown from the debug panel) | M-ONB-01 | active (QA-007 and QA-008 fixed in 7665b7e); device manual |
 | AC10.2 | per-category switches, test notification, diary with usage-access status and system-setting button, reset outfit, about and version | U05-08 exists | E-SET-01…E-SET-05 | M-ONB-02, M-DIA-01 | active |
 
 ### F11 Action bar (Could)
 | AC | Checked | Status |
 |---|---|---|
 | AC11.1 | three quick actions with scene-fitting animations | not scheduled; tests are written when a task exists |
+
+### F12 UI language (Must, owner request 2026-12-04, ADR-020, D7)
+| AC | Checked | Unit (owner) | E2E | Device | Status |
+|---|---|---|---|---|---|
+| AC12.1 | Settings has a "Language · Ngôn ngữ" control with "English" and "Tiếng Việt"; a switch updates the visible chrome at once, without a reload, and is saved on the device | U05-10 exists (`settings.test.ts`: names each language in itself, saves it and switches), U01-10 exists (`src/app/language.test.ts`: the app follows a saved change at once) | E-LNG-03 | M-LNG-01 | active (792089f) |
+| AC12.2 | no saved choice: the device decides (Vietnamese when the device lists Vietnamese before English, otherwise English); a saved choice wins; `<html lang>` follows the active language | U01-09 exists (`src/i18n/i18n.test.ts`, `src/app/language.test.ts`) | E-LNG-01, E-LNG-02, E-LNG-04, E-LNG-09 | M-LNG-01 | active |
+| AC12.3 | every chrome string translated, including `aria-label`, `title` and `alt`: toolbar, sheets, wardrobe and outfit names, Settings, first-run dialog, diary, toasts, scene descriptions; the Android notification channel's name and description | U01-08 exists (`src/i18n/catalogs.test.ts`), U01-10 exists (channel renamed at each change), U03-04 and U05-10 exist, U02-09 required | E-LNG-05 (per surface), E-LNG-06, E-LNG-07, V-03 | M-LNG-01 (texts and the channel in Android's app settings) | E-LNG-05 active for the shell, toolbar, Settings, diary, first-run dialog, scene and toast; wardrobe and character pending 02; E-LNG-06/07 active |
+| AC12.4 | not translated: the character's lines and the notification titles and texts (marked `lang="vi"`), the app name "Sleep Reminder", the debug panel | U04-15 (content lock), U01-10 (toast `lang`) | E-LNG-08 | M-LNG-02 | active |
+| AC12.5 | the build fails on a string missing or empty in either language or with other placeholders; the Vietnamese chrome avoids second-person pronouns and calls the character "anh ấy" | U01-08 exists (`catalogs.test.ts`: missing, empty and extra keys, placeholders, "bạn"; every `strings.ts` is checked) | — | — | exists; the wording is reviewed with each new catalogue (QA procedure §3.6) |
 
 ### Limits, content and privacy (PROJECT §6, ARCHITECTURE §10–§11, AGENTS.md)
 | Item | Checked by | Status |
@@ -154,7 +168,7 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 | No network requests; CSP | E-NET-01, E-NET-02, E-NET-03, E-STA-02, guard of every test | active |
 | No dynamic HTML, no eval | E-STA-01 | active |
 | Code dependencies MIT-compatible (direct and shipped) | E-STA-05 | active |
-| IndexedDB upgrades additive and tested (AGENTS §7) | U05-02 (exists, with a negative control), E-DIA-07 (older app read-only, yields to an upgrade), E-DIA-08, QA procedure §3.7 | active; E-DIA-08 defect QA-011 |
+| IndexedDB upgrades additive and tested (AGENTS §7) | U05-02 (exists, with a negative control), E-DIA-07 (older app read-only, yields to an upgrade), E-DIA-08, QA procedure §3.7 | active (QA-011 fixed in cdaeb06) |
 | Commit identity and messages, denylist, lockfile | `check:denylist` in a linked worktree at the SHA, `check:lockfile` | per SHA |
 
 ## 4. Unit tests expected from each area
@@ -167,6 +181,10 @@ Unit tests belong to the owner of the code; QA checks in each validation that th
 | U01-02…05 | 01 | bubble, toast, shell and sheet; guards (`guards.test.mjs`, `check-denylist.test.mjs`) | — | exist |
 | U01-06 | 01 | `claimSettingsChanges` claims only the keys it handles (`settings-events.test.ts`) | ARCH §5.1 | exists |
 | U01-07 | 01 | tick scheduling of the composition root: switch within 5 s, re-check on clock jump, visibility, resume | AC1.2 | covered end to end (E-SCN-03…06, negative controls NC-01/NC-02); ARCH §13 unit-tests pure modules, not `main.ts` |
+| U01-08 | 01 | chrome catalogues: every key in both languages, no empty value, no extra key, the same placeholders in both, no "bạn"; every catalogue is a `strings.ts` file, so the test reads them all | AC12.3, AC12.5 | exists (`src/i18n/catalogs.test.ts`) |
+| U01-09 | 01 | language rule: the first app language in `navigator.languages` (else English); a saved `language` wins; an unknown saved value falls back to the device | AC12.2 | exists (`src/i18n/i18n.test.ts`, `src/app/language.test.ts`) |
+| U01-10 | 01 | `<html lang>` and the Android notification channel's texts follow the UI language at start and at each change; the app follows a device change while nothing is saved; the toast keeps its title and text `lang="vi"` | AC12.1, AC12.2, AC12.3, AC12.4 | exists (`src/app/language.test.ts`, `src/ui/toast/toast.test.ts`) |
+| U01-11 | 01 | a stored `outfitOverride` whose `outfit` is not in `OUTFIT_IDS` (or whose `until` cannot be read, QA-012) is dropped on start | AC5.2 | exists (`src/app/outfit-override.test.ts`, f320bd0) |
 | U02-01 | 02 | gesture recognition: tap, double, triple, long press ≥ 600 ms, swipes, shake; zones | AC4.1 | required (T23) |
 | U02-02 | 02 | reactions ≤ 2.5 s, interruptible; `play()` resolves on finish and on interrupt | AC4.2 | required (T23) |
 | U02-03 | 02 | every outfit in `stand` and the own outfit of every special pose render; chef hat | AC3.2, AC5.1 | required (T21, T22) |
@@ -174,9 +192,12 @@ Unit tests belong to the owner of the code; QA checks in each validation that th
 | U02-05 | 02 | `setPaused(true)` stops every animation | AC3.3 | required |
 | U02-06 | 02 | appearance defaults and sprite metadata (`sprites.json`) complete for every pose and outfit used | AC3.1 | required |
 | U02-07 | 02 | wardrobe: Auto + ten outfits, current choice marked, note in special poses, pick and Auto callbacks | AC5.2 | required (T24) |
+| U02-08 | 02 | `OUTFIT_IDS` is the ten outfits of D6; stand sprite, sprite metadata and thumbnail for each, including `suit` and `date-night`; no art or metadata left for removed outfits | AC5.1 | exists (`src/character/sprites.test.ts`, `src/ui/wardrobe/wardrobe.test.ts`) |
+| U02-09 | 02 | the wardrobe (title, Auto, outfit names, the special-pose note) and the character's accessible name in the active language, switching at once | AC12.3 | required (D7) |
 | U03-01 | 03 | `show()` per location and lighting; cross-fade ≤ 800 ms; character slot per (location, pose) | AC6.1, AC6.2 | required (T30–T32) |
 | U03-02 | 03 | live clock shows the clock's HH:MM and follows jumps | AC1.5 | required (T33) |
 | U03-03 | 03 | ambient overlays pause and honour reduced motion | AC3.3, AC3.4 | required (T33) |
+| U03-04 | 03 | each painting described (`alt`) in the active language; the paintings on screen renamed at a change | AC12.3 | exists (`src/scenes/scenes.test.ts` "UI language", 37659a0) |
 | U04-01 | 04 | `resolveScene` boundary minutes; the look of PROJECT §3; every 10 minutes of a year (`schedule.test.ts`) | AC1.1 | exists |
 | U04-02 | 04 | night-chill spans midnight | AC1.1, ADR-011 | exists |
 | U04-03 | 04 | fixed lines only in evening, night-chill and sleep; `buildPlan` leaves out switched-off categories | AC4.3, AC2.8 | exists |
@@ -202,6 +223,7 @@ Unit tests belong to the owner of the code; QA checks in each validation that th
 | U05-07 | 05 | Android notifier `sync()`: exact allow-while-idle, idempotent, inexact fallback, permission flow (`android.test.ts`) | AC2.4, AC2.6 | exists |
 | U05-08 | 05 | settings (switches, test notification, warnings, usage access, reset outfit) and diary viewer (`settings.test.ts`, `diary.test.ts`) | AC2.8, AC7.5, AC10.2 | exists |
 | U05-09 | 05 | onboarding flow (`onboarding.test.ts`) | AC10.1 | exists |
+| U05-10 | 05 | the Settings language control ("English", "Tiếng Việt", each named in itself) saves `language` and announces it (`sr:settings-changed`); Settings, diary and first-run dialog follow the UI language; the Android channel is named in it | AC12.1, AC12.3 | exists (`settings.test.ts`, `diary.test.ts`, `onboarding.test.ts`, `android.test.ts`) |
 
 ## 5. End-to-end catalogue
 
@@ -250,6 +272,10 @@ Default set-up: fixed seed, 390 × 844 touch, `Asia/Ho_Chi_Minh`. "Opens at T" m
 | E-WRD-05 | Morning: pick streetwear; reload; open at 11:30 | still streetwear after the reload; lunch default after the scene end | active |
 | E-WRD-06 | Morning: pick every outfit | `data-outfit` follows; images load; every pair of outfits looks different (≥ 0.5 % of pixels) | active |
 | E-WRD-07 | store `outfitOverride` beach with `until` "not-a-date" in the morning; open 14:00 | the afternoon default outfit (a stand-pose scene, so ADR-018 cannot hide the pick) | active (QA-012 fixed in f320bd0) |
+| E-WRD-08 | Morning: store `outfitOverride` beach with `until` 10:59 and reload (control); then the same with the removed id `ao-dai` (data of an older version) and reload | the control shows beach; then the scene default (hoodie), Auto marked, no page error, and the stored override cleared | active (guard f320bd0; NC-42, NC-43) |
+
+E-WRD-01, E-WRD-06 and V-02 take the outfits from the contract's `OUTFIT_IDS`, so 02's new set needed no test change;
+only E-WRD-08 names a removed outfit, as stored data.
 
 ### 5.5 Notifications (`notifications.spec.ts`)
 | Id | Steps | Expected | Status |
@@ -295,7 +321,7 @@ the app is reloaded at 2026-12-04 09:00, so `runSleepDiary` runs on start.
 | E-DIA-04 | two stored entries (`sleep_log`); open the diary; Clear all twice | newest first with date, time and "khò khò"; the first tap only asks; the second empties the list | active |
 | E-DIA-05 | a stored entry; reload | the entry is still listed; database `sleep-reminder` version 1 | active |
 | E-DIA-07 | a stored entry; a same-origin page opens the database at version 2; reload the app; Clear all twice; reload | the open app gives way (upgrade succeeds without `blocked`); the older app runs read-only: the entry is listed, Clear all deletes nothing, the database stays at version 2 with the entry | active |
-| E-DIA-08 | as E-DIA-07 up to the read-only reload; the same-origin page opens version 3 | the upgrade succeeds while the read-only app is open | defect QA-011 |
+| E-DIA-08 | as E-DIA-07 up to the read-only reload; the same-origin page opens version 3 | the upgrade succeeds while the read-only app is open | active (QA-011 fixed in cdaeb06) |
 | E-DIA-06 (×8) | Diary tab: apply each sleep preset (asleep 23:10, shower then 00:40, asleep 23:30 with wake-ups, wake-ups only, untouched since 16:00, used all night, powered off 00:50, no lock screen 23:45) | the diary viewer shows 23:10, 00:40, 23:30, none, none, none, 00:50, 23:45 (expected values from ARCHITECTURE §7.4, not from the preset labels) | active |
 
 ### 5.8 Layout (`layout.spec.ts`, includes the former `stage-geometry.spec.ts`)
@@ -320,9 +346,9 @@ the app is reloaded at 2026-12-04 09:00, so `runSleepDiary` runs on start.
 | E-A11Y-04 | Open a sheet; Tab 16 times | focus stays inside the dialog | active (QA-003 fixed in d00123e) |
 | E-A11Y-05 | Measure every button in the toolbar and sheets | ≥ 24 × 24 px (WCAG 2.5.8); below 44 px is reported as an annotation | active |
 | E-A11Y-06 | Tap in the evening; show a toast | bubble and toast text inside an element with `lang="vi"` | active (QA-004 fixed in fe20fe1) |
-| E-A11Y-07 | Debug panel › App › Show onboarding; Enter; "Not now" with the keyboard | the focus is inside the dialog when it opens, on step 2 and on step 3 (where "Not now" is gone) | defect QA-007 |
-| E-A11Y-08 | Show onboarding; focus its button; Tab ×4, Shift+Tab ×3 | the focus never reaches a control behind the dialog (inside it, or out of the page with an `inert` background) | defect QA-008 |
-| E-A11Y-09 | Diary preset "asleep 23:10"; Settings › Open sleep diary | "khò khò" inside an element with `lang="vi"` | defect QA-009 |
+| E-A11Y-07 | Debug panel › App › Show onboarding; Enter; "Not now" with the keyboard | the focus is inside the dialog when it opens, on step 2 and on step 3 (where "Not now" is gone) | active (QA-007 fixed in 7665b7e) |
+| E-A11Y-08 | Show onboarding; focus its button; Tab ×4, Shift+Tab ×3 | the focus never reaches a control behind the dialog (inside it, or out of the page with an `inert` background) | active (QA-008 fixed in 7665b7e) |
+| E-A11Y-09 | Diary preset "asleep 23:10"; Settings › Open sleep diary | "khò khò" inside an element with `lang="vi"` | active (QA-009 fixed in 3c09b9d) |
 
 ### 5.10 Motion (`motion.spec.ts`)
 | Id | Steps | Expected | Status |
@@ -360,7 +386,33 @@ the app is reloaded at 2026-12-04 09:00, so `runSleepDiary` runs on start.
 
 ### 5.13 Visual capture (`visual.spec.ts`, not a gate)
 V-01 every scene at the three phone sizes, V-02 every outfit in the stand pose, V-03 bubble with toast, sheets and debug
-panel. Screenshots go to `QA_SHOTS_DIR` (outside the repository) for the owner's and the supervisor's review.
+panel on an English and on a Vietnamese device. Screenshots go to `QA_SHOTS_DIR` (outside the repository) for the
+owner's and the supervisor's review; with D6, the V-02 review also confirms that the suit has neither a rose nor a tie.
+
+### 5.14 UI language (`language.spec.ts`, F12, ADR-020)
+The tests never copy the string catalogues (AC12.5 is the unit test U01-08). They open the same surface on an `en-US`
+and on a `vi-VN` device (a context of its own; the suite otherwise runs as `en-US`) and compare: a Vietnamese chrome
+text (text nodes, `aria-label`, `title`, `alt`, hidden ones included because they can show) must not use an English
+word of three or more letters from the English screen. Skipped: the debug panel and, in an English UI, content marked
+`lang="vi"` (the character's lines and the notification texts, AC12.4); a Vietnamese UI marks its own sheets
+`lang="vi"`, so nothing is skipped there. Words the same in both languages are allowed only from a fixed list in the
+spec: "Sleep Reminder" (AC12.4), "English", "Tiếng Việt", "Language", "Ngôn ngữ" (the control, AC12.1) and the
+loanwords "Hoodie", "chibi", "Android", "app", "web", "debug" and "internet"; extending it needs the supervisor's
+approval (NC-46 shows that one Settings string left in English still fails). A surface whose area has not translated
+it yet is `notLanded` with that area; QA enables it after a `QA_STRICT=1` run.
+
+| Id | Steps | Expected | Status |
+|---|---|---|---|
+| E-LNG-01 | `en-US` device, empty storage; open the toolbar, wardrobe and Settings | `<html lang="en">`; no Vietnamese chrome | active |
+| E-LNG-02 | `vi-VN` device, empty storage | starts in Vietnamese: `<html lang="vi">` | active (8ae5c84) |
+| E-LNG-03 | `en-US` device: Settings → "Tiếng Việt"; reload; Settings → "English" | the chrome changes at once in the same document; `<html lang="vi">`; the settings store holds `language` = `vi`; Vietnamese after the reload; English and `lang="en"` again after switching back, `language` = `en` | active (792089f) |
+| E-LNG-04 | a stored `language` against the device: `en` on a `vi-VN` device, `vi` on an `en-US` device; reload | the stored choice wins both times | active (8ae5c84) |
+| E-LNG-05 shell | Both devices: the toolbar landmark; open wardrobe and Settings and read the close buttons' own words | no English left in the landmark name and in "close" | active |
+| E-LNG-05 per surface | Both devices: toolbar, wardrobe (night-chill, so the special-pose note shows), Settings, sleep diary (one stored night), first-run dialog (debug panel), scene paintings, character, in-app notification | no chrome left in English on the Vietnamese device | toolbar, scene and in-app notification active (8ae5c84, 37659a0); Settings, diary and first-run dialog active (792089f); wardrobe and character pending 02 |
+| E-LNG-06 | `vi-VN` at 360 × 800 and 320 × 640: wardrobe and Settings | no horizontal overflow; no text sticking out of its element (clipped or ellipsised) | active (Settings in Vietnamese since 792089f; the wardrobe is re-checked when 02 translates) |
+| E-LNG-07 | `vi-VN`: main, toolbar, toolbar buttons, character, both sheets and their buttons | every landmark, dialog and control has an accessible name; sheets are `role=dialog` | active |
+| E-LNG-08 | Both devices: tap in the evening; a morning toast from the debug panel; read the debug panel | the evening line verbatim with `lang="vi"`; the toast's `lang="vi"` texts, the debug panel's labels and the app name (title and `main` label "Sleep Reminder") the same on both | active |
+| E-LNG-09 | `en-US` device with `language` = `vi` stored: debug panel → Reset local data (twice) | back to English (the choice is local data) | active (8ae5c84) |
 
 ## 6. Android device checklist
 
@@ -376,6 +428,8 @@ Android version and APK SHA in the verdict file.
 | M-NTF-01 | Permission granted; set the phone clock to 07:58 | Lock the phone (screen off) and wait for 08:00; repeat at 10:58 and before the afternoon times | Notification in the bar at 08:00, 11:00 and both afternoon times with app icon, title and full text (expanded: big text); tapping opens the app; nothing between 18:00 and 08:00 | AC2.1, AC2.4, AC2.5, J2 |
 | M-NTF-02 | Plan synced | Reboot; do not open the app; wait for the next planned time (or check `adb shell dumpsys alarm` for `<pkg>`) | Alarms restored after the reboot; the notification arrives | AC2.4 |
 | M-NTF-03 | Exact alarms unavailable: Android 12/12L only (API 31–32: Settings › Apps › Special app access › Alarms & reminders › off, or `adb shell cmd appops set <pkg> SCHEDULE_EXACT_ALARM deny`). From Android 13 the app holds `USE_EXACT_ALARM`, granted at install and not revocable, so use an API 31/32 emulator | Open the app and Settings; wait for the next time | Visible warning in Settings; notifications still arrive (possibly a few minutes late); no crash | AC2.6, R7 |
+| M-LNG-01 | Phone language Vietnamese (Settings › System › Languages), fresh install | Open the app; Settings → English; close it from the recent apps and open it again; look at the app's notification settings in Android after each language | Starts in Vietnamese; the switch changes the UI at once; English after the restart; the notification channel's name and description follow the UI language | AC12.1, AC12.2, AC12.3 |
+| M-LNG-02 | Each UI language | Wait for a planned notification; open the diary | Notification title and text unchanged (Vietnamese content); "khò khò" unchanged | AC12.4 |
 | M-NTF-04 | Deny the notification permission | Use the app | No crash; Settings shows the permission state and how to fix it | AC2.6 |
 | M-NTF-05 | Plan synced | Open and close the app 5 times; `adb shell dumpsys alarm` | Each planned id once (no duplicates); 4 per day for 30 days; re-sync idempotent | AC2.3, AC2.4 |
 | M-NTF-06 | — | Switch lunch off in Settings | Lunch alarms removed; no 11:00 notification; switching on restores them | AC2.8 |
@@ -417,14 +471,14 @@ Android version and APK SHA in the verdict file.
 | QA-004 | 01 (bubble, toast) | Vietnamese text inherits `lang="en"`; screen readers read it with an English voice (WCAG 3.1.2). | E-A11Y-06 | fixed in fe20fe1 |
 | QA-005 | 01 (bubble.css, shell.css) | The speech bubble paints over an open sheet and covers its title, close button and rows: `.sr-bubble` has `z-index: 1` (added in ca81977), `.sr-sheet` none. With `.sr-sheet { z-index: 2 }` the check passes (positive control). | E-LAY-08 | fixed in 282f56d |
 | QA-006 | 05 (`android/notifier.ts`) | Major. `sync` cancelled every pending alarm missing from its new plan, and the plan leaves out items due within 10 s or already past, so a sync at that moment (app start or resume, a switch change, the periodic re-sync) cancelled a reminder that was about to fire or was being delivered a little late. | U05-07 test "never cancels an alarm that is about to fire or just past due" | fixed in 04fd586 (found by 05), before the Android project merged |
-| QA-007 | 05 (onboarding) | The first-run dialog never takes the focus: each step calls `primary.focus()` while `run()` still keeps the button disabled (re-enabled in `finally`), and "Not now" disappears under the focus on step 3. Keyboard and screen-reader users start outside the dialog (WCAG 2.4.3). | E-A11Y-07 | open (05) |
-| QA-008 | 05 (onboarding) | Tab moves from the modal first-run dialog to the toolbar and the debug panel behind it (no containment, background not `inert`). | E-A11Y-08 | open (05) |
-| QA-009 | 05 (diary) | The diary value "khò khò" (`SLEEP_VALUE`) inherits `lang="en"` (WCAG 3.1.2; QA-004 covered the bubble and the toast only). | E-A11Y-09 | open (05) |
+| QA-007 | 05 (onboarding) | The first-run dialog never takes the focus: each step calls `primary.focus()` while `run()` still keeps the button disabled (re-enabled in `finally`), and "Not now" disappears under the focus on step 3. Keyboard and screen-reader users start outside the dialog (WCAG 2.4.3). | E-A11Y-07 | fixed in 7665b7e |
+| QA-008 | 05 (onboarding) | Tab moves from the modal first-run dialog to the toolbar and the debug panel behind it (no containment, background not `inert`). | E-A11Y-08 | fixed in 7665b7e |
+| QA-009 | 05 (diary) | The diary value "khò khò" (`SLEEP_VALUE`) inherits `lang="en"` (WCAG 3.1.2; QA-004 covered the bubble and the toast only). | E-A11Y-09 | fixed in 3c09b9d |
 | QA-010 | 05 (settings) | A reminder switch missing from the stored prefs (data of an older version) showed as off while the planner kept planning it; changing another switch then stored it as off. | `settings.test.ts` "shows a switch missing from older saved prefs as on" | fixed in 477388e (05) |
-| QA-011 | 05 (`storage.ts`) | The read-only fallback opens the newer database without a `versionchange` handler: while an older tab runs read-only, every later upgrade is blocked and the newer version cannot start (web preview; Android runs one version at a time). | E-DIA-08 | open (05) |
+| QA-011 | 05 (`storage.ts`) | The read-only fallback opens the newer database without a `versionchange` handler: while an older tab runs read-only, every later upgrade is blocked and the newer version cannot start (web preview; Android runs one version at a time). | E-DIA-08 | fixed in cdaeb06 |
 | QA-012 | 01 (`main.ts`) | Stored values are used without checks: a non-number `debugClock.offsetMs` makes `clock.travel` throw, so `?debug=1` shows a blank page until site data is cleared; an `outfitOverride.until` that `Date.parse` cannot read never expires. | E-DBG-09, E-WRD-07 | fixed in f320bd0 (outfit override; a stored outfit that no longer exists is dropped too) and ee4931e (debug clock) |
 | QA-013 | 03 (`scenes/view.ts`) | The `scene-clock` `<time>` shipped with `datetime="HH:MM"` instead of the approved `YYYY-MM-DDTHH:MM` (TEST_PLAN §8); the approved format passes E-SCN-09 (PC-10). | E-SCN-09 | fixed in bc79997 |
-| QA-014 | 05 (`.github/workflows/android.yml`) | The release job puts the four signing secrets in job-level `env`: every step receives them, including `npm ci` (dependency install scripts), the web build, `npx cap sync` and the third-party `gradle/actions/setup-gradle`. | review of b2dcac5 (no test: Actions cannot run) | open (05): secrets only in the steps that use them |
+| QA-014 | 05 (`.github/workflows/android.yml`) | The release job puts the four signing secrets in job-level `env`: every step receives them, including `npm ci` (dependency install scripts), the web build, `npx cap sync` and the third-party `gradle/actions/setup-gradle`. | review of b2dcac5 (no test: Actions cannot run) | fixed in 6ec301e (secrets only in the check and signing steps; reviewed) |
 | QA-015 | 02 (wardrobe) | In a special pose the outfit cards are dimmed (label 3.16:1 against 11.64:1; WCAG 1.4.3) but remain active toggle buttons for assistive technology (no `aria-disabled`); activating one closes the sheet without a change. | probe at b2dcac5 (verdict 2026-12-04-b2dcac5) | open (02): `aria-disabled="true"` on locked cards, or full contrast |
 
 Info from the scoped review of b51954a (no test): the usage-access button is named only "Open" (Android); the names
@@ -434,17 +488,26 @@ the 24 px of WCAG 2.5.8); the debug panel's tabs have no `aria-controls` or arro
 speed badge are white on `--sr-color-accent-strong` at 3.33:1 (web preview only).
 
 Info from the review of b2dcac5 (no test): the sleep scene runs a layout every frame (60.5/s against 2.0 elsewhere; the
-z's animate inside the character's SVG while the SVG root breathes; 02); the Gradle distribution has no
-`distributionSha256Sum`, the workflow calls `npx cap sync`, and `data_extraction_rules.xml` has no `<device-transfer>`
-section (05); the collapsed debug chip covers part of the painted clock at 360 × 800 (04, web preview only). E-MOT-04 is
+z's animate inside the character's SVG while the SVG root breathes; 02); `data_extraction_rules.xml` has no
+`<device-transfer>` section (05; the Gradle checksum and `npx cap sync` items of that review are fixed in 6dbba41 and
+6ec301e); the collapsed debug chip covers part of the painted clock at 360 × 800 (04, web preview only). E-MOT-04 is
 inconclusive on the shared machine (CPU at 81–100 % from other sessions): re-measure on an idle machine or a phone.
 
 QA-001…QA-004 were confirmed fixed with `QA_STRICT=1` against `main` fe20fe1, QA-005 against 731ba3e and QA-013 against
-5be1bb5, QA-012 against ee4931e (E-WRD-07 and E-DBG-09, 10 of 10); their tests now run as normal tests. An
+5be1bb5, QA-012 against ee4931e (E-WRD-07 and E-DBG-09, 10 of 10), QA-007, QA-008 and QA-011 against fd45e57
+(E-A11Y-07, E-A11Y-08 and E-DIA-08, 15 of 15) and QA-009 against 792089f (E-A11Y-09, 5 of 5); their tests now run as
+normal tests. QA-014 was confirmed by reading 6ec301e (Actions cannot run). An
 open defect keeps its marker until the fix merges; then the test passes, Playwright reports "expected to fail", and QA
 removes the marker after a `QA_STRICT=1` run against the fix SHA.
 
-Open questions and risks (owner of the decision in brackets): none open.
+Open questions and risks (owner of the decision in brackets):
+- Q-L3 [01] "Reset local data" (debug panel) erases the whole database, so it also forgets the chosen language; E-LNG-09
+  holds that behaviour (an assumption, not written in PROJECT.md).
+- Closed with F12 and ADR-020: Q-L1 (no hook for the language control: the tests find it by role and by the endonyms
+  "English" and "Tiếng Việt" of AC12.1; setting `language`, contract `LANGUAGE_SETTING`), Q-L2 (AC12.2: Vietnamese when
+  the device lists Vietnamese before English), Q-L4 (AC12.3/AC12.4: the toast's time is chrome, the app name stays) and
+  Q-L5 (AC12.3: the notification channel's name and description follow the UI language; the launcher label is the
+  app name).
 - Closed: R-QA-1 (VIBRATE: allowed by the supervisor on 2026-12-04; AC9.4 lists it, 05 adds it to the manifest), R-QA-2
   (raster art against the old 400 KB budget; PROJECT §6 now sets code, image and APK budgets), R-QA-3 (the e2e port is
   now `E2E_PORT`, playwright.config.ts), R-QA-4 (the `data-reaction` hook shipped in 8532940; E-INT-01/02 now catch a
@@ -464,6 +527,7 @@ hooks QA proposed are listed in `tests/e2e/support/hooks.ts`.
 | `wardrobe-note`: the note in the wardrobe sheet for special poses (ADR-018) | 02 (T24) | shipped (8532940) | E-WRD-04 |
 | Onboarding: `onboarding` (the dialog), `onboarding-next`, `onboarding-skip` | 05 | shipped | E-A11Y-07, E-A11Y-08 |
 | `scene-clock` on a `<time datetime="YYYY-MM-DDTHH:MM">` (visually hidden in the box of the painted clock face) | 03 (T33) | shipped (731ba3e; full datetime and face box since bc79997) | E-SCN-09, E-LAY-02/06 (clock box) |
+| Language control: no hook; a `role=radiogroup` named by its heading with native radios, found by role and the endonyms "English" / "Tiếng Việt" (AC12.1; a select or toggle buttons would also be found); setting `language` (`LANGUAGE_SETTING`) | 05 (control), 01 (setting) | shipped (792089f); hook not needed (Q-L1 closed) | E-LNG-03, E-LNG-04, E-LNG-09 |
 
 ## 9. Gates
 - **G2 (core, web):** every active e2e test passes; the pending tests of T21–T24 (02) and T30–T33 (03) are enabled and
