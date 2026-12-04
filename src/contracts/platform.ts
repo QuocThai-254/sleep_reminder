@@ -15,6 +15,11 @@ export interface NotifierPort {
   showNow(n: { title: string; body: string; category: NotificationCategory }): Promise<void>;
   /** Web only: fires due items as a toast and, when permitted, a browser notification. */
   checkDue?(now: Date): void;
+  /**
+   * Android only: names the reminder channel in the system settings in the UI language (the channel id
+   * stays the same). `main.ts` calls it at start and after every language change.
+   */
+  setChannelText?(text: { name: string; description: string }): Promise<void>;
 }
 
 /** Device screen/lock/power events for the sleep diary (Android usage events; fake on the web). */
