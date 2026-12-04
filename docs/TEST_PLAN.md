@@ -3,7 +3,7 @@
 Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJECT.md` is traced here to unit tests
 (owned by the area that owns the code), end-to-end tests (owned by 06, `tests/e2e/`) and manual Android device checks
 (run by 06 with the owner's phone or an emulator). The validation procedure for each integration SHA is in
-`docs/qa/README.md`. Statuses are as of `main` 5be1bb5 (2026-12-04).
+`docs/qa/README.md`. Statuses are as of `main` 40633c8 (2026-12-04).
 
 ## 1. Scope and levels
 
@@ -88,16 +88,16 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 ### F4 Touch interactions
 | AC | Checked | Unit (owner) | E2E | Device | Status |
 |---|---|---|---|---|---|
-| AC4.1 | six zones; tap, double, triple, long press ≥ 600 ms, four swipes, shake | U02-01 required (T23) | E-INT-01 (every visible zone), E-INT-02 (every gesture), E-INT-04 | M-UI-02 | taps active; gestures pending T23 |
-| AC4.2 | ≥ 12 reactions, each ≤ 2.5 s and interruptible, ≥ 3 lines each | U04-16, U04-17 exist (`content.test.ts`, `interactions.test.ts`: ≥ 12 base reactions while standing); U02-02 required (T23) | E-INT-03, E-INT-04 | M-UI-02 | E-INT-03 active; E-INT-04 pending T23 + hook |
-| AC4.3 | verbatim lines in evening, night-chill and sleep; asleep stays asleep | U04-03, U04-17 exist | E-INT-01, E-INT-02, E-SMK-02 | M-UI-02 | active (taps) |
+| AC4.1 | six zones; tap, double, triple, long press ≥ 600 ms, four swipes, shake | U02-01 required (T23) | E-INT-01 (every visible zone), E-INT-02 (every gesture), E-INT-04 | M-UI-02 | active |
+| AC4.2 | ≥ 12 reactions, each ≤ 2.5 s and interruptible, ≥ 3 lines each | U04-16, U04-17 exist (`content.test.ts`, `interactions.test.ts`: ≥ 12 base reactions while standing); U02-02 required (T23) | E-INT-03, E-INT-04 | M-UI-02 | active |
+| AC4.3 | verbatim lines in evening, night-chill and sleep; asleep stays asleep | U04-03, U04-17 exist | E-INT-01, E-INT-02 (in sleep every reaction is turn-over or sleep-mumble), E-SMK-02 | M-UI-02 | active |
 | AC4.4 | touch, mouse, pen; no zoom, scroll or selection; light haptic tick | U02-01 required | E-INT-05, E-INT-06, E-INT-07, E-INT-08 | M-UI-02 | active |
 
 ### F5 Wardrobe
 | AC | Checked | Unit (owner) | E2E | Device | Status |
 |---|---|---|---|---|---|
 | AC5.1 | ten outfits for a man aged 20–25 (in `stand`; special poses keep their outfit, ADR-018) | U02-03 required (T22) | E-WRD-06 (each renders, all look different), V-02 | M-UI-01 | active + visual |
-| AC5.2 | sheet: ten thumbnails + Auto; a pick shows in `stand` until the scene ends; special poses keep their outfit and the sheet says so; survives a reload | U02-07 required (T24) | E-WRD-01, E-WRD-02, E-WRD-03, E-WRD-04, E-WRD-05, E-WRD-07, E-SET-03 | M-UI-05 | E-WRD-04 pending ADR-018 (02); E-WRD-07 defect QA-012; others active |
+| AC5.2 | sheet: ten thumbnails + Auto; a pick shows in `stand` until the scene ends; special poses keep their outfit and the sheet says so; survives a reload | U02-07 required (T24) | E-WRD-01, E-WRD-02, E-WRD-03, E-WRD-04, E-WRD-05, E-WRD-07, E-SET-03 | M-UI-05 | active; E-WRD-07 defect QA-012 |
 
 ### F6 Live backgrounds
 | AC | Checked | Unit (owner) | E2E | Device | Status |
@@ -125,8 +125,8 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 ### F9 Android app
 | AC | Checked | Unit (owner) | E2E / static | Device | Status |
 |---|---|---|---|---|---|
-| AC9.1 | Capacitor project, name, package id, icon and splash | — | E-STA-04 | M-INS-01 | E-STA-04 active; icon and splash manual |
-| AC9.2 | APK ≤ 15 MB; cold start ≤ 2 s; fully offline | — | E-NET-03 (no internet needed) | M-APK-01, M-APK-02, M-PRV-02 | manual |
+| AC9.1 | Capacitor project, name, package id, icon and splash | — | E-STA-04, E-SMK-03 (web favicon, home-screen and manifest icons) | M-INS-01 | E-STA-04 and E-SMK-03 active; launcher icon and splash manual |
+| AC9.2 | APK ≤ 15 MB; cold start ≤ 2 s; fully offline | — | E-NET-03 (no internet needed), E-MOT-06 (web proxy: cold start of the preview ≤ 2.5 s at 4× CPU throttling, `QA_PERF=1`) | M-APK-01, M-APK-02, M-PRV-02 | E-MOT-06 active (@perf); device manual |
 | AC9.3 | CI debug APK on push to main; signed release APK on tags `v*` | — | QA procedure (workflow review) | M-REL-01 | blocked: Actions unavailable (billing, Q6) |
 | AC9.4 | only the listed permissions (plus VIBRATE, supervisor decision 2026-12-04); no INTERNET (ADR-006), no location or contacts | `src/platform/android/manifest.test.ts` pins the set (05, merged in 06dd382) | E-STA-03 (source manifest: requested permissions, explicit INTERNET removal) | M-PRV-01 (merged manifest of the APK) | active |
 
@@ -210,6 +210,7 @@ Default set-up: fixed seed, 390 × 844 touch, `Asia/Ho_Chi_Minh`. "Opens at T" m
 |---|---|---|---|
 | E-SMK-01 | Open without parameters | a valid `data-scene`, character visible, page offset UTC+07:00 | active |
 | E-SMK-02 | Open at 19:00; tap the body | evening at night-food-street; bubble shows the evening line verbatim | active |
+| E-SMK-03 | Read the icon links and the web manifest; fetch every icon | favicon, home-screen icon and manifest icons: 200, `image/png`, PNG signature, the declared pixel size | active |
 
 ### 5.2 Scenes (`scenes.spec.ts`)
 | Id | Steps | Expected | Status |
@@ -217,7 +218,7 @@ Default set-up: fixed seed, 390 × 844 touch, `Asia/Ho_Chi_Minh`. "Opens at T" m
 | E-SCN-01 | Open at 02:00, 08:10, 09:30, 12:00, 15:00, 19:30, 22:30, 00:10 | hooks match PROJECT §3: scene, allowed location, lighting, pose, default outfit (kitchen ⇒ cook + chef) | active |
 | E-SCN-02 | Open at each AC1.1 boundary minute | the scene of that minute | active |
 | E-SCN-03 | Fake clock: load 4.5 s before 00:20, 08:00, 21:00; run to −1 s, then to +5 s | old scene at −1 s, new scene at +5 s, same document | active |
-| E-SCN-04 | Open at 10:59 and 17:59 with `speed=60` | lunch, then evening, within 5 s real time, no reload | active |
+| E-SCN-04 | Open at 10:50 and 17:50 with `speed=60` | lunch, then evening, within 20 s real time, no reload; every scene check reads one snapshot of the hooks | active |
 | E-SCN-05 | Fake clock 00:00:30; fast-forward a whole day in 1-minute steps | the scene changes exactly 7 times, in order, each within 60 s of its boundary | active |
 | E-SCN-06 | Fake clock 07:59:30 (paused); hide the page; jump 2 min; show it | stays sleep while hidden; wake-up as soon as it is shown (no timer ran) | active |
 | E-SCN-07 | Open at 12:00, 12:45, reload, then 15:00 | same lunch location each time; afternoon = lunch location, or office/cafe after a kitchen lunch | active |
@@ -228,10 +229,10 @@ Default set-up: fixed seed, 390 × 844 touch, `Asia/Ho_Chi_Minh`. "Opens at T" m
 ### 5.3 Interactions (`interactions.spec.ts`)
 | Id | Steps | Expected | Status |
 |---|---|---|---|
-| E-INT-01 | In evening (19:30), night-chill (22:30) and sleep (02:00), tap every visible zone | bubble shows that scene's line verbatim each time; sleep keeps `lie-sleep` | active |
-| E-INT-02 | Same scenes: double, triple tap, long press, four swipes, shake | the scene line every time; asleep stays asleep | pending T23 |
+| E-INT-01 | In evening (19:30), night-chill (22:30) and sleep (02:00), tap every visible zone | bubble shows that scene's line verbatim each time; sleep keeps `lie-sleep` and every reaction is turn-over or sleep-mumble | active |
+| E-INT-02 | Same scenes: double, triple tap, long press, four swipes, shake | the scene line every time; asleep stays asleep (as E-INT-01) | active |
 | E-INT-03 | Morning (09:30): tap every zone | a non-empty line of ≤ 90 characters that is not a scene line | active |
-| E-INT-04 | Afternoon: every zone × 1/2/3 taps, long press, swipes, shake | ≥ 12 distinct `data-reaction` values; each ends ≤ 2.5 s; a new gesture interrupts | pending T23 + hook |
+| E-INT-04 | Afternoon: every zone × 1/2/3 taps, long press, four swipes, shake; a page observer logs every `data-reaction` with its start and end | each gesture starts a reaction; ≥ 12 distinct ids; each lasts < 2.5 s; a swipe during the long-press reaction ends it as the next starts | active |
 | E-INT-05 | Evening: touch tap, mouse click and pen tap on the body | the line each time | active |
 | E-INT-06 | Evening: double and triple taps and 1 s long presses on body, face and background | no zoom, scroll or selection; same document; stage unmoved | active |
 | E-INT-07 | Evening: tap | `navigator.vibrate` called, ≤ 50 ms | active |
@@ -243,7 +244,7 @@ Default set-up: fixed seed, 390 × 844 touch, `Asia/Ho_Chi_Minh`. "Opens at T" m
 | E-WRD-01 | Open the wardrobe | 11 items: Auto + 10 outfits, each with a label and a thumbnail that loads | active |
 | E-WRD-02 | Morning (stand): pick beach; reopen; pick Auto | `data-outfit` beach and marked current; then hoodie and Auto marked | active |
 | E-WRD-03 | Fake clock 10:59:40: pick sporty; run to 10:59:55, then 11:00:05 | sporty until 11:00; then the lunch default; Auto marked | active |
-| E-WRD-04 | Morning (stand): open the wardrobe; then night-chill, sleep, wake-up: open it, pick beach (if offered), close, reload | stand pose: no `wardrobe-note`; special poses: `wardrobe-note` visible, the pick is ignored (no `onPick`), the outfit stays the scene default, also after the reload (ADR-018) | pending ADR-018 (02) |
+| E-WRD-04 | Morning (stand): open the wardrobe; then night-chill, sleep, wake-up: open it, pick beach (if offered), close, reload | stand pose: no `wardrobe-note`; special poses: `wardrobe-note` visible, the pick is ignored (no `onPick`), the outfit stays the scene default, also after the reload (ADR-018) | active |
 | E-WRD-05 | Morning: pick streetwear; reload; open at 11:30 | still streetwear after the reload; lunch default after the scene end | active |
 | E-WRD-06 | Morning: pick every outfit | `data-outfit` follows; images load; every pair of outfits looks different (≥ 0.5 % of pixels) | active |
 | E-WRD-07 | store `outfitOverride` beach with `until` "not-a-date" in the morning; open 14:00 | the afternoon default outfit (a stand-pose scene, so ADR-018 cannot hide the pick) | defect QA-012 |
@@ -325,8 +326,9 @@ the app is reloaded at 2026-12-04 09:00, so `runSleepDiary` runs on start.
 |---|---|---|---|
 | E-MOT-01 | Reduced motion; sleep, morning, lunch, evening, night-chill; 5 screenshots 0.4 s apart | < 2 % of the stage pixels change per frame (provisional until the final art) | active |
 | E-MOT-02 | Morning: tap the feet with full and with reduced motion | full motion moves > 4 px; reduced ≤ ½ of full | active |
-| E-MOT-03 | Evening: hide the page; 4 screenshots | < 0.05 % of pixels change; no running animation | active |
+| E-MOT-03 | Evening: wait until the stage is painted (painting decoded, sprite shown, no fade running); hide the page; 4 screenshots | < 0.05 % of pixels change; no running animation | active |
 | E-MOT-04 | 4× CPU throttling; 3 s of frames per scene (`QA_PERF=1`, one worker) | ≥ 55 fps | active (@perf) |
+| E-MOT-06 | Morning and evening: 5 cold starts each (new context, empty cache and IndexedDB, fixed time), 4× CPU throttling, 390 × 844 (`QA_PERF=1`, one worker); wall clock from the navigation request | median time to a painted stage (all hooks, painting decoded, a sprite shown) ≤ 2.5 s; the time until the fade-in ends is reported | active (@perf) |
 | E-MOT-05 (×6) | Full motion; character and bubble hidden; every place and light of AC6.1 (bedroom dark, morning light and night lamp; street; night-food street; the office, cafe and kitchen lunches); 5 screenshots 0.8 s apart | more than 0.2 % of the stage differs from the first frame by more than 6 RGB levels (a faint glow or steam counts; the ticking wall clock alone stays near 0.05 %, NC-33) | active |
 
 ### 5.11 Local only, static and build (`network`, `static`, `build`)
@@ -431,13 +433,12 @@ QA-001…QA-004 were confirmed fixed with `QA_STRICT=1` against `main` fe20fe1, 
 open defect keeps its marker until the fix merges; then the test passes, Playwright reports "expected to fail", and QA
 removes the marker after a `QA_STRICT=1` run against the fix SHA.
 
-Open questions and risks (owner of the decision in brackets):
-- R-QA-4 [02, 04] The "stays asleep" part of AC4.3 and the reaction count of AC4.2 need the `data-reaction` hook (approved,
-  02); a reaction that wakes him (a hop) in the sleep scene is not detected until then (negative control NC-15).
+Open questions and risks (owner of the decision in brackets): none open.
 - Closed: R-QA-1 (VIBRATE: allowed by the supervisor on 2026-12-04; AC9.4 lists it, 05 adds it to the manifest), R-QA-2
   (raster art against the old 400 KB budget; PROJECT §6 now sets code, image and APK budgets), R-QA-3 (the e2e port is
-  now `E2E_PORT`, playwright.config.ts) and R-QA-5 (web notifier skipping items at ×600; fixed by the catch-up window,
-  unit test in `web-notifier.test.ts`).
+  now `E2E_PORT`, playwright.config.ts), R-QA-4 (the `data-reaction` hook shipped in 8532940; E-INT-01/02 now catch a
+  reaction that wakes him in the sleep scene, NC-15) and R-QA-5 (web notifier skipping items at ×600; fixed by the
+  catch-up window, unit test in `web-notifier.test.ts`).
 
 ## 8. Test hooks
 
@@ -448,8 +449,9 @@ hooks QA proposed are listed in `tests/e2e/support/hooks.ts`.
 |---|---|---|---|
 | `notify-<category>` (`role=switch` checkbox), `notification-status`, `notification-allow`, `exact-alarm-warning`, `test-notification`, `usage-status`, `usage-access`, `open-diary`, `reset-outfit`, `app-version`, `diary-list` (`li[data-night]`), `diary-clear` | 05 | shipped | E-SET-*, E-NTF-07, E-DIA-* |
 | Debug panel: `<details data-testid="debug-panel">` with tabs `[role=tab][data-tab=time\|plan\|diary\|app]`; `button[data-scene]`, `[data-speed]`, `[data-action=now\|next-scene\|next-notification\|run-diary\|clear-events\|clear-diary\|reset]`, `[data-notify=<category>]`, `[data-preset=<id>]`; `debug-datetime`, `debug-plan` (`[data-id]` rows), `debug-diary-entries`, `debug-diary-status`, `debug-seed`, `debug-link` | 04 | shipped | E-DBG-*, E-NTF-04/08, E-DIA-06 |
-| `data-reaction="<id>"` on the character root while a reaction plays | 02 (T23) | approved, not shipped | E-INT-04 |
-| `wardrobe-note`: the note in the wardrobe sheet for special poses (ADR-018) | 02 (T24) | approved, not shipped | E-WRD-04 |
+| `data-reaction="<id>"` on the character root while a reaction plays | 02 (T23) | shipped (8532940) | E-INT-01, E-INT-02, E-INT-04 |
+| `wardrobe-note`: the note in the wardrobe sheet for special poses (ADR-018) | 02 (T24) | shipped (8532940) | E-WRD-04 |
+| Onboarding: `onboarding` (the dialog), `onboarding-next`, `onboarding-skip` | 05 | shipped | E-A11Y-07, E-A11Y-08 |
 | `scene-clock` on a `<time datetime="YYYY-MM-DDTHH:MM">` (visually hidden in the box of the painted clock face) | 03 (T33) | shipped (731ba3e; full datetime and face box since bc79997) | E-SCN-09, E-LAY-02/06 (clock box) |
 
 ## 9. Gates

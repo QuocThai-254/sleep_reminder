@@ -58,7 +58,9 @@ build of the snapshot; a busy port fails the run instead of reusing another chec
 Then:
 - `$env:QA_STRICT='1'; npx playwright test` — pending tests that now pass belong to merged features: enable them
   (remove `notLanded`) on the QA branch; known defects that now pass are fixed: remove `knownDefect`. Record both lists.
-- `$env:QA_PERF='1'; npx playwright test -g "@perf" --workers=1` — fps per scene (AC3.3) on an otherwise idle machine.
+- `$env:QA_PERF='1'; npx playwright test -g "@perf" --workers=1` — fps per scene (E-MOT-04, AC3.3) and the cold start
+  of the preview (E-MOT-06: median of 5 cold starts to a painted stage ≤ 2.5 s at 4× CPU throttling, AC9.2 proxy), on
+  an otherwise idle machine; note the CPU load when other work runs.
 - Visual work: `$env:QA_SHOTS_DIR='<session files>\shots\<sha7>'; npx playwright test visual --workers=1` — screenshots
   for the owner and the supervisor (never inside the repository).
 
@@ -92,7 +94,7 @@ Run the controls of pending tests with `QA_STRICT=1`. Controls so far:
 | NC-12 | debug panel loaded in the Android build | E-BLD-01 |
 | NC-13 | debug URL parameters read in the Android build | E-BLD-02 |
 | NC-14 | toolbar buttons without a name | E-A11Y-01 |
-| NC-15 | only hops in the sleep scene (`src/core/interactions.ts`) | not caught yet: needs the `data-reaction` hook (E-INT-04) |
+| NC-15 | only hops in the sleep scene (`src/core/interactions.ts`) | E-INT-01 sleep ("reaction while asleep", with the `data-reaction` hook since 8532940) |
 | NC-16 | quiet period 10 min instead of 20 (`DEFAULT_SLEEP_DETECT_CONFIG`) | E-DIA-02 |
 | NC-17 | earliest sleep start 12:00 instead of 18:00 | E-DIA-02 (untouched since the afternoon) |
 | NC-18 | a new IndexedDB database on every start (nothing persists) | E-WRD-05, E-SET-04, E-DIA-05 |
@@ -124,6 +126,8 @@ Run the controls of pending tests with `QA_STRICT=1`. Controls so far:
 | NC-34 | ambient CSS animations paused | E-MOT-05 (five of six places; the sixth still moves through script-driven overlays) |
 | NC-35 | the `scene-clock` box (the painted face) moved 30 % left of the screen | E-LAY-02 at all three sizes (scene clock: left edge) |
 | PC-10 | `scene-clock` `datetime` as `YYYY-MM-DDTHH:MM` on 731ba3e (QA-013 fix, strict; landed as bc79997) | E-SCN-09 must pass |
+| NC-36 | the favicon link points to a missing file (the preview answers with its HTML page) | E-SMK-03 (content type) |
+| NC-37 | the 512 px manifest icon points to the 192 px file | E-SMK-03 (declared size) |
 
 ### 3.5 Security review of new code paths
 `git diff --stat $prev $sha`, then read every changed file of `index.html`, `public/`, `src/`, `android/`,
@@ -209,7 +213,7 @@ TEST_PLAN §6 that the change touches (all of them before G3 and G4) and record 
 | Build and check:size | code <KB> gzip; images <count>, <MB>, largest <KB> |
 | npm run e2e | passed / pending / expected-to-fail; failures: |
 | QA_STRICT run | pending tests now passing: ; defects now fixed: |
-| Performance (@perf) | fps per scene |
+| Performance (@perf) | fps per scene; cold start (painted, settled) |
 | Negative controls | |
 | Security review (§3.5) | |
 | Content, IP, privacy (§3.6) | |
