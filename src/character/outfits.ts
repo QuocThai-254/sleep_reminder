@@ -15,8 +15,8 @@ export const OUTFITS: readonly OutfitMeta[] = [
   { id: 'streetwear', label: 'Streetwear' },
   { id: 'sporty', label: 'Sporty' },
   { id: 'beach', label: 'Beach' },
-  { id: 'date-suit', label: 'Date suit' },
-  { id: 'ao-dai', label: 'Áo dài' },
+  { id: 'date-night', label: 'Date night' },
+  { id: 'suit', label: 'Suit' },
   { id: 'chef', label: 'Chef' },
   { id: 'pajamas', label: 'Pajamas' },
 ];
