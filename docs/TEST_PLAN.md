@@ -3,7 +3,7 @@
 Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJECT.md` is traced here to unit tests
 (owned by the area that owns the code), end-to-end tests (owned by 06, `tests/e2e/`) and manual Android device checks
 (run by 06 with the owner's phone or an emulator). The validation procedure for each integration SHA is in
-`docs/qa/README.md`. Statuses are as of `main` 8ae5c84 (2026-12-04).
+`docs/qa/README.md`. Statuses are as of `main` 792089f (2026-12-04).
 
 ## 1. Scope and levels
 
@@ -120,7 +120,7 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 | AC7.2 | notification wake-ups are not use | U05-04 exists | E-DIA-02 "notification wake-ups" | M-DIA-04 | active |
 | AC7.3 | no background service, no persistent notification; backfill 7 nights; foreground fallback | U05-06 exists (`sleep-diary.test.ts`) | — | M-DIA-09, M-DIA-10, M-DIA-11 | unit + manual |
 | AC7.4 | IndexedDB only, never sent anywhere | U05-01, U05-02 exist (`storage.test.ts`) | E-DIA-05, E-NET-01, E-STA-02 | M-PRV-01 | active |
-| AC7.5 | no entry on the main screen; Settings → Sleep diary; list and clear all | U05-08 exists (`diary.test.ts`) | E-DIA-01, E-DIA-04, E-SET-01, E-A11Y-09 | M-DIA-12 | active; E-A11Y-09 defect QA-009 |
+| AC7.5 | no entry on the main screen; Settings → Sleep diary; list and clear all | U05-08 exists (`diary.test.ts`) | E-DIA-01, E-DIA-04, E-SET-01, E-A11Y-09 | M-DIA-12 | active (QA-009 fixed in 3c09b9d) |
 | AC7.6 | pure detection with the listed cases | U05-04 exists: every listed case plus the ARCH §7.4 examples and edges | (E-DIA-02 mirrors the main cases end to end) | — | exists |
 
 ### F8 Web preview and debug tools
@@ -151,9 +151,9 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 ### F12 UI language (Must, owner request 2026-12-04, ADR-020, D7)
 | AC | Checked | Unit (owner) | E2E | Device | Status |
 |---|---|---|---|---|---|
-| AC12.1 | Settings has a "Language · Ngôn ngữ" control with "English" and "Tiếng Việt"; a switch updates the visible chrome at once, without a reload, and is saved on the device | U05-10 required (the control), U01-10 exists (`src/app/language.test.ts`: the app follows a saved change at once) | E-LNG-03 | M-LNG-01 | E-LNG-03 pending 05 (the control) |
+| AC12.1 | Settings has a "Language · Ngôn ngữ" control with "English" and "Tiếng Việt"; a switch updates the visible chrome at once, without a reload, and is saved on the device | U05-10 exists (`settings.test.ts`: names each language in itself, saves it and switches), U01-10 exists (`src/app/language.test.ts`: the app follows a saved change at once) | E-LNG-03 | M-LNG-01 | active (792089f) |
 | AC12.2 | no saved choice: the device decides (Vietnamese when the device lists Vietnamese before English, otherwise English); a saved choice wins; `<html lang>` follows the active language | U01-09 exists (`src/i18n/i18n.test.ts`, `src/app/language.test.ts`) | E-LNG-01, E-LNG-02, E-LNG-04, E-LNG-09 | M-LNG-01 | active |
-| AC12.3 | every chrome string translated, including `aria-label`, `title` and `alt`: toolbar, sheets, wardrobe and outfit names, Settings, first-run dialog, diary, toasts, scene descriptions; the Android notification channel's name and description | U01-08 exists (`src/i18n/catalogs.test.ts`), U01-10 exists (channel renamed at each change), U03-04 exists, U02-09 and U05-10 required | E-LNG-05 (per surface), E-LNG-06, E-LNG-07, V-03 | M-LNG-01 (texts and the channel in Android's app settings) | E-LNG-05 active for the shell, toolbar, scene and toast; wardrobe and character pending 02; Settings, diary and first-run dialog pending 05; E-LNG-06/07 active |
+| AC12.3 | every chrome string translated, including `aria-label`, `title` and `alt`: toolbar, sheets, wardrobe and outfit names, Settings, first-run dialog, diary, toasts, scene descriptions; the Android notification channel's name and description | U01-08 exists (`src/i18n/catalogs.test.ts`), U01-10 exists (channel renamed at each change), U03-04 and U05-10 exist, U02-09 required | E-LNG-05 (per surface), E-LNG-06, E-LNG-07, V-03 | M-LNG-01 (texts and the channel in Android's app settings) | E-LNG-05 active for the shell, toolbar, Settings, diary, first-run dialog, scene and toast; wardrobe and character pending 02; E-LNG-06/07 active |
 | AC12.4 | not translated: the character's lines and the notification titles and texts (marked `lang="vi"`), the app name "Sleep Reminder", the debug panel | U04-15 (content lock), U01-10 (toast `lang`) | E-LNG-08 | M-LNG-02 | active |
 | AC12.5 | the build fails on a string missing or empty in either language or with other placeholders; the Vietnamese chrome avoids second-person pronouns and calls the character "anh ấy" | U01-08 exists (`catalogs.test.ts`: missing, empty and extra keys, placeholders, "bạn"; every `strings.ts` is checked) | — | — | exists; the wording is reviewed with each new catalogue (QA procedure §3.6) |
 
@@ -223,7 +223,7 @@ Unit tests belong to the owner of the code; QA checks in each validation that th
 | U05-07 | 05 | Android notifier `sync()`: exact allow-while-idle, idempotent, inexact fallback, permission flow (`android.test.ts`) | AC2.4, AC2.6 | exists |
 | U05-08 | 05 | settings (switches, test notification, warnings, usage access, reset outfit) and diary viewer (`settings.test.ts`, `diary.test.ts`) | AC2.8, AC7.5, AC10.2 | exists |
 | U05-09 | 05 | onboarding flow (`onboarding.test.ts`) | AC10.1 | exists |
-| U05-10 | 05 | the Settings language control ("English", "Tiếng Việt") saves `language` and announces it (`sr:settings-changed`); Settings, diary and first-run dialog in the active language | AC12.1, AC12.3 | required (D7) |
+| U05-10 | 05 | the Settings language control ("English", "Tiếng Việt", each named in itself) saves `language` and announces it (`sr:settings-changed`); Settings, diary and first-run dialog follow the UI language; the Android channel is named in it | AC12.1, AC12.3 | exists (`settings.test.ts`, `diary.test.ts`, `onboarding.test.ts`, `android.test.ts`) |
 
 ## 5. End-to-end catalogue
 
@@ -348,7 +348,7 @@ the app is reloaded at 2026-12-04 09:00, so `runSleepDiary` runs on start.
 | E-A11Y-06 | Tap in the evening; show a toast | bubble and toast text inside an element with `lang="vi"` | active (QA-004 fixed in fe20fe1) |
 | E-A11Y-07 | Debug panel › App › Show onboarding; Enter; "Not now" with the keyboard | the focus is inside the dialog when it opens, on step 2 and on step 3 (where "Not now" is gone) | active (QA-007 fixed in 7665b7e) |
 | E-A11Y-08 | Show onboarding; focus its button; Tab ×4, Shift+Tab ×3 | the focus never reaches a control behind the dialog (inside it, or out of the page with an `inert` background) | active (QA-008 fixed in 7665b7e) |
-| E-A11Y-09 | Diary preset "asleep 23:10"; Settings › Open sleep diary | "khò khò" inside an element with `lang="vi"` | defect QA-009 |
+| E-A11Y-09 | Diary preset "asleep 23:10"; Settings › Open sleep diary | "khò khò" inside an element with `lang="vi"` | active (QA-009 fixed in 3c09b9d) |
 
 ### 5.10 Motion (`motion.spec.ts`)
 | Id | Steps | Expected | Status |
@@ -393,21 +393,23 @@ owner's and the supervisor's review; with D6, the V-02 review also confirms that
 The tests never copy the string catalogues (AC12.5 is the unit test U01-08). They open the same surface on an `en-US`
 and on a `vi-VN` device (a context of its own; the suite otherwise runs as `en-US`) and compare: a Vietnamese chrome
 text (text nodes, `aria-label`, `title`, `alt`, hidden ones included because they can show) must not use an English
-word of three or more letters from the English screen. Skipped: the debug panel and content marked `lang="vi"` (the
-character's lines and the notification texts, AC12.4). Words the same in both languages are allowed only from a fixed
-list in the spec: "Sleep Reminder" (AC12.4), "English", "Tiếng Việt", "Language", "Ngôn ngữ" (the control, AC12.1),
-"Hoodie", "chibi" and "Android"; extending it needs the supervisor's approval. A surface whose area has not translated it
-yet is `notLanded` with that area; QA enables it after a `QA_STRICT=1` run.
+word of three or more letters from the English screen. Skipped: the debug panel and, in an English UI, content marked
+`lang="vi"` (the character's lines and the notification texts, AC12.4); a Vietnamese UI marks its own sheets
+`lang="vi"`, so nothing is skipped there. Words the same in both languages are allowed only from a fixed list in the
+spec: "Sleep Reminder" (AC12.4), "English", "Tiếng Việt", "Language", "Ngôn ngữ" (the control, AC12.1) and the
+loanwords "Hoodie", "chibi", "Android", "app", "web", "debug" and "internet"; extending it needs the supervisor's
+approval (NC-46 shows that one Settings string left in English still fails). A surface whose area has not translated
+it yet is `notLanded` with that area; QA enables it after a `QA_STRICT=1` run.
 
 | Id | Steps | Expected | Status |
 |---|---|---|---|
 | E-LNG-01 | `en-US` device, empty storage; open the toolbar, wardrobe and Settings | `<html lang="en">`; no Vietnamese chrome | active |
 | E-LNG-02 | `vi-VN` device, empty storage | starts in Vietnamese: `<html lang="vi">` | active (8ae5c84) |
-| E-LNG-03 | `en-US` device: Settings → "Tiếng Việt"; reload; Settings → "English" | the chrome changes at once in the same document; `<html lang="vi">`; the settings store holds `language` = `vi`; Vietnamese after the reload; English and `lang="en"` again after switching back, `language` = `en` | pending 05 (the control) |
+| E-LNG-03 | `en-US` device: Settings → "Tiếng Việt"; reload; Settings → "English" | the chrome changes at once in the same document; `<html lang="vi">`; the settings store holds `language` = `vi`; Vietnamese after the reload; English and `lang="en"` again after switching back, `language` = `en` | active (792089f) |
 | E-LNG-04 | a stored `language` against the device: `en` on a `vi-VN` device, `vi` on an `en-US` device; reload | the stored choice wins both times | active (8ae5c84) |
 | E-LNG-05 shell | Both devices: the toolbar landmark; open wardrobe and Settings and read the close buttons' own words | no English left in the landmark name and in "close" | active |
-| E-LNG-05 per surface | Both devices: toolbar, wardrobe (night-chill, so the special-pose note shows), Settings, sleep diary (one stored night), first-run dialog (debug panel), scene paintings, character, in-app notification | no chrome left in English on the Vietnamese device | toolbar, scene and in-app notification active (8ae5c84, 37659a0); wardrobe and character pending 02; Settings, diary and first-run dialog pending 05 |
-| E-LNG-06 | `vi-VN` at 360 × 800 and 320 × 640: wardrobe and Settings | no horizontal overflow; no text sticking out of its element (clipped or ellipsised) | active (re-checked as 02 and 05 translate) |
+| E-LNG-05 per surface | Both devices: toolbar, wardrobe (night-chill, so the special-pose note shows), Settings, sleep diary (one stored night), first-run dialog (debug panel), scene paintings, character, in-app notification | no chrome left in English on the Vietnamese device | toolbar, scene and in-app notification active (8ae5c84, 37659a0); Settings, diary and first-run dialog active (792089f); wardrobe and character pending 02 |
+| E-LNG-06 | `vi-VN` at 360 × 800 and 320 × 640: wardrobe and Settings | no horizontal overflow; no text sticking out of its element (clipped or ellipsised) | active (Settings in Vietnamese since 792089f; the wardrobe is re-checked when 02 translates) |
 | E-LNG-07 | `vi-VN`: main, toolbar, toolbar buttons, character, both sheets and their buttons | every landmark, dialog and control has an accessible name; sheets are `role=dialog` | active |
 | E-LNG-08 | Both devices: tap in the evening; a morning toast from the debug panel; read the debug panel | the evening line verbatim with `lang="vi"`; the toast's `lang="vi"` texts, the debug panel's labels and the app name (title and `main` label "Sleep Reminder") the same on both | active |
 | E-LNG-09 | `en-US` device with `language` = `vi` stored: debug panel → Reset local data (twice) | back to English (the choice is local data) | active (8ae5c84) |
@@ -471,7 +473,7 @@ Android version and APK SHA in the verdict file.
 | QA-006 | 05 (`android/notifier.ts`) | Major. `sync` cancelled every pending alarm missing from its new plan, and the plan leaves out items due within 10 s or already past, so a sync at that moment (app start or resume, a switch change, the periodic re-sync) cancelled a reminder that was about to fire or was being delivered a little late. | U05-07 test "never cancels an alarm that is about to fire or just past due" | fixed in 04fd586 (found by 05), before the Android project merged |
 | QA-007 | 05 (onboarding) | The first-run dialog never takes the focus: each step calls `primary.focus()` while `run()` still keeps the button disabled (re-enabled in `finally`), and "Not now" disappears under the focus on step 3. Keyboard and screen-reader users start outside the dialog (WCAG 2.4.3). | E-A11Y-07 | fixed in 7665b7e |
 | QA-008 | 05 (onboarding) | Tab moves from the modal first-run dialog to the toolbar and the debug panel behind it (no containment, background not `inert`). | E-A11Y-08 | fixed in 7665b7e |
-| QA-009 | 05 (diary) | The diary value "khò khò" (`SLEEP_VALUE`) inherits `lang="en"` (WCAG 3.1.2; QA-004 covered the bubble and the toast only). | E-A11Y-09 | open (05) |
+| QA-009 | 05 (diary) | The diary value "khò khò" (`SLEEP_VALUE`) inherits `lang="en"` (WCAG 3.1.2; QA-004 covered the bubble and the toast only). | E-A11Y-09 | fixed in 3c09b9d |
 | QA-010 | 05 (settings) | A reminder switch missing from the stored prefs (data of an older version) showed as off while the planner kept planning it; changing another switch then stored it as off. | `settings.test.ts` "shows a switch missing from older saved prefs as on" | fixed in 477388e (05) |
 | QA-011 | 05 (`storage.ts`) | The read-only fallback opens the newer database without a `versionchange` handler: while an older tab runs read-only, every later upgrade is blocked and the newer version cannot start (web preview; Android runs one version at a time). | E-DIA-08 | fixed in cdaeb06 |
 | QA-012 | 01 (`main.ts`) | Stored values are used without checks: a non-number `debugClock.offsetMs` makes `clock.travel` throw, so `?debug=1` shows a blank page until site data is cleared; an `outfitOverride.until` that `Date.parse` cannot read never expires. | E-DBG-09, E-WRD-07 | fixed in f320bd0 (outfit override; a stored outfit that no longer exists is dropped too) and ee4931e (debug clock) |
@@ -493,8 +495,8 @@ inconclusive on the shared machine (CPU at 81–100 % from other sessions): re-m
 
 QA-001…QA-004 were confirmed fixed with `QA_STRICT=1` against `main` fe20fe1, QA-005 against 731ba3e and QA-013 against
 5be1bb5, QA-012 against ee4931e (E-WRD-07 and E-DBG-09, 10 of 10), QA-007, QA-008 and QA-011 against fd45e57
-(E-A11Y-07, E-A11Y-08 and E-DIA-08, 15 of 15); their tests now run as normal tests. QA-014 was confirmed by reading
-6ec301e (Actions cannot run). An
+(E-A11Y-07, E-A11Y-08 and E-DIA-08, 15 of 15) and QA-009 against 792089f (E-A11Y-09, 5 of 5); their tests now run as
+normal tests. QA-014 was confirmed by reading 6ec301e (Actions cannot run). An
 open defect keeps its marker until the fix merges; then the test passes, Playwright reports "expected to fail", and QA
 removes the marker after a `QA_STRICT=1` run against the fix SHA.
 
@@ -525,7 +527,7 @@ hooks QA proposed are listed in `tests/e2e/support/hooks.ts`.
 | `wardrobe-note`: the note in the wardrobe sheet for special poses (ADR-018) | 02 (T24) | shipped (8532940) | E-WRD-04 |
 | Onboarding: `onboarding` (the dialog), `onboarding-next`, `onboarding-skip` | 05 | shipped | E-A11Y-07, E-A11Y-08 |
 | `scene-clock` on a `<time datetime="YYYY-MM-DDTHH:MM">` (visually hidden in the box of the painted clock face) | 03 (T33) | shipped (731ba3e; full datetime and face box since bc79997) | E-SCN-09, E-LAY-02/06 (clock box) |
-| Language control: no hook; found by role (a select option, a radio or a button) and the endonyms "English" / "Tiếng Việt" (AC12.1); setting `language` (`LANGUAGE_SETTING`) | 05 (control), 01 (setting) | not needed (Q-L1 closed) | E-LNG-03, E-LNG-04, E-LNG-09 |
+| Language control: no hook; a `role=radiogroup` named by its heading with native radios, found by role and the endonyms "English" / "Tiếng Việt" (AC12.1; a select or toggle buttons would also be found); setting `language` (`LANGUAGE_SETTING`) | 05 (control), 01 (setting) | shipped (792089f); hook not needed (Q-L1 closed) | E-LNG-03, E-LNG-04, E-LNG-09 |
 
 ## 9. Gates
 - **G2 (core, web):** every active e2e test passes; the pending tests of T21–T24 (02) and T30–T33 (03) are enabled and

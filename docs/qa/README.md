@@ -33,8 +33,10 @@ Push-Location $wt; node scripts/check-denylist.mjs; $LASTEXITCODE; Pop-Location 
 git worktree remove --force $wt; git worktree prune
 ```
 Expected: one identity only; `check:denylist OK` with the main checkout's private rules counted (`main worktree N`).
-Note: `git log --all` also lists the app's local `refs/copilot/checkpoints/*`, which carry other identities; they are
-local only and never pushed. Check the history of the SHA, not `--all`.
+Note: `git log --all` also lists the app's local `refs/copilot/checkpoints/*`, which carry other identities (the app's
+own, and in one early checkpoint a work identity); they are local only and must never be pushed (explicit branches
+only, never `--mirror`). Check the history of the SHA, not `--all`, and every branch and tag:
+`git log --branches --tags --format='%an <%ae> | %cn <%ce>' | Sort-Object -Unique` (expected: QuocThai254 only).
 
 ### 3.2 Clean snapshot, install, verify
 ```powershell
@@ -149,6 +151,8 @@ Run the controls of pending tests with `QA_STRICT=1`. Controls so far:
 | NC-42 | the stored-pick guard accepts any outfit id (`src/app/outfit-override.ts`) | E-WRD-08 (the removed `ao-dai` shows instead of the morning hoodie) |
 | NC-43 | the guard reads a removed outfit as none but never clears it | E-WRD-08 (the stale pick stays stored) |
 | NC-44 | the product at fce629a (before the language wiring 8ae5c84 and the painting texts 37659a0) under the suite of the 8ae5c84 tip, `QA_STRICT=1` | E-LNG-02 (`lang="en"`), E-LNG-04 and E-LNG-09 (the saved language is ignored), E-LNG-05 toolbar ("Settings", "Wardrobe"), scene ("Quiet street in the morning") and in-app notification ("now") |
+| NC-45 | the product at 8ae5c84 (before 05's picker and strings, 792089f) under the final suite, `QA_STRICT=1` | E-LNG-03 (no "Tiếng Việt" in Settings), E-LNG-05 Settings, sleep diary and first-run dialog |
+| NC-46 | one Vietnamese Settings string back in English (`reminders: 'Reminders'`) | E-LNG-05 settings (the loanword allow-list does not hide it) |
 
 ### 3.5 Security review of new code paths
 `git diff --stat $prev $sha`, then read every changed file of `index.html`, `public/`, `src/`, `android/`,
