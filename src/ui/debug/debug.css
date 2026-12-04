@@ -1,0 +1,47 @@
+/* STUB written by session 01; owner: session 04. Web preview only. */
+
+.sr-debug {
+  position: absolute;
+  top: 52px;
+  left: 10px;
+  z-index: 40;
+  max-width: calc(100% - 20px);
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.9);
+  box-shadow: var(--sr-shadow-soft);
+  font-size: 12px;
+}
+
+.sr-debug summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sr-debug__time {
+  display: block;
+  margin: 6px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-debug__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.sr-debug__row button {
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--sr-pink-100);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.sr-debug__info {
+  margin: 0;
+  color: var(--sr-ink-soft);
+}

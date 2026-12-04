@@ -1,0 +1,200 @@
+/* STUB written by session 01; owner: session 02. Placeholder chibi styles. */
+
+.sr-char {
+  --sr-char-top: #9fae98;
+  --sr-char-bottom: #5b7db8;
+  --sr-char-skin: #f2c9a4;
+  --sr-char-hair: #2a201c;
+  --sr-char-eye: #2a201c;
+
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  cursor: pointer;
+}
+
+.sr-char__top {
+  fill: var(--sr-char-top);
+  stroke: rgb(74 59 71 / 0.18);
+  stroke-width: 3;
+}
+
+.sr-char__bottom {
+  fill: var(--sr-char-bottom);
+}
+
+.sr-char__skin {
+  fill: var(--sr-char-skin);
+}
+
+.sr-char__hair {
+  fill: var(--sr-char-hair);
+}
+
+.sr-char__eye {
+  fill: var(--sr-char-eye);
+}
+
+.sr-char__line {
+  fill: none;
+  stroke: var(--sr-char-eye);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.sr-char__blush {
+  fill: #ff9fb6;
+  opacity: 0.45;
+}
+
+.sr-char__shoe {
+  fill: #fbfbfb;
+  stroke: #d9cfd5;
+  stroke-width: 3;
+}
+
+.sr-char__glasses {
+  display: none;
+}
+
+.sr-char.has-glasses .sr-char__glasses {
+  display: inline;
+}
+
+.sr-char__glasses-rim {
+  fill: none;
+  stroke: #c3c8cf;
+  stroke-width: 2.5;
+}
+
+.sr-char__glasses-top {
+  fill: none;
+  stroke: #1d1d1f;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.sr-char__chef-hat {
+  display: none;
+  fill: #fff;
+  stroke: #e3dde1;
+  stroke-width: 3;
+}
+
+.sr-char[data-outfit='chef'] .sr-char__chef-hat {
+  display: inline;
+}
+
+/* Breathing idle. */
+.sr-char__torso {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: sr-char-breathe 3.2s ease-in-out infinite;
+}
+
+@keyframes sr-char-breathe {
+  50% {
+    transform: scaleY(1.03);
+  }
+}
+
+/* Pose-specific props and eyes. */
+.sr-char [data-prop],
+.sr-char__eyes-closed {
+  display: none;
+}
+
+.sr-char[data-pose='cook'] [data-prop='cook'],
+.sr-char[data-pose='sit-laptop'] [data-prop='sit-laptop'],
+.sr-char[data-pose='lie-sleep'] [data-prop='lie-sleep'],
+.sr-char[data-pose='sleepy'] .sr-char__eyes-closed,
+.sr-char[data-pose='lie-sleep'] .sr-char__eyes-closed {
+  display: inline;
+}
+
+.sr-char[data-pose='sleepy'] .sr-char__eyes-open,
+.sr-char[data-pose='lie-sleep'] .sr-char__eyes-open,
+.sr-char[data-pose='lie-sleep'] [data-zone='hand-left'],
+.sr-char[data-pose='lie-sleep'] [data-zone='hand-right'],
+.sr-char[data-pose='lie-sleep'] [data-zone='feet'],
+.sr-char[data-pose='sit-laptop'] [data-zone='feet'],
+.sr-char[data-pose='sit-laptop'] .sr-char__bottom {
+  display: none;
+}
+
+.sr-char__blanket {
+  fill: #f6c1d4;
+  stroke: #e9a3bd;
+  stroke-width: 4;
+}
+
+.sr-char__pillow {
+  fill: #fff;
+  stroke: #eadfe5;
+  stroke-width: 3;
+}
+
+.sr-char__laptop {
+  fill: #6c7a89;
+}
+
+.sr-char__laptop-base {
+  fill: #9aa7b4;
+}
+
+.sr-char__pot {
+  fill: #9aa5b1;
+}
+
+.sr-char__ladle {
+  stroke: #7b8794;
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.sr-char__z {
+  fill: #fff;
+  font-size: 30px;
+  font-weight: 700;
+  animation: sr-char-z 2.4s ease-in-out infinite;
+}
+
+.sr-char__z:nth-child(2) {
+  animation-delay: 0.8s;
+}
+
+.sr-char__z:nth-child(3) {
+  animation-delay: 1.6s;
+}
+
+@keyframes sr-char-z {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  40% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+}
+
+.sr-char.is-paused * {
+  animation-play-state: paused;
+}
+
+.sr-char.is-reduced-motion .sr-char__torso,
+.sr-char.is-reduced-motion .sr-char__z {
+  animation: none;
+}
+
+.sr-outfit-thumb {
+  display: block;
+  width: 56px;
+  height: 56px;
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Sleep Reminder",
+  "short_name": "Sleep Reminder",
+  "description": "A tiny offline companion: a chibi who follows the time of day and sends cute reminders.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff6f9",
+  "theme_color": "#ffe6ef",
+  "icons": []
+}

@@ -1,0 +1,73 @@
+/* STUB written by session 01; owner: session 03. One gradient per lighting. */
+
+.sr-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.sr-scene__bg {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #cfeeff, #fff1f6);
+  transition: opacity 0.6s ease;
+}
+
+.sr-scene[data-lighting='dark'] .sr-scene__bg {
+  background: linear-gradient(180deg, #1d2148, #3d3f78 70%, #5a4d86);
+}
+
+.sr-scene[data-lighting='morning'] .sr-scene__bg {
+  background: linear-gradient(180deg, #ffd9c2, #ffe9f0 60%, #fff6e8);
+}
+
+.sr-scene[data-lighting='day'] .sr-scene__bg {
+  background: linear-gradient(180deg, #bfe6ff, #e4f6ff 55%, #f2fff7);
+}
+
+.sr-scene[data-lighting='night'] .sr-scene__bg {
+  background: linear-gradient(180deg, #2c2357, #6b3b7a 65%, #c0577d);
+}
+
+.sr-scene[data-lighting='night-lamp'] .sr-scene__bg {
+  background: linear-gradient(180deg, #2f2740, #5c4256 60%, #b07a5a);
+}
+
+.sr-scene__floor {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 14%;
+  background: rgb(255 255 255 / 0.35);
+}
+
+.sr-scene__label,
+.sr-scene__clock {
+  position: absolute;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.72);
+  color: var(--sr-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sr-scene__label {
+  top: 14px;
+  left: 14px;
+}
+
+.sr-scene__clock {
+  top: 14px;
+  right: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The scene places the character (ARCHITECTURE §5.1); the SVG is 400 × 600. */
+.sr-scene__character {
+  position: absolute;
+  aspect-ratio: 2 / 3;
+  translate: -50% 0;
+}

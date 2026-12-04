@@ -1,0 +1,27 @@
+/* STUB written by session 01; owner: session 05. */
+
+.sr-diary__list {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-diary__list li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--sr-pink-100);
+  white-space: pre;
+}
+
+.sr-diary__empty {
+  color: var(--sr-ink-soft);
+}
+
+.sr-diary__clear {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--sr-pink-100);
+  cursor: pointer;
+}

@@ -1,0 +1,27 @@
+/* STUB written by session 01; owner: session 02. */
+
+.sr-wardrobe {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 10px;
+}
+
+.sr-wardrobe__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 96px;
+  padding: 8px 6px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: var(--sr-pink-50);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.sr-wardrobe__item[aria-pressed='true'] {
+  border-color: var(--sr-pink-400);
+  background: var(--sr-pink-100);
+}

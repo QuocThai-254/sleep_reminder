@@ -1,0 +1,38 @@
+/* Speech bubble (session 01). */
+
+.sr-bubble {
+  position: absolute;
+  top: 12%;
+  right: 0;
+  left: 0;
+  width: fit-content;
+  max-width: 82%;
+  margin-inline: auto;
+  padding: 12px 16px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--sr-shadow-soft);
+  color: var(--sr-ink);
+  font-size: 16px;
+  line-height: 1.4;
+  text-align: center;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.sr-overlay > .sr-bubble {
+  pointer-events: none;
+}
+
+/* Tail pointing down at the character. */
+.sr-bubble::after {
+  position: absolute;
+  bottom: -9px;
+  left: calc(50% - 10px);
+  width: 20px;
+  height: 20px;
+  border-radius: 0 0 6px;
+  background: #fff;
+  transform: rotate(45deg);
+  content: '';
+}

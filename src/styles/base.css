@@ -1,0 +1,60 @@
+/* Global tokens and resets (session 01). Pastel, cute, mobile-first; system fonts only. */
+
+:root {
+  --sr-font:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial, sans-serif;
+  --sr-ink: #4a3b47;
+  --sr-ink-soft: #85707e;
+  --sr-pink-50: #fff6f9;
+  --sr-pink-100: #ffe6ef;
+  --sr-pink-200: #ffd0e0;
+  --sr-pink-400: #f28fb1;
+  --sr-lilac-100: #efe8ff;
+  --sr-mint-100: #e2f7ef;
+  --sr-surface: rgb(255 255 255 / 0.94);
+  --sr-shadow: 0 12px 32px rgb(122 70 100 / 0.18);
+  --sr-shadow-soft: 0 4px 14px rgb(122 70 100 / 0.16);
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+  background: var(--sr-pink-50);
+  color: var(--sr-ink);
+  font-family: var(--sr-font);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+}
+
+button {
+  color: inherit;
+  font: inherit;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 3px solid var(--sr-pink-400);
+  outline-offset: 2px;
+}
