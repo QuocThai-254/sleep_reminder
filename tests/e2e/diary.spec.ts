@@ -9,7 +9,7 @@ import type { Locator, Page } from '@playwright/test';
 import type { ScreenEventType, SleepLogEntry } from '../../src/contracts/index.ts';
 import { TEST_IDS } from '../../src/contracts/index.ts';
 import { DAY, local, openApp } from './support/app';
-import { expect, knownDefect, test } from './support/fixtures';
+import { expect, test } from './support/fixtures';
 import { openDebugPanel } from './support/debug';
 import { AREA_HOOKS, DEBUG_HOOKS } from './support/hooks';
 import { openDatabaseAt, sameOriginPage } from './support/storage';
@@ -328,10 +328,6 @@ test.describe('sleep diary (AC7.x)', () => {
     page,
     context,
   }) => {
-    knownDefect(
-      'QA-011',
-      '05, storage: the read-only connection has no versionchange handler and blocks upgrades.',
-    );
     await openApp(page, { at: `${M}T09:00` });
     const newer = await sameOriginPage(context);
     expect(await openDatabaseAt(newer, 2)).toContain('success');
