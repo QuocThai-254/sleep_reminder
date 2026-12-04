@@ -54,11 +54,20 @@ npm run e2e                                          # Playwright on 127.0.0.1:4
 $env:E2E_PORT='4391'; npm run e2e                    # the same on another port when 4173 is busy
 ```
 Record passed / skipped (pending) / expected-to-fail counts and the ids of any failure. The server is always a fresh
-build of the snapshot; a busy port fails the run instead of reusing another checkout's server.
+build of the snapshot; a busy port fails the run instead of reusing another checkout's server. Also run the QA
+branch's suite over the snapshot (`git archive <tip> tests/e2e`, replacing the folder): the SHA's own copy of the suite
+may predate fixes it contains (a `knownDefect` test that now passes counts as unexpected). Before calling a failure a
+product defect, reproduce it (`--repeat-each` under the usual load) and look at what differs; a pixel comparison must
+wait until its region stops changing (images load lazily, transitions run) and carry a control that proves the
+screenshot would see the defect (E-LAY-08).
 Then:
 - `$env:QA_STRICT='1'; npx playwright test` — pending tests that now pass belong to merged features: enable them
   (remove `notLanded`) on the QA branch; known defects that now pass are fixed: remove `knownDefect`. Record both lists.
-- `$env:QA_PERF='1'; npx playwright test -g "@perf" --workers=1` — fps per scene (AC3.3) on an otherwise idle machine.
+- `$env:QA_PERF='1'; npx playwright test -g "@perf" --workers=1` — fps per scene (E-MOT-04, AC3.3) and the cold start
+  of the preview (E-MOT-06: median of 5 cold starts to a painted stage ≤ 2.5 s at 4× CPU throttling, AC9.2 proxy), on
+  an otherwise idle machine; note the CPU load when other work runs. On a busy machine fps is inconclusive (the same SHA
+  passed and failed all five scenes within minutes): record it as such and add load-independent work counts per scene
+  (layouts and style recalculations per second from CDP `Performance.getMetrics`).
 - Visual work: `$env:QA_SHOTS_DIR='<session files>\shots\<sha7>'; npx playwright test visual --workers=1` — screenshots
   for the owner and the supervisor (never inside the repository).
 
@@ -92,7 +101,7 @@ Run the controls of pending tests with `QA_STRICT=1`. Controls so far:
 | NC-12 | debug panel loaded in the Android build | E-BLD-01 |
 | NC-13 | debug URL parameters read in the Android build | E-BLD-02 |
 | NC-14 | toolbar buttons without a name | E-A11Y-01 |
-| NC-15 | only hops in the sleep scene (`src/core/interactions.ts`) | not caught yet: needs the `data-reaction` hook (E-INT-04) |
+| NC-15 | only hops in the sleep scene (`src/core/interactions.ts`) | E-INT-01 sleep ("reaction while asleep", with the `data-reaction` hook since 8532940) |
 | NC-16 | quiet period 10 min instead of 20 (`DEFAULT_SLEEP_DETECT_CONFIG`) | E-DIA-02 |
 | NC-17 | earliest sleep start 12:00 instead of 18:00 | E-DIA-02 (untouched since the afternoon) |
 | NC-18 | a new IndexedDB database on every start (nothing persists) | E-WRD-05, E-SET-04, E-DIA-05 |
@@ -112,6 +121,26 @@ Run the controls of pending tests with `QA_STRICT=1`. Controls so far:
 | NC-30 | special poses show `wardrobe-note` but a pick still applies (strict) | E-WRD-04 |
 | PC-03 | special poses show `wardrobe-note` and ignore picks (strict) | E-WRD-04 must pass |
 | — | QA-005 fix `.sr-sheet { z-index: 2 }` (positive) / no fix (negative) | E-LAY-08 passes / fails |
+| PC-04 | onboarding: the button is enabled before `focus()` (QA-007 fix, strict) | E-A11Y-07 must pass |
+| PC-05 | onboarding: Tab and Shift+Tab cycle through its buttons (QA-008 fix, strict) | E-A11Y-08 must pass |
+| PC-06 | diary value with `lang="vi"` (QA-009 fix, strict) | E-A11Y-09 must pass |
+| PC-07 | read-only connection closes on `versionchange` (QA-011 fix, strict) | E-DIA-08 must pass |
+| PC-08 | a saved `debugClock` offset is used only when it is a finite number (QA-012 fix, strict) | E-DBG-09 must pass |
+| PC-09 | a pick whose end `Date.parse` cannot read counts as ended (QA-012 fix, strict) | E-WRD-07 must pass |
+| NC-31 | the read-only fallback clears the diary | E-DIA-07 (nothing is deleted) |
+| NC-32 | the open app does not close its connection on `versionchange` | E-DIA-07 (the app gives way) |
+| NC-33 | no ambient layer (`.sr-fx` not displayed; the wall clock still ticks) | E-MOT-05, all six places |
+| NC-34 | ambient CSS animations paused | E-MOT-05 (five of six places; the sixth still moves through script-driven overlays) |
+| NC-35 | the `scene-clock` box (the painted face) moved 30 % left of the screen | E-LAY-02 at all three sizes (scene clock: left edge) |
+| PC-10 | `scene-clock` `datetime` as `YYYY-MM-DDTHH:MM` on 731ba3e (QA-013 fix, strict; landed as bc79997) | E-SCN-09 must pass |
+| NC-36 | the favicon link points to a missing file (the preview answers with its HTML page) | E-SMK-03 (content type) |
+| NC-37 | the 512 px manifest icon points to the 192 px file | E-SMK-03 (declared size) |
+| NC-38 | `--sr-z-bubble` 35: the bubble above the sheets again (QA-005) | E-LAY-08 (the bubble paints over the open sheet) |
+| NC-39 | `.sr-sheet` without its `z-index` | E-LAY-08 (the bubble paints over the open sheet) |
+| NC-40 | `swipeMaxMs` 150: the app sees the stamped 200 ms swipes as drags | E-INT-02, E-INT-04 |
+| PC-11 | `swipeMaxMs` 400 | E-INT-02 and E-INT-04 must pass (the app sees 200 ms, however busy the machine) |
+| NC-41 | the stage without `isolation: isolate` | E-LAY-09 (a scene layer paints over the toolbar); E-LAY-08 still passes: the bubble is not in the stage |
+| PC-12 | the painting revealed 1.5 s after its decode (a busy phone) | E-MOT-01 must pass; the previous E-MOT-01 (fixed 800 ms wait) failed it 5 of 5 |
 
 ### 3.5 Security review of new code paths
 `git diff --stat $prev $sha`, then read every changed file of `index.html`, `public/`, `src/`, `android/`,
@@ -130,6 +159,9 @@ Run the controls of pending tests with `QA_STRICT=1`. Controls so far:
   native code (no package names cross the bridge), release keystore only in GitHub Secrets.
 - Workflows: `permissions: contents: read` unless more is needed, no secrets in logs, GitHub-hosted runners only.
 - Debug panel and debug parameters absent from the Android build (E-BLD-01, E-BLD-02).
+- Logic, not only options: code that schedules, cancels or deletes (alarms, stored data) is traced at its edges: an item
+  due now or a little late, a run during another run, a value written by an older or newer version, an unreadable
+  stored value. (Validation #1 missed QA-006 by checking only the alarm options.)
 
 ### 3.6 Content, IP and privacy
 - Every new image or binary file is opened and looked at: art is original, generated from the owner-approved concept
@@ -142,12 +174,16 @@ Run the controls of pending tests with `QA_STRICT=1`. Controls so far:
 ### 3.7 IndexedDB upgrade safety (AGENTS §7, ARCHITECTURE §8)
 When the database version, a store or a stored field changes: the version is bumped; the migration is additive (no store
 or field with user data deleted or renamed); a unit test opens the previous version with data, upgrades and finds the
-data intact (U05-02); an older app opening the newer database keeps running read-only and deletes nothing. On a device:
-M-UPG-01 and M-UPG-02 (TEST_PLAN §6).
+data intact (U05-02); an older app opening the newer database keeps running read-only, deletes nothing and never blocks
+a later upgrade, and an open app gives way to an upgrade in another tab (E-DIA-07, E-DIA-08). On a device: M-UPG-01 and
+M-UPG-02 (TEST_PLAN §6).
 
 ### 3.8 Accessibility
-`a11y.spec.ts` results (E-A11Y-01…06) and the status of the known defects; keyboard walk-through of any new UI (Tab,
-Enter, Escape, visible focus); new controls have accessible names; Vietnamese text is marked `lang="vi"`.
+`a11y.spec.ts` results (E-A11Y-01…09) and the status of the known defects; keyboard walk-through of any new UI (Tab,
+Enter, Escape, visible focus), including dialogs not built on `createSheet` (focus on opening and after each step,
+nothing behind them reachable); new controls have accessible names; Vietnamese text is marked `lang="vi"`. For a scoped
+review, throwaway Playwright probes in the snapshot (never in the repository) print ARIA snapshots, target sizes, focus
+rings, text contrast and the 320 px reflow of each new view.
 
 ### 3.9 Cost and limits
 No paid service, account or sign-up; no analytics; code ≤ 150 KB gzip, each image ≤ 350 KB and all images ≤ 6 MB
@@ -190,7 +226,7 @@ TEST_PLAN §6 that the change touches (all of them before G3 and G4) and record 
 | Build and check:size | code <KB> gzip; images <count>, <MB>, largest <KB> |
 | npm run e2e | passed / pending / expected-to-fail; failures: |
 | QA_STRICT run | pending tests now passing: ; defects now fixed: |
-| Performance (@perf) | fps per scene |
+| Performance (@perf) | fps per scene; cold start (painted, settled) |
 | Negative controls | |
 | Security review (§3.5) | |
 | Content, IP, privacy (§3.6) | |

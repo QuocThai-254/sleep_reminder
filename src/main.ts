@@ -4,6 +4,8 @@
  */
 import './styles/base.css';
 import { parseDebugParams } from './app/params';
+import { readDebugClock } from './app/debug-clock';
+import { readOutfitOverride, wardrobeChoice } from './app/outfit-override';
 import { claimSettingsChanges } from './app/settings-events';
 import { generateInstallSeed, sceneChanged, setStageHooks } from './app/stage';
 import { createCharacter } from './character';
@@ -49,11 +51,12 @@ async function main(): Promise<void> {
   // 2. Clock; the web preview restores the saved debug time travel, then applies `&at=` and `&speed=`.
   const clock = createClock();
   if (debug) {
-    const saved = await storage.getSetting('debugClock');
+    // A saved travel this version cannot apply is read as none and cleared (QA-012).
+    const saved = await readDebugClock(storage, report);
     if (saved) {
       clock.reset();
       clock.travel(new Date(clock.now().getTime() + saved.offsetMs));
-      if (Number.isFinite(saved.speed) && saved.speed > 0) clock.setSpeed(saved.speed);
+      clock.setSpeed(saved.speed);
     }
     if (debug.at) clock.travel(debug.at);
     if (debug.speed !== null) clock.setSpeed(debug.speed);
@@ -79,7 +82,8 @@ async function main(): Promise<void> {
   // 4. Tick: scene, outfit, test hooks, due web notifications, plan refresh.
   let scene: SceneState | null = null;
   let shownOutfit: OutfitId | null = null;
-  let outfitOverride: OutfitOverride | null = (await storage.getSetting('outfitOverride')) ?? null;
+  // A pick saved by an older version may name an outfit that no longer exists: read as none, cleared.
+  let outfitOverride: OutfitOverride | null = await readOutfitOverride(storage, report);
   let planSyncedAt = Number.NEGATIVE_INFINITY;
   let planSyncRunning = false;
 
@@ -133,10 +137,9 @@ async function main(): Promise<void> {
   // the event, then re-read the outfit pick or re-sync the notification plan.
   claimSettingsChanges(window, {
     outfitOverride() {
-      storage
-        .getSetting('outfitOverride')
+      readOutfitOverride(storage, report)
         .then((saved) => {
-          outfitOverride = saved ?? null;
+          outfitOverride = saved;
           tick();
         })
         .catch(report);
@@ -147,7 +150,7 @@ async function main(): Promise<void> {
     },
   });
   const wardrobe = createWardrobe(shell.overlay, {
-    current: () => outfitOverride?.outfit ?? 'auto',
+    current: () => wardrobeChoice(outfitOverride),
     onPick(choice) {
       outfitOverride =
         choice === 'auto' || !scene ? null : { outfit: choice, until: scene.end.toISOString() };

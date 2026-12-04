@@ -28,4 +28,59 @@ test.describe('smoke', () => {
     await expect(bubble(page)).toBeVisible();
     await expect(bubble(page)).toHaveText(FIXED_LINES.evening);
   });
+
+  test('E-SMK-03 the favicon, the home-screen icon and the manifest icons are PNGs of their size', async ({
+    page,
+  }) => {
+    await openApp(page);
+    const icons = await page.evaluate(async () => {
+      const found: { what: string; url: string; sizes: string | null }[] = [];
+      for (const link of document.querySelectorAll<HTMLLinkElement>(
+        'link[rel~="icon"], link[rel="apple-touch-icon"]',
+      )) {
+        found.push({
+          what: `<link rel="${link.rel}">`,
+          url: link.href,
+          sizes: link.sizes.value || null,
+        });
+      }
+      const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+      if (manifest) {
+        const parsed = (await (await fetch(manifest.href)).json()) as {
+          icons?: { src: string; sizes?: string; purpose?: string }[];
+        };
+        for (const icon of parsed.icons ?? []) {
+          found.push({
+            what: `manifest icon (${icon.purpose ?? 'any'})`,
+            url: new URL(icon.src, manifest.href).href,
+            sizes: icon.sizes ?? null,
+          });
+        }
+      }
+      return found;
+    });
+    const kinds = icons.map(({ what }) => what);
+    expect(kinds, 'a favicon').toContain('<link rel="icon">');
+    expect(kinds, 'a home-screen icon').toContain('<link rel="apple-touch-icon">');
+    expect(
+      kinds.filter((what) => what.startsWith('manifest')).length,
+      'manifest icons',
+    ).toBeGreaterThan(0);
+    for (const { what, url, sizes } of icons) {
+      const response = await page.request.get(url);
+      expect(response.status(), `${what} ${url}`).toBe(200);
+      expect(response.headers()['content-type'], `${what}: content type`).toMatch(/^image\/png\b/);
+      const body = await response.body();
+      expect(body.subarray(0, 8).toString('hex'), `${what}: PNG signature`).toBe(
+        '89504e470d0a1a0a',
+      );
+      if (sizes) {
+        const [width, height] = sizes.split('x').map(Number);
+        expect([body.readUInt32BE(16), body.readUInt32BE(20)], `${what}: size ${sizes}`).toEqual([
+          width,
+          height,
+        ]);
+      }
+    }
+  });
 });
