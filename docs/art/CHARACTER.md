@@ -116,9 +116,11 @@ anchors and six zones, that every pose × outfit resolves, and that patches lie 
 ## How the code uses the art
 
 - `src/character/controller.ts` stacks the sprites as SVG `<image>` layers inside the root
-  `<svg data-testid="character">`, wrapped in an HTML rig (`.sr-char-rig`) that carries the idle body
-  motion and the looping idle overlays. A sprite is decoded (`HTMLImageElement.decode`) before it shows,
-  so swaps never flicker; the hit-zone polygons (`data-zone`) come from the metadata at once.
+  `<svg data-testid="character">`. The SVG sits in an HTML wrapper, the body (`.sr-char-body`), which
+  carries the idle body motion; the body and the looping idle overlays sit side by side in the rig
+  (`.sr-char-rig`), which mirrors the pose, motion and pause state for CSS. A sprite is decoded
+  (`HTMLImageElement.decode`) before it shows, so swaps never flicker; the hit-zone polygons
+  (`data-zone`) come from the metadata at once.
 - Loading (AC9.2): nothing loads before the first `setPose`/`setOutfit`, and a cold start decodes
   only the sprite on screen (`fetchpriority="high"`). After its first frame is painted, the rest of
   that pose and outfit (`warmUpList`: idle frames and patches first, then the hero reactions) and
@@ -131,22 +133,24 @@ anchors and six zones, that every pose × outfit resolves, and that patches lie 
   `sr:character-shown`, for startup measurements on a device
   (`performance.getEntriesByName('sr:character-shown')[0].startTime`).
 - Idle per pose: breathing and a small sway (CSS `scale`/`rotate`, stepped in sub-pixel increments)
-  on the HTML rig, not on the SVG: Chrome cannot composite `scale`/`rotate` on an SVG element, and a
-  main-thread animation there draws a main frame on every vsync. Pausing removes the rig's animation
-  (it starts again at rest): a paused transform animation would keep the rig on a layer that the
+  on the HTML body, not on the SVG: Chrome cannot composite `scale`/`rotate` on an SVG element, and a
+  main-thread animation there draws a main frame on every vsync. Pausing removes the body's animation
+  (it starts again at rest): a paused transform animation would keep the body on a layer that the
   browser draws again at a new scale a moment later, so the hidden app would still change.
   Blinks and glances (patches); drowsy yawns, stretches and dozes; stirring (base/stir frames) with
   steam; typing bursts (patch); floating z's. The steam and the z's loop for minutes, so they are HTML
   boxes over the SVG (`.sr-char-ambient`, placed in % of the viewBox) that animate only `transform`
   and `opacity`: an animated SVG child costs a layout on every frame the page draws (60 layouts/s in
-  the sleep and cook scenes before; 1/s now).
+  the sleep and cook scenes before; 1/s now). They stay outside the body: inside a scaled box, even a
+  static one, they made every frame expensive to draw in the dark bedroom (QA-016: sleep at 4× CPU
+  throttling with the e2e trace on fell to a median of 50–54 fps; 58–60 with the overlays outside).
 - Reactions (`src/character/reactions.ts`): every reaction lasts at most 2.5 s, can be interrupted
   and marks the root with `data-reaction`. Whole-figure hero variants show when they are decoded;
   otherwise a generic version uses figure motion, patches and vector overlays (`src/character/fx.ts`:
   sparkles, hearts, blush, puffed cheeks, sweat, "!", dizzy stars and swirl eyes, notes, anger mark,
   puffs, speed lines, burst, dust, z's, mumble bubble, steam, milk tea, pillow).
 - Reduced motion: no idle body motion, a quarter of the reaction movement, overlays fade in place.
-- Paused (app hidden): every CSS animation pauses (the rig's breathing is removed), idle timers and
+- Paused (app hidden): every CSS animation pauses (the body's breathing is removed), idle timers and
   the idle overlays stop, a running reaction ends.
 
 ## Regenerating or adding sprites

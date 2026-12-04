@@ -204,10 +204,16 @@ describe('character controller', () => {
 
   it("loops the z's and the pot steam as HTML boxes next to the SVG, at their anchors", async () => {
     const c = await mount('lie-sleep');
-    const rig = c.element.parentElement;
+    const rig = c.element.closest<HTMLElement>('.sr-char-rig');
     if (!rig) throw new Error('no rig');
     expect(host.children).toHaveLength(1);
     expect(host.firstElementChild).toBe(rig);
+    // The body (the SVG's wrapper) carries the idle motion: nothing that loops may sit inside it, as
+    // overlays under a scaled box make every frame expensive to draw (QA-016).
+    const body = c.element.parentElement;
+    expect(body?.className).toBe('sr-char-body');
+    expect(body?.parentElement).toBe(rig);
+    expect(rig.querySelector('.sr-char-ambient')?.parentElement).toBe(rig);
     const percent = (value: string): number => Number.parseFloat(value);
     const zs = [...rig.querySelectorAll<HTMLElement>('.sr-char-ambient__z')];
     expect(zs).toHaveLength(3);
@@ -219,9 +225,11 @@ describe('character controller', () => {
     expect(percent(zs[0]!.style.width)).toBeCloseTo(6, 2);
     expect(percent(zs[0]!.style.height)).toBeCloseTo(4, 2);
     expect(zs.map((z) => z.style.getPropertyValue('--sr-char-i'))).toEqual(['0', '1', '2']);
-    // Nothing loops inside the SVG: an animated SVG child costs a layout on every drawn frame.
+    // Nothing loops inside the SVG (an animated SVG child costs a layout on every drawn frame) or
+    // inside the moving body.
     const looping = '.sr-char__z, .sr-char__steam, .sr-char-ambient__z, .sr-char-ambient__steam';
     expect(c.element.querySelector(looping)).toBeNull();
+    expect(body?.querySelector(looping)).toBeNull();
     expect(rig.querySelector('.sr-char-ambient')?.getAttribute('aria-hidden')).toBe('true');
 
     c.setPose('cook');
@@ -229,6 +237,7 @@ describe('character controller', () => {
     expect(rig.querySelectorAll('.sr-char-ambient__z')).toHaveLength(0);
     const steam = [...rig.querySelectorAll<HTMLElement>('.sr-char-ambient__steam')];
     expect(steam).toHaveLength(3);
+    expect(body?.querySelector(looping)).toBeNull();
     // A 20 × 60 unit box with the anchor 6 units above the pot, 54 units below the box top.
     const pot = baseSprite('cook', 'chef').anchors.pot;
     if (!pot) throw new Error('no pot anchor');
@@ -242,7 +251,7 @@ describe('character controller', () => {
 
   it('mirrors the pose, the motion setting and the pause on the rig, and removes it on destroy', async () => {
     const c = await mount('sleepy', OUTFITS[0]!.id, true);
-    const rig = c.element.parentElement;
+    const rig = c.element.closest<HTMLElement>('.sr-char-rig');
     if (!rig) throw new Error('no rig');
     expect(rig.className).toBe('sr-char-rig');
     expect(rig.dataset.motion).toBe('reduced');
