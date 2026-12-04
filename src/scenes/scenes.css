@@ -1,9 +1,12 @@
-/* STUB written by session 01; owner: session 03. One gradient per lighting. */
+/* STUB written by session 01; owner: session 03. One gradient per lighting.
+   The stage is not always 9:16: on phones it fills the screen (narrower and taller than 9:16), so
+   sizes use the scene's own box (container units) and UI keeps clear of notches (--sr-safe-*). */
 
 .sr-scene {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  container-type: size;
 }
 
 .sr-scene__bg {
@@ -55,13 +58,13 @@
 }
 
 .sr-scene__label {
-  top: 14px;
-  left: 14px;
+  top: calc(14px + var(--sr-safe-top, 0px));
+  left: calc(14px + var(--sr-safe-left, 0px));
 }
 
 .sr-scene__clock {
-  top: 14px;
-  right: 14px;
+  top: calc(14px + var(--sr-safe-top, 0px));
+  right: calc(14px + var(--sr-safe-right, 0px));
   font-variant-numeric: tabular-nums;
 }
 

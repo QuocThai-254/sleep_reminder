@@ -1,23 +1,25 @@
-/* App shell (session 01): letterboxed 9:16 stage, toolbar, overlay layer and bottom sheets. */
+/* App shell (session 01).
+   Stage geometry: on viewports narrower than 9:16 (phones) the stage fills the whole viewport edge to
+   edge and the UI keeps clear of notches with the --sr-safe-* insets (base.css). On wider viewports
+   (tablet, desktop) the stage is a centred, full-height 9:16 column with pastel bars beside it. */
 
 .sr-shell {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-    env(safe-area-inset-left);
+  display: flex;
+  justify-content: center;
   background:
     radial-gradient(circle at 15% 10%, var(--sr-lilac-100), transparent 55%),
     radial-gradient(circle at 85% 90%, var(--sr-mint-100), transparent 50%), var(--sr-pink-50);
   container-type: size;
 }
 
-/* The largest 9:16 box that fits the safe area. */
 .sr-frame {
   position: relative;
-  width: min(100cqw, 100cqh * 9 / 16);
-  height: min(100cqh, 100cqw * 16 / 9);
+  width: 100%;
+  max-width: calc(100vh * 9 / 16);
+  max-width: calc(100cqh * 9 / 16);
+  height: 100%;
   overflow: hidden;
   background: var(--sr-pink-100);
   touch-action: manipulation;
@@ -26,14 +28,12 @@
   -webkit-touch-callout: none;
 }
 
-@media (min-width: 600px) {
-  .sr-shell {
-    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
-      max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
-  }
-
+/* Wider than 9:16: the column never touches the left or right edge of the viewport. */
+@container (min-aspect-ratio: 9 / 16) {
   .sr-frame {
-    border-radius: 28px;
+    --sr-safe-right: 0px;
+    --sr-safe-left: 0px;
+
     box-shadow: var(--sr-shadow);
   }
 }
@@ -46,8 +46,8 @@
 
 .sr-toolbar {
   position: absolute;
-  right: 12px;
-  bottom: 12px;
+  right: calc(12px + var(--sr-safe-right));
+  bottom: calc(12px + var(--sr-safe-bottom));
   z-index: 10;
   display: flex;
   gap: 10px;
@@ -112,7 +112,8 @@
   position: relative;
   max-height: 80%;
   overflow: auto;
-  padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+  padding: 12px calc(16px + var(--sr-safe-right)) calc(16px + var(--sr-safe-bottom))
+    calc(16px + var(--sr-safe-left));
   border-radius: 24px 24px 0 0;
   background: var(--sr-surface);
   box-shadow: var(--sr-shadow);

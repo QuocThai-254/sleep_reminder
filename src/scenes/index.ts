@@ -31,6 +31,8 @@ const POSE_SLOTS: Partial<Record<PoseId, SlotBox>> = {
 };
 /** Per-location overrides of the pose slots. */
 const LOCATION_SLOTS: Partial<Record<LocationId, Partial<Record<PoseId, SlotBox>>>> = {};
+/** Widest character box, in % of the stage width. */
+const MAX_SLOT_WIDTH = 92;
 
 const pad2 = (n: number): string => String(n).padStart(2, '0');
 
@@ -84,7 +86,10 @@ export function createSceneView(
         LOCATION_SLOTS[state.location]?.[state.pose] ?? POSE_SLOTS[state.pose] ?? DEFAULT_SLOT;
       characterSlot.style.left = `${box.left}%`;
       characterSlot.style.bottom = `${box.bottom}%`;
+      // Height in % of the stage, capped so that the 2:3 box never gets wider than 92 % of the stage
+      // on tall, narrow phones. The plain percentage stays when container units are unsupported.
       characterSlot.style.height = `${box.height}%`;
+      characterSlot.style.height = `min(${box.height}%, ${MAX_SLOT_WIDTH * 1.5}cqw)`;
       renderClock();
     },
     setPaused(paused) {

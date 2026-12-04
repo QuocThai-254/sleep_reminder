@@ -2,7 +2,7 @@
 
 .sr-bubble {
   position: absolute;
-  top: 12%;
+  top: calc(12% + var(--sr-safe-top));
   right: 0;
   left: 0;
   width: fit-content;

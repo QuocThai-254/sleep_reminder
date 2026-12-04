@@ -15,6 +15,13 @@
   --sr-shadow: 0 12px 32px rgb(122 70 100 / 0.18);
   --sr-shadow-soft: 0 4px 14px rgb(122 70 100 / 0.16);
 
+  /* Insets that keep UI clear of notches and system bars while the stage runs edge to edge.
+     The shell sets left and right to 0 when the stage is a centred column (shell.css). */
+  --sr-safe-top: env(safe-area-inset-top, 0px);
+  --sr-safe-right: env(safe-area-inset-right, 0px);
+  --sr-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --sr-safe-left: env(safe-area-inset-left, 0px);
+
   color-scheme: light;
 }
 
@@ -40,9 +47,14 @@ body {
   overscroll-behavior: none;
 }
 
+/* The whole visible viewport: 100vw × 100dvh (100vh where dvh is unsupported). */
 #app {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
 }
 
 button {
