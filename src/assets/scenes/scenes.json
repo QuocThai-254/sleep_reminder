@@ -1,0 +1,325 @@
+{
+  "version": 1,
+  "image": { "width": 1024, "height": 1536 },
+  "safeArea": { "x0": 0.179, "x1": 0.821 },
+  "backgrounds": {
+    "bedroom-morning": {
+      "file": "bedroom-morning.webp",
+      "light": { "x": 0.505, "y": 0.37 },
+      "clock": { "x": 0.501, "y": 0.0794, "r": 0.0703, "ink": "#4a3226" },
+      "floor": { "x": 0.5, "y": 0.86, "scale": 0.55 },
+      "bed": {
+        "x0": 0.207,
+        "x1": 0.83,
+        "back": 0.533,
+        "edge": 0.614,
+        "sit": { "x": 0.53, "scale": 0.5 },
+        "lie": { "left": 0.215, "scale": 0.6 }
+      },
+      "fx": [
+        { "kind": "glow", "x": 0.505, "y": 0.37, "r": 0.16, "tone": "sun", "mode": "pulse" },
+        {
+          "kind": "beam",
+          "x": 0.505,
+          "y": 0.27,
+          "angle": -2,
+          "spread": 30,
+          "h": 0.66,
+          "tone": "sun"
+        },
+        {
+          "kind": "beam",
+          "x": 0.53,
+          "y": 0.29,
+          "angle": 12,
+          "spread": 10,
+          "h": 0.56,
+          "tone": "sun",
+          "delay": 3
+        },
+        { "kind": "motes", "x": 0.33, "y": 0.36, "w": 0.36, "h": 0.42, "n": 10, "tone": "sun" }
+      ]
+    },
+    "bedroom-night-lamp": {
+      "file": "bedroom-night-lamp.webp",
+      "light": { "x": 0.12, "y": 0.555 },
+      "clock": { "x": 0.5, "y": 0.0794, "r": 0.0693, "ink": "#3b2418" },
+      "floor": { "x": 0.5, "y": 0.86, "scale": 0.55 },
+      "bed": {
+        "x0": 0.207,
+        "x1": 0.83,
+        "back": 0.533,
+        "edge": 0.617,
+        "sit": { "x": 0.53, "scale": 0.5 },
+        "lie": { "left": 0.215, "scale": 0.6 }
+      },
+      "fx": [
+        {
+          "kind": "glow",
+          "x": 0.16,
+          "y": 0.6,
+          "r": 0.5,
+          "tone": "warm",
+          "mode": "flicker",
+          "opacity": 0.45
+        },
+        { "kind": "glow", "x": 0.12, "y": 0.555, "r": 0.14, "tone": "warm", "mode": "flicker" },
+        {
+          "kind": "glow",
+          "x": 0.95,
+          "y": 0.41,
+          "r": 0.09,
+          "tone": "warm",
+          "mode": "flicker",
+          "delay": 1.3
+        },
+        { "kind": "stars", "x": 0.448, "y": 0.28, "w": 0.12, "h": 0.09, "n": 4 },
+        {
+          "kind": "bulbs",
+          "r": 0.022,
+          "tone": "amber",
+          "points": [
+            { "x": 0.2048, "y": 0.2019 },
+            { "x": 0.2766, "y": 0.2217 },
+            { "x": 0.3125, "y": 0.2163 },
+            { "x": 0.3401, "y": 0.2076 },
+            { "x": 0.3918, "y": 0.2186 },
+            { "x": 0.4538, "y": 0.2079 },
+            { "x": 0.5028, "y": 0.2176 },
+            { "x": 0.5554, "y": 0.214 },
+            { "x": 0.6061, "y": 0.2126 },
+            { "x": 0.64, "y": 0.2138 },
+            { "x": 0.6626, "y": 0.2083 },
+            { "x": 0.7336, "y": 0.2217 },
+            { "x": 0.7972, "y": 0.2143 }
+          ]
+        }
+      ]
+    },
+    "bedroom-dark": {
+      "file": "bedroom-dark.webp",
+      "light": { "x": 0.5465, "y": 0.3042 },
+      "clock": { "x": 0.499, "y": 0.0794, "r": 0.0703, "ink": "#e6ecff" },
+      "floor": { "x": 0.5, "y": 0.86, "scale": 0.55 },
+      "bed": {
+        "x0": 0.207,
+        "x1": 0.83,
+        "back": 0.533,
+        "edge": 0.614,
+        "sit": { "x": 0.53, "scale": 0.5 },
+        "lie": { "left": 0.215, "scale": 0.6 }
+      },
+      "fx": [
+        { "kind": "glow", "x": 0.5465, "y": 0.3042, "r": 0.07, "tone": "moon", "mode": "pulse" },
+        { "kind": "stars", "x": 0.448, "y": 0.28, "w": 0.12, "h": 0.1, "n": 6 },
+        {
+          "kind": "beam",
+          "x": 0.51,
+          "y": 0.28,
+          "angle": 2,
+          "spread": 32,
+          "h": 0.64,
+          "tone": "moon"
+        }
+      ]
+    },
+    "street-morning": {
+      "file": "street-morning.webp",
+      "light": { "x": 0.075, "y": 0.03 },
+      "clock": { "x": 0.7246, "y": 0.3685, "r": 0.0469, "ink": "#4a3226" },
+      "floor": { "x": 0.47, "y": 0.885, "scale": 0.58 },
+      "fx": [
+        { "kind": "glow", "x": 0.075, "y": 0.03, "r": 0.28, "tone": "sun", "mode": "pulse" },
+        {
+          "kind": "beam",
+          "x": 0.075,
+          "y": 0.03,
+          "angle": 34,
+          "spread": 14,
+          "h": 0.85,
+          "tone": "sun"
+        },
+        {
+          "kind": "beam",
+          "x": 0.075,
+          "y": 0.03,
+          "angle": 20,
+          "spread": 8,
+          "h": 0.7,
+          "tone": "sun",
+          "delay": 4
+        },
+        { "kind": "petals", "x": 0.42, "y": 0.0, "w": 0.5, "h": 0.8, "n": 7 },
+        { "kind": "motes", "x": 0.22, "y": 0.3, "w": 0.45, "h": 0.45, "n": 8, "tone": "sun" },
+        { "kind": "birds", "x": 0.2, "y": 0.14, "w": 0.6, "h": 0.08, "n": 3 },
+        {
+          "kind": "cyclist",
+          "x": 0.1,
+          "y": 0.54,
+          "w": 0.22,
+          "h": 0.24,
+          "points": [
+            { "x": 0.165, "y": 0.74 },
+            { "x": 0.292, "y": 0.643 }
+          ],
+          "size": 0.17,
+          "file": "cyclist.webp",
+          "delay": 30
+        }
+      ]
+    },
+    "office": {
+      "file": "office.webp",
+      "light": { "x": 0.2, "y": 0.12 },
+      "clock": { "x": 0.501, "y": 0.1426, "r": 0.0781, "ink": "#4a3226" },
+      "floor": { "x": 0.5, "y": 0.87, "scale": 0.56 },
+      "fx": [
+        { "kind": "clouds", "x": 0.075, "y": 0.04, "w": 0.26, "h": 0.2, "n": 2 },
+        { "kind": "clouds", "x": 0.645, "y": 0.04, "w": 0.31, "h": 0.2, "n": 2, "delay": 20 },
+        { "kind": "screen", "x": 0.02, "y": 0.342, "w": 0.2, "h": 0.074 },
+        { "kind": "screen", "x": 0.76, "y": 0.338, "w": 0.14, "h": 0.06, "delay": 2 },
+        { "kind": "glow", "x": 0.129, "y": 0.114, "r": 0.07, "tone": "white", "mode": "pulse" },
+        {
+          "kind": "glow",
+          "x": 0.88,
+          "y": 0.114,
+          "r": 0.07,
+          "tone": "white",
+          "mode": "pulse",
+          "delay": 2
+        },
+        {
+          "kind": "beam",
+          "x": 0.2,
+          "y": 0.02,
+          "angle": 14,
+          "spread": 22,
+          "h": 0.75,
+          "tone": "sun"
+        },
+        {
+          "kind": "beam",
+          "x": 0.8,
+          "y": 0.02,
+          "angle": -14,
+          "spread": 22,
+          "h": 0.75,
+          "tone": "sun",
+          "delay": 5
+        },
+        { "kind": "steam", "x": 0.292, "y": 0.436, "w": 0.035, "h": 0.07 },
+        { "kind": "motes", "x": 0.3, "y": 0.35, "w": 0.4, "h": 0.4, "n": 8, "tone": "sun" }
+      ]
+    },
+    "cafe": {
+      "file": "cafe.webp",
+      "light": { "x": 0.05, "y": 0.2 },
+      "clock": { "x": 0.498, "y": 0.1315, "r": 0.0791, "ink": "#4a3226" },
+      "floor": { "x": 0.5, "y": 0.87, "scale": 0.56 },
+      "fx": [
+        { "kind": "glow", "x": 0.305, "y": 0.118, "r": 0.1, "tone": "warm", "mode": "pulse" },
+        {
+          "kind": "glow",
+          "x": 0.693,
+          "y": 0.118,
+          "r": 0.1,
+          "tone": "warm",
+          "mode": "pulse",
+          "delay": 2.5
+        },
+        {
+          "kind": "beam",
+          "x": 0.0,
+          "y": 0.05,
+          "angle": 38,
+          "spread": 16,
+          "h": 0.85,
+          "tone": "sun"
+        },
+        {
+          "kind": "beam",
+          "x": 0.02,
+          "y": 0.18,
+          "angle": 30,
+          "spread": 10,
+          "h": 0.6,
+          "tone": "sun",
+          "delay": 4
+        },
+        { "kind": "steam", "x": 0.445, "y": 0.302, "w": 0.05, "h": 0.08 },
+        { "kind": "steam", "x": 0.12, "y": 0.526, "w": 0.04, "h": 0.07, "delay": 1 },
+        { "kind": "steam", "x": 0.905, "y": 0.512, "w": 0.04, "h": 0.07, "delay": 2 },
+        { "kind": "motes", "x": 0.15, "y": 0.3, "w": 0.45, "h": 0.4, "n": 8, "tone": "sun" }
+      ]
+    },
+    "kitchen": {
+      "file": "kitchen.webp",
+      "light": { "x": 0.07, "y": 0.2 },
+      "clock": { "x": 0.5039, "y": 0.0866, "r": 0.0811, "ink": "#4a3226" },
+      "floor": { "x": 0.5, "y": 0.86, "scale": 0.56 },
+      "counter": { "y": 0.67708, "file": "kitchen-counter.webp" },
+      "fx": [
+        { "kind": "glow", "x": 0.455, "y": 0.29, "r": 0.06, "tone": "warm", "mode": "steady" },
+        { "kind": "glow", "x": 0.585, "y": 0.29, "r": 0.06, "tone": "warm", "mode": "steady" },
+        {
+          "kind": "beam",
+          "x": 0.06,
+          "y": 0.08,
+          "angle": 32,
+          "spread": 14,
+          "h": 0.6,
+          "tone": "sun"
+        },
+        { "kind": "motes", "x": 0.15, "y": 0.3, "w": 0.35, "h": 0.32, "n": 7, "tone": "sun" }
+      ]
+    },
+    "night-food-street": {
+      "file": "night-food-street.webp",
+      "light": { "x": 0.358, "y": 0.342 },
+      "clock": { "x": 0.6221, "y": 0.252, "r": 0.0537, "ink": "#3b2418" },
+      "floor": { "x": 0.47, "y": 0.87, "scale": 0.56 },
+      "fx": [
+        { "kind": "stars", "x": 0.03, "y": 0.04, "w": 0.22, "h": 0.18, "n": 6 },
+        { "kind": "glow", "x": 0.135, "y": 0.095, "r": 0.05, "tone": "moon", "mode": "pulse" },
+        { "kind": "glow", "x": 0.358, "y": 0.342, "r": 0.14, "tone": "warm", "mode": "flicker" },
+        {
+          "kind": "glow",
+          "x": 0.475,
+          "y": 0.255,
+          "r": 0.05,
+          "tone": "red",
+          "mode": "flicker",
+          "delay": 0.7
+        },
+        {
+          "kind": "glow",
+          "x": 0.775,
+          "y": 0.285,
+          "r": 0.05,
+          "tone": "red",
+          "mode": "flicker",
+          "delay": 1.9
+        },
+        {
+          "kind": "bulbs",
+          "r": 0.03,
+          "tone": "amber",
+          "points": [
+            { "x": 0.0096, "y": 0.2196 },
+            { "x": 0.0947, "y": 0.2128 },
+            { "x": 0.1954, "y": 0.2051 },
+            { "x": 0.314, "y": 0.1875 },
+            { "x": 0.4373, "y": 0.1684 },
+            { "x": 0.563, "y": 0.1497 },
+            { "x": 0.7299, "y": 0.129 },
+            { "x": 0.8087, "y": 0.1651 },
+            { "x": 0.939, "y": 0.0631 }
+          ]
+        },
+        { "kind": "steam", "x": 0.33, "y": 0.425, "w": 0.09, "h": 0.12 },
+        { "kind": "traffic", "x": 0.0, "y": 0.435, "w": 0.24, "h": 0.04, "n": 4 },
+        { "kind": "sweep", "x": 0.0, "y": 0.6, "w": 1.0, "h": 0.32 }
+      ]
+    }
+  }
+}
