@@ -9,8 +9,8 @@
   display: flex;
   justify-content: center;
   background:
-    radial-gradient(circle at 15% 10%, var(--sr-lilac-100), transparent 55%),
-    radial-gradient(circle at 85% 90%, var(--sr-mint-100), transparent 50%), var(--sr-pink-50);
+    radial-gradient(circle at 15% 10%, var(--sr-lavender-100), transparent 55%),
+    radial-gradient(circle at 85% 90%, var(--sr-mint-100), transparent 50%), var(--sr-color-bg);
   container-type: size;
 }
 
@@ -21,7 +21,7 @@
   max-width: calc(100cqh * 9 / 16);
   height: 100%;
   overflow: hidden;
-  background: var(--sr-pink-100);
+  background: var(--sr-cream-100);
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
@@ -34,7 +34,7 @@
     --sr-safe-right: 0px;
     --sr-safe-left: 0px;
 
-    box-shadow: var(--sr-shadow);
+    box-shadow: var(--sr-shadow-lg);
   }
 }
 
@@ -44,49 +44,96 @@
   overflow: hidden;
 }
 
+/* Toolbar: round pastel buttons with a white ring, bottom right. */
 .sr-toolbar {
   position: absolute;
-  right: calc(12px + var(--sr-safe-right));
-  bottom: calc(12px + var(--sr-safe-bottom));
-  z-index: 10;
+  right: calc(var(--sr-space-3) + var(--sr-safe-right));
+  bottom: calc(var(--sr-space-3) + var(--sr-safe-bottom));
+  z-index: var(--sr-z-toolbar);
   display: flex;
-  gap: 10px;
+  gap: var(--sr-space-3);
 }
 
 .sr-toolbar__button {
+  --sr-button-bg: var(--sr-pink-200);
+
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 54px;
+  height: 54px;
   padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--sr-surface);
-  color: var(--sr-ink);
-  box-shadow: var(--sr-shadow-soft);
+  border: 3px solid var(--sr-white);
+  border-radius: var(--sr-radius-pill);
+  background: var(--sr-button-bg);
+  color: var(--sr-color-outline);
+  box-shadow: var(--sr-shadow-md);
   cursor: pointer;
-  transition: transform 0.15s ease;
+  transition:
+    transform var(--sr-duration-fast) var(--sr-ease-out),
+    box-shadow var(--sr-duration-fast) var(--sr-ease-out);
+}
+
+.sr-toolbar__button--pink {
+  --sr-button-bg: var(--sr-pink-200);
+}
+
+.sr-toolbar__button--peach {
+  --sr-button-bg: var(--sr-peach-200);
+}
+
+.sr-toolbar__button--mint {
+  --sr-button-bg: var(--sr-mint-200);
+}
+
+.sr-toolbar__button--lavender {
+  --sr-button-bg: var(--sr-lavender-200);
+}
+
+@media (hover: hover) {
+  .sr-toolbar__button:hover {
+    box-shadow: var(--sr-shadow-lg);
+    transform: translateY(-2px);
+  }
 }
 
 .sr-toolbar__button:active {
   transform: scale(0.92);
 }
 
+.sr-toolbar__button .sr-icon {
+  width: 28px;
+  height: 28px;
+}
+
+/* Two-tone icons: pastel-filled shapes with the dark-brown outline of the art. */
 .sr-icon {
   width: 24px;
   height: 24px;
+}
+
+.sr-icon__body {
+  fill: var(--sr-white);
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+
+.sr-icon__line {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 1.7;
   stroke-linecap: round;
-  stroke-linejoin: round;
+}
+
+.sr-icon__accent {
+  fill: var(--sr-color-accent-strong);
 }
 
 /* Layer above the stage; only its interactive children receive pointer events. */
 .sr-overlay {
   position: absolute;
   inset: 0;
-  z-index: 20;
+  z-index: var(--sr-z-overlay);
   pointer-events: none;
 }
 
@@ -94,6 +141,7 @@
   pointer-events: auto;
 }
 
+/* Bottom sheet (wardrobe, settings, diary). */
 .sr-sheet {
   position: absolute;
   inset: 0;
@@ -105,43 +153,67 @@
 .sr-sheet__backdrop {
   position: absolute;
   inset: 0;
-  background: rgb(74 59 71 / 0.28);
+  background: var(--sr-color-backdrop);
 }
 
 .sr-sheet__panel {
   position: relative;
   max-height: 80%;
   overflow: auto;
-  padding: 12px calc(16px + var(--sr-safe-right)) calc(16px + var(--sr-safe-bottom))
-    calc(16px + var(--sr-safe-left));
-  border-radius: 24px 24px 0 0;
-  background: var(--sr-surface);
-  box-shadow: var(--sr-shadow);
-  animation: sr-sheet-in 0.22s ease-out;
+  padding: 22px calc(var(--sr-space-4) + var(--sr-safe-right))
+    calc(var(--sr-space-4) + var(--sr-safe-bottom)) calc(var(--sr-space-4) + var(--sr-safe-left));
+  border-radius: var(--sr-radius-xl) var(--sr-radius-xl) 0 0;
+  background: var(--sr-color-surface-solid);
+  box-shadow: var(--sr-shadow-lg);
+  animation: sr-sheet-in var(--sr-duration-base) var(--sr-ease-out);
+}
+
+/* Grab handle. */
+.sr-sheet__panel::before {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 40px;
+  height: 5px;
+  border-radius: var(--sr-radius-pill);
+  background: var(--sr-brown-400);
+  opacity: 0.45;
+  translate: -50% 0;
+  content: '';
 }
 
 .sr-sheet__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
+  gap: var(--sr-space-3);
+  margin-bottom: var(--sr-space-3);
 }
 
 .sr-sheet__title {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--sr-text-xl);
+  font-weight: var(--sr-font-weight-bold);
+  line-height: var(--sr-leading-tight);
 }
 
 .sr-sheet__close {
+  display: grid;
+  flex: none;
+  place-items: center;
   width: 40px;
   height: 40px;
+  padding: 0;
   border: 0;
-  border-radius: 50%;
-  background: var(--sr-pink-100);
-  font-size: 24px;
-  line-height: 1;
+  border-radius: var(--sr-radius-pill);
+  background: var(--sr-lavender-100);
+  color: var(--sr-color-outline);
   cursor: pointer;
+}
+
+.sr-sheet__close .sr-icon {
+  width: 20px;
+  height: 20px;
 }
 
 @keyframes sr-sheet-in {

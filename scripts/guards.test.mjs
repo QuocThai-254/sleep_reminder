@@ -1,9 +1,11 @@
 // @vitest-environment node
+import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
   DENYLIST_RULES,
   checkLockfile,
   checkNpmrc,
+  checkSizeBudgets,
   gitignoreMatcher,
   isKeystorePath,
   parseLocalRules,
@@ -125,15 +127,38 @@ describe('lockfile guard', () => {
   });
 });
 
-describe('size report', () => {
-  it('sums raw and gzip sizes', () => {
+describe('size budgets', () => {
+  const filled = (kb) => Buffer.alloc(Math.round(kb * 1024), 1);
+  const noise = (kb) => randomBytes(Math.round(kb * 1024));
+  const images = (count, kb, ext = 'webp') =>
+    Array.from({ length: count }, (_, i) => ({ path: `art/i${i}.${ext}`, bytes: filled(kb) }));
+
+  it('splits code (raw and gzip) from images (as stored)', () => {
     const report = sizeReport([
-      { path: 'b.js', bytes: Buffer.from('b'.repeat(1000)) },
-      { path: 'a.css', bytes: Buffer.from('a'.repeat(10)) },
+      { path: 'assets/b.js', bytes: filled(1) },
+      { path: 'assets/a.woff2', bytes: noise(2) },
+      { path: 'art/bg.webp', bytes: noise(3) },
+      { path: 'icon.svg', bytes: filled(1) },
     ]);
-    expect(report.rows.map((row) => row.path)).toEqual(['a.css', 'b.js']);
-    expect(report.raw).toBe(1010);
-    expect(report.gzip).toBe(report.rows[0].gzip + report.rows[1].gzip);
-    expect(report.rows[1].gzip).toBeLessThan(100);
+    expect(report.code.rows.map((row) => row.path)).toEqual(['assets/a.woff2', 'assets/b.js']);
+    expect(report.images.rows.map((row) => row.path)).toEqual(['art/bg.webp', 'icon.svg']);
+    expect(report.code.raw).toBe(3 * 1024);
+    expect(report.code.gzip).toBeGreaterThan(2 * 1024); // the font does not compress
+    expect(report.images.raw).toBe(4 * 1024);
+  });
+
+  it('allows 150 KB gzip of code, 350 KB per image and 6 MB of images', () => {
+    const fits = sizeReport([{ path: 'a.js', bytes: noise(149) }, ...images(17, 350)]);
+    expect(checkSizeBudgets(fits)).toEqual([]);
+    const over = sizeReport([
+      { path: 'a.js', bytes: noise(151) },
+      { path: 'big.webp', bytes: filled(351) },
+      ...images(17, 350, 'png'),
+    ]);
+    expect(checkSizeBudgets(over)).toEqual([
+      expect.stringMatching(/^code: 151\.\d\d KB gzip > 150 KB$/),
+      'big.webp: 351.00 KB > 350 KB per image',
+      'images: 6.15 MB > 6 MB in total',
+    ]);
   });
 });

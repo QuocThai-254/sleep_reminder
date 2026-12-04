@@ -13,7 +13,7 @@ describe('createShell', () => {
     expect(root.contains(stage)).toBe(true);
   });
 
-  it('adds labelled toolbar buttons', () => {
+  it('adds labelled pastel toolbar buttons', () => {
     const { toolbar } = createShell(document.createElement('div'));
     const onClick = vi.fn();
     const button = addToolbarButton(toolbar, {
@@ -22,10 +22,20 @@ describe('createShell', () => {
       icon: 'wardrobe',
       onClick,
     });
+    const tinted = addToolbarButton(toolbar, {
+      testId: 'settings-button',
+      label: 'Settings',
+      icon: 'settings',
+      tone: 'lavender',
+      onClick,
+    });
     button.click();
     expect(onClick).toHaveBeenCalledOnce();
     expect(button.getAttribute('aria-label')).toBe('Wardrobe');
     expect(button.dataset.testid).toBe('wardrobe-button');
+    expect(button.classList.contains('sr-toolbar__button--pink')).toBe(true);
+    expect(tinted.classList.contains('sr-toolbar__button--lavender')).toBe(true);
+    expect(tinted.querySelector('svg.sr-icon .sr-icon__body')).not.toBeNull();
   });
 });
 
