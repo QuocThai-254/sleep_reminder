@@ -3,7 +3,7 @@
 Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJECT.md` is traced here to unit tests
 (owned by the area that owns the code), end-to-end tests (owned by 06, `tests/e2e/`) and manual Android device checks
 (run by 06 with the owner's phone or an emulator). The validation procedure for each integration SHA is in
-`docs/qa/README.md`. Statuses are as of `main` 16fcc35 (2026-12-04).
+`docs/qa/README.md`. Statuses are as of `main` 06dd382 (2026-12-04).
 
 ## 1. Scope and levels
 
@@ -91,7 +91,7 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 | AC4.1 | six zones; tap, double, triple, long press ≥ 600 ms, four swipes, shake | U02-01 required (T23) | E-INT-01 (every visible zone), E-INT-02 (every gesture), E-INT-04 | M-UI-02 | taps active; gestures pending T23 |
 | AC4.2 | ≥ 12 reactions, each ≤ 2.5 s and interruptible, ≥ 3 lines each | U04-16, U04-17 exist (`content.test.ts`, `interactions.test.ts`: ≥ 12 base reactions while standing); U02-02 required (T23) | E-INT-03, E-INT-04 | M-UI-02 | E-INT-03 active; E-INT-04 pending T23 + hook |
 | AC4.3 | verbatim lines in evening, night-chill and sleep; asleep stays asleep | U04-03, U04-17 exist | E-INT-01, E-INT-02, E-SMK-02 | M-UI-02 | active (taps) |
-| AC4.4 | touch, mouse, pen; no zoom, scroll or selection; light haptic tick | U02-01 required | E-INT-05, E-INT-06, E-INT-07, E-INT-08 | M-UI-02 | active; E-INT-08 defect QA-001 |
+| AC4.4 | touch, mouse, pen; no zoom, scroll or selection; light haptic tick | U02-01 required | E-INT-05, E-INT-06, E-INT-07, E-INT-08 | M-UI-02 | active |
 
 ### F5 Wardrobe
 | AC | Checked | Unit (owner) | E2E | Device | Status |
@@ -128,7 +128,7 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 | AC9.1 | Capacitor project, name, package id, icon and splash | — | E-STA-04 | M-INS-01 | E-STA-04 active; icon and splash manual |
 | AC9.2 | APK ≤ 15 MB; cold start ≤ 2 s; fully offline | — | E-NET-03 (no internet needed) | M-APK-01, M-APK-02, M-PRV-02 | manual |
 | AC9.3 | CI debug APK on push to main; signed release APK on tags `v*` | — | QA procedure (workflow review) | M-REL-01 | blocked: Actions unavailable (billing, Q6) |
-| AC9.4 | only the listed permissions (plus VIBRATE, supervisor decision 2026-12-04); no INTERNET (ADR-006), no location or contacts | `src/platform/android/manifest.test.ts` pins the set (05, 3279e39, merging) | E-STA-03 (source manifest: requested permissions, explicit INTERNET removal) | M-PRV-01 (merged manifest of the APK) | active |
+| AC9.4 | only the listed permissions (plus VIBRATE, supervisor decision 2026-12-04); no INTERNET (ADR-006), no location or contacts | `src/platform/android/manifest.test.ts` pins the set (05, merged in 06dd382) | E-STA-03 (source manifest: requested permissions, explicit INTERNET removal) | M-PRV-01 (merged manifest of the APK) | active |
 
 ### F10 Onboarding and settings (Should)
 | AC | Checked | Unit (owner) | E2E | Device | Status |
@@ -235,7 +235,7 @@ Default set-up: fixed seed, 390 × 844 touch, `Asia/Ho_Chi_Minh`. "Opens at T" m
 | E-INT-05 | Evening: touch tap, mouse click and pen tap on the body | the line each time | active |
 | E-INT-06 | Evening: double and triple taps and 1 s long presses on body, face and background | no zoom, scroll or selection; same document; stage unmoved | active |
 | E-INT-07 | Evening: tap | `navigator.vibrate` called, ≤ 50 ms | active |
-| E-INT-08 | Evening: taps, long press and four swipes on body and face | `<html>` overscroll-behavior none/contain; no navigation, zoom or scroll | defect QA-001 |
+| E-INT-08 | Evening: taps, long press and four swipes on body and face | `<html>` overscroll-behavior none/contain; no navigation, zoom or scroll | active (QA-001 fixed in caa1986) |
 
 ### 5.4 Wardrobe (`wardrobe.spec.ts`)
 | Id | Steps | Expected | Status |
@@ -308,10 +308,10 @@ the app is reloaded at 2026-12-04 09:00, so `runSleepDiary` runs on start.
 |---|---|---|---|
 | E-A11Y-01 | Inspect the page and each sheet | `lang` set; main "Sleep Reminder"; nav "Actions" with Wardrobe and Settings; character `role=img` with a name; bubble `role=status`; sheets `role=dialog`, `aria-modal`, named, with a labelled close button | active |
 | E-A11Y-02 | Tab to each toolbar button; Enter; Escape | visible focus outline ≥ 2 px; focus moves into the dialog; Escape closes | active |
-| E-A11Y-03 | Open a sheet with the keyboard; Escape | focus returns to the opening button | defect QA-002 |
-| E-A11Y-04 | Open a sheet; Tab 16 times | focus stays inside the dialog | defect QA-003 |
+| E-A11Y-03 | Open a sheet with the keyboard; Escape | focus returns to the opening button | active (QA-002 fixed in 3537a6e) |
+| E-A11Y-04 | Open a sheet; Tab 16 times | focus stays inside the dialog | active (QA-003 fixed in d00123e) |
 | E-A11Y-05 | Measure every button in the toolbar and sheets | ≥ 24 × 24 px (WCAG 2.5.8); below 44 px is reported as an annotation | active |
-| E-A11Y-06 | Tap in the evening; show a toast | bubble and toast text inside an element with `lang="vi"` | defect QA-004 |
+| E-A11Y-06 | Tap in the evening; show a toast | bubble and toast text inside an element with `lang="vi"` | active (QA-004 fixed in fe20fe1) |
 
 ### 5.10 Motion (`motion.spec.ts`)
 | Id | Steps | Expected | Status |
@@ -397,17 +397,17 @@ Android version and APK SHA in the verdict file.
 
 ## 7. Known defects and open questions
 
-| Id | Area | Summary | Test |
-|---|---|---|---|
-| QA-001 | 01 (base.css), 02 (character) | A horizontal swipe on the character can trigger the browser's swipe-to-go-back and leave the app (3 of 6 serial runs). `overscroll-behavior: none` is set on `<body>`, but the root scroller uses the value of `<html>`; `touch-action: none` on the character also prevents it (0 of 6 each). The character needs `touch-action: none` anyway for pointer-based swipe recognition (T23). | E-INT-08 |
-| QA-002 | 01 (`createSheet`) | Closing a sheet loses the keyboard focus (WCAG 2.4.3). | E-A11Y-03 |
-| QA-003 | 01 (`createSheet`) | Tab leaves the modal sheet for the toolbar behind it (no focus containment). | E-A11Y-04 |
-| QA-004 | 01 (bubble, toast) | Vietnamese text inherits `lang="en"`; screen readers read it with an English voice (WCAG 3.1.2). | E-A11Y-06 |
-| QA-005 | 01 (bubble.css, shell.css) | The speech bubble paints over an open sheet and covers its title, close button and rows: `.sr-bubble` has `z-index: 1` (added in ca81977), `.sr-sheet` none. With `.sr-sheet { z-index: 2 }` the check passes (positive control). | E-LAY-08 |
+| Id | Area | Summary | Test | Status |
+|---|---|---|---|---|
+| QA-001 | 01 (base.css), 02 (character) | A horizontal swipe on the character can trigger the browser's swipe-to-go-back and leave the app (3 of 6 serial runs). `overscroll-behavior: none` is set on `<body>`, but the root scroller uses the value of `<html>`; `touch-action: none` on the character also prevents it (0 of 6 each). The character needs `touch-action: none` anyway for pointer-based swipe recognition (T23). | E-INT-08 | fixed in caa1986 (`<html>` overscroll); 6 of 6 serial runs pass |
+| QA-002 | 01 (`createSheet`) | Closing a sheet loses the keyboard focus (WCAG 2.4.3). | E-A11Y-03 | fixed in 3537a6e |
+| QA-003 | 01 (`createSheet`) | Tab leaves the modal sheet for the toolbar behind it (no focus containment). | E-A11Y-04 | fixed in d00123e |
+| QA-004 | 01 (bubble, toast) | Vietnamese text inherits `lang="en"`; screen readers read it with an English voice (WCAG 3.1.2). | E-A11Y-06 | fixed in fe20fe1 |
+| QA-005 | 01 (bubble.css, shell.css) | The speech bubble paints over an open sheet and covers its title, close button and rows: `.sr-bubble` has `z-index: 1` (added in ca81977), `.sr-sheet` none. With `.sr-sheet { z-index: 2 }` the check passes (positive control). | E-LAY-08 | open (01) |
 
-The fixes of QA-001…QA-004 are approved and in progress (01); QA-005 is reported with validation #1 (b51954a). The
-markers stay until the fixes merge; then the tests pass, Playwright reports "expected to fail", and QA removes the
-markers after a `QA_STRICT=1` run against the fix SHA.
+QA-001…QA-004 were confirmed fixed with `QA_STRICT=1` against `main` fe20fe1; their tests now run as normal tests. An
+open defect keeps its marker until the fix merges; then the test passes, Playwright reports "expected to fail", and QA
+removes the marker after a `QA_STRICT=1` run against the fix SHA.
 
 Open questions and risks (owner of the decision in brackets):
 - R-QA-4 [02, 04] The "stays asleep" part of AC4.3 and the reaction count of AC4.2 need the `data-reaction` hook (approved,
