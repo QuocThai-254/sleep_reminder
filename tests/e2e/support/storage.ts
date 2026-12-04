@@ -4,6 +4,7 @@
  * upgrade the way a newer app version in another tab would.
  */
 import type { BrowserContext, Page } from '@playwright/test';
+import type { SleepLogEntry } from '../../../src/contracts/index.ts';
 
 const DB_NAME = 'sleep-reminder';
 
@@ -36,6 +37,52 @@ export async function sameOriginPage(context: BrowserContext): Promise<Page> {
   const page = await context.newPage();
   await page.goto('./licenses/nunito-OFL.txt');
   return page;
+}
+
+/** The stored value of setting `key` (`undefined` when it is not stored). */
+export async function readSetting(page: Page, key: string): Promise<unknown> {
+  return page.evaluate(
+    ({ name, wanted }) =>
+      new Promise<unknown>((resolve, reject) => {
+        const request = indexedDB.open(name);
+        request.onerror = () => reject(request.error ?? new Error('open failed'));
+        request.onsuccess = () => {
+          const db = request.result;
+          const read = db.transaction('settings').objectStore('settings').get(wanted);
+          read.onsuccess = () => {
+            db.close();
+            resolve((read.result as { value?: unknown } | undefined)?.value);
+          };
+          read.onerror = () => reject(read.error ?? new Error('read failed'));
+        };
+      }),
+    { name: DB_NAME, wanted: key },
+  );
+}
+
+/** Writes rows straight into the `sleep_log` store (ARCHITECTURE §8). */
+export async function putSleepEntries(
+  page: Page,
+  entries: readonly SleepLogEntry[],
+): Promise<void> {
+  await page.evaluate(
+    ({ name, values }) =>
+      new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open(name);
+        request.onerror = () => reject(request.error ?? new Error('open failed'));
+        request.onsuccess = () => {
+          const db = request.result;
+          const tx = db.transaction('sleep_log', 'readwrite');
+          for (const value of values) tx.objectStore('sleep_log').put(value);
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error ?? new Error('write failed'));
+        };
+      }),
+    { name: DB_NAME, values: entries },
+  );
 }
 
 /**
