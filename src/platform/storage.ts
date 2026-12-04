@@ -171,7 +171,14 @@ export async function createStorage(now: () => Date, name: string = DB_NAME): Pr
       console.warn('Sleep Reminder: data saved by a newer app version; running read-only.');
       try {
         // Without a version, IndexedDB opens the existing database as it is (no upgrade).
-        return createReadOnlyStorage(await openDB<SleepReminderDB>(name));
+        const db: Database = await openDB<SleepReminderDB>(name, undefined, {
+          blocking() {
+            // An even newer version waits to upgrade (QA-011): let it. Reads then fall back to what
+            // this session wrote; a reload starts the newer app.
+            db.close();
+          },
+        });
+        return createReadOnlyStorage(db);
       } catch (readError) {
         console.warn('Sleep Reminder: cannot read the newer database.', readError);
       }
