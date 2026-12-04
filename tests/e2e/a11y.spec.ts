@@ -5,7 +5,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { TEST_IDS } from '../../src/contracts/index.ts';
 import { DAY, FIXED_LINES, bubble, character, openApp } from './support/app';
-import { expect, knownDefect, test } from './support/fixtures';
+import { expect, test } from './support/fixtures';
 import { Gestures, requireZonePoint } from './support/gestures';
 
 const SHEETS = [
@@ -77,7 +77,7 @@ test.describe('accessibility', () => {
   test('E-A11Y-03 closing a dialog returns the focus to the button that opened it', async ({
     page,
   }) => {
-    knownDefect('QA-002', '01, createSheet: the focus is lost when a sheet closes.');
+    // Regression guard for QA-002 (fixed in 3537a6e).
     await openApp(page, { at: `${DAY}T19:30` });
     for (const { button, sheet } of SHEETS) {
       const trigger = page.getByTestId(button);
@@ -91,7 +91,7 @@ test.describe('accessibility', () => {
   });
 
   test('E-A11Y-04 Tab stays inside an open dialog', async ({ page }) => {
-    knownDefect('QA-003', '01, createSheet: Tab leaves the modal sheet for the toolbar behind it.');
+    // Regression guard for QA-003 (fixed in d00123e).
     await openApp(page, { at: `${DAY}T19:30` });
     for (const { button, sheet } of SHEETS) {
       await page.getByTestId(button).click();
@@ -135,7 +135,7 @@ test.describe('accessibility', () => {
   test('E-A11Y-06 the Vietnamese lines and notifications are marked lang="vi"', async ({
     page,
   }) => {
-    knownDefect('QA-004', '01, bubble and toast: Vietnamese text inherits lang="en".');
+    // Regression guard for QA-004 (fixed in fe20fe1).
     await openApp(page, { at: `${DAY}T19:30` });
     const gestures = await Gestures.attach(page);
     await gestures.tap(await requireZonePoint(page, 'body'));
