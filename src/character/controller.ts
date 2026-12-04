@@ -3,9 +3,12 @@
  * the hit zones of the current sprite, idle loops per pose, reactions, gesture recognition and the
  * test hooks of §5.1 (`data-testid="character"`, `data-zone`, `data-reaction`).
  *
- * Motion: the idle breathing and sway are CSS animations of the root's `scale`/`rotate`, reactions are
- * Web Animations of its `transform` (both composited, origin at the feet); blinks, glances, typing and
- * stirring swap small patches or whole frames; overlays are small SVG shapes.
+ * Motion: the idle breathing and sway are CSS animations of `scale`/`rotate` on an HTML wrapper (the
+ * rig) around the SVG, reactions are Web Animations of the SVG's `transform` (both composited, origin
+ * at the feet); blinks, glances, typing and stirring swap small patches or whole frames; reaction
+ * overlays are small SVG shapes. The looping idle overlays (z's, steam) are HTML boxes next to the SVG:
+ * Chrome cannot composite `scale`/`rotate` on an SVG element, and an animated SVG child costs a
+ * layout on every frame the page draws.
  */
 import type {
   Appearance,
@@ -17,6 +20,7 @@ import type {
   ZoneId,
 } from '../contracts';
 import { CHARACTER_VIEWBOX, TEST_IDS, ZONE_IDS } from '../contracts';
+import { followLocale } from '../i18n';
 import { steam, svgEl, zGlyph } from './fx';
 import { createGestureRecognizer, createShakeDetector } from './gestures';
 import type { FxCue, ReactionStage } from './reactions';
@@ -32,6 +36,7 @@ import {
   variantOf,
   warmUpList,
 } from './sprites';
+import { t } from './strings';
 
 const DEFAULT_APPEARANCE: Appearance = {
   skin: '#f6d2b8',
@@ -48,6 +53,11 @@ const EYE_PATCHES = new Set(['blink', 'look-screen-left', 'look-screen-right']);
 const IDLE_TIMEOUT_MS = 2000;
 /** Performance mark set when the first sprite is on screen (startup measurements, AC9.2). */
 export const SHOWN_MARK = 'sr:character-shown';
+/** Box of each looping idle overlay in viewBox units, around its anchor at (0, 0). */
+const AMBIENT_BOX = {
+  z: [-12, -12, 24, 24],
+  steam: [-10, -54, 20, 60],
+} as const;
 
 const rand = (min: number, max: number): number => min + Math.random() * (max - min);
 
@@ -133,7 +143,6 @@ export function createCharacter(
   const reduced = opts.reducedMotion;
 
   const figure = svgEl('g', { class: 'sr-char__figure' });
-  const idleFx = svgEl('g', { class: 'sr-char__fx', 'aria-hidden': 'true' });
   const fxLayer = svgEl('g', { class: 'sr-char__fx', 'aria-hidden': 'true' });
   const zoneLayer = svgEl('g', { class: 'sr-char__zones' });
   const zones = new Map<ZoneId, SVGPolygonElement>(
@@ -150,18 +159,30 @@ export function createCharacter(
       viewBox: `0 0 ${CHARACTER_VIEWBOX.width} ${CHARACTER_VIEWBOX.height}`,
       preserveAspectRatio: 'xMidYMax meet',
       role: 'img',
-      'aria-label': 'Chibi character',
       'data-testid': TEST_IDS.character,
       'data-motion': reduced ? 'reduced' : 'full',
     },
-    [figure, idleFx, fxLayer, zoneLayer],
+    [figure, fxLayer, zoneLayer],
   );
+  const stopFollowingLocale = followLocale(() => root.setAttribute('aria-label', t('character')));
   root.style.setProperty('--sr-char-skin', look.skin);
   root.style.setProperty('--sr-char-hair', look.hairColor);
   root.style.setProperty('--sr-char-eye', look.eyeColor);
   // Also inline, so no stylesheet order can give touches on him back to the browser (QA-001).
   root.style.touchAction = 'none';
-  host.append(root);
+  // The looping idle overlays, in a box that matches the SVG's viewBox (`xMidYMax meet`).
+  const ambientBox = document.createElement('div');
+  ambientBox.className = 'sr-char-ambient__box';
+  const ambient = document.createElement('div');
+  ambient.className = 'sr-char-ambient';
+  ambient.setAttribute('aria-hidden', 'true');
+  ambient.append(ambientBox);
+  // The rig carries the idle body motion and mirrors the root's pose, motion and pause state for CSS.
+  const rig = document.createElement('div');
+  rig.className = 'sr-char-rig';
+  rig.dataset.motion = reduced ? 'reduced' : 'full';
+  rig.append(root, ambient);
+  host.append(rig);
 
   let destroyed = false;
   let paused = false;
@@ -368,19 +389,25 @@ export function createCharacter(
     const free = (): boolean => reaction === null && !paused;
     let busy = false;
 
-    const addIdleFx = (
-      node: SVGElement,
+    const addAmbient = (
+      kind: keyof typeof AMBIENT_BOX,
+      glyph: SVGElement,
       at: readonly [number, number],
-      className: string,
       index: number,
     ): void => {
-      const holder = svgEl('g', { transform: `translate(${at[0]} ${at[1]})` });
-      const inner = svgEl('g', { class: className });
-      inner.style.setProperty('--sr-char-i', String(index));
-      inner.append(node);
-      holder.append(inner);
-      idleFx.append(holder);
-      nodes.push(holder);
+      const [minX, minY, width, height] = AMBIENT_BOX[kind];
+      const pct = (units: number, of: number): string => `${((units / of) * 100).toFixed(3)}%`;
+      const { width: viewWidth, height: viewHeight } = CHARACTER_VIEWBOX;
+      const item = document.createElement('div');
+      item.className = `sr-char-ambient__${kind}`;
+      item.style.left = pct(at[0] + minX, viewWidth);
+      item.style.top = pct(at[1] + minY, viewHeight);
+      item.style.width = pct(width, viewWidth);
+      item.style.height = pct(height, viewHeight);
+      item.style.setProperty('--sr-char-i', String(index));
+      item.append(svgEl('svg', { viewBox: `${minX} ${minY} ${width} ${height}` }, [glyph]));
+      ambientBox.append(item);
+      nodes.push(item);
     };
     /** Undoes an idle visual unless a reaction took over meanwhile (it resets them itself). */
     const settle = (action: () => void): void => {
@@ -469,7 +496,7 @@ export function createCharacter(
       const pot = sprite.anchors.pot;
       if (pot) {
         [-24, 0, 24].forEach((dx, i) =>
-          addIdleFx(steam(1.25 + (i % 2) * 0.2), [pot[0] + dx, pot[1] - 6], 'sr-char__steam', i),
+          addAmbient('steam', steam(1.25 + (i % 2) * 0.2), [pot[0] + dx, pot[1] - 6], i),
         );
       }
       if (!reduced) {
@@ -510,12 +537,7 @@ export function createCharacter(
     if (sprite.pose === 'lie-sleep') {
       const head = sprite.anchors.headTop;
       [0, 1, 2].forEach((i) =>
-        addIdleFx(
-          zGlyph(0.8 + i * 0.22),
-          [head[0] + 40 + i * 16, head[1] + 8 - i * 20],
-          'sr-char__z',
-          i,
-        ),
+        addAmbient('z', zGlyph(0.8 + i * 0.22), [head[0] + 40 + i * 16, head[1] + 8 - i * 20], i),
       );
     }
 
@@ -724,6 +746,7 @@ export function createCharacter(
     queued = false;
     if (destroyed) return;
     root.dataset.pose = wantPose;
+    rig.dataset.pose = wantPose;
     root.dataset.outfit = shownOutfit(wantPose, wantOutfit);
     const next = baseSprite(wantPose, wantOutfit);
     if ((pending ?? base)?.id === next.id) return;
@@ -763,6 +786,7 @@ export function createCharacter(
       if (destroyed || next === paused) return;
       paused = next;
       root.toggleAttribute('data-paused', next);
+      rig.toggleAttribute('data-paused', next);
       if (next) {
         endReaction();
         stopIdle();
@@ -787,7 +811,8 @@ export function createCharacter(
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerCancel);
       window.removeEventListener('devicemotion', onMotion);
-      root.remove();
+      rig.remove();
+      stopFollowingLocale();
       if (activeCharacter === self) activeCharacter = null;
     },
   };

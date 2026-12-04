@@ -7,8 +7,16 @@
  */
 import type { OutfitId, PoseId, WardrobeController } from '../../contracts';
 import { TEST_IDS } from '../../contracts';
-import { OUTFITS, POSE_OUTFIT, activePose, createOutfitThumbnail } from '../../character';
+import {
+  OUTFITS,
+  POSE_OUTFIT,
+  activePose,
+  createOutfitThumbnail,
+  outfitLabel,
+} from '../../character';
+import { followLocale } from '../../i18n';
 import { createSheet } from '../shell';
+import { t } from './strings';
 import './wardrobe.css';
 
 type Choice = OutfitId | 'auto';
@@ -16,18 +24,23 @@ type Choice = OutfitId | 'auto';
 /** `data-testid` of the note shown while a special pose keeps its outfit. */
 export const WARDROBE_NOTE_TEST_ID = 'wardrobe-note';
 
-const POSE_NOTES: Partial<Record<PoseId, string>> = {
-  sleepy: 'He is still in his pajamas while he wakes up.',
-  cook: 'He keeps his chef outfit on while he cooks.',
-  'sit-laptop': 'He is in his pajamas for his evening chill.',
-  'lie-sleep': 'He is in his pajamas while he sleeps.',
+/** Unique ids for the notes, so locked cards can point at theirs (`aria-describedby`). */
+let notes = 0;
+
+const POSE_NOTES: Partial<Record<PoseId, Parameters<typeof t>[0]>> = {
+  sleepy: 'noteSleepy',
+  cook: 'noteCook',
+  'sit-laptop': 'noteSitLaptop',
+  'lie-sleep': 'noteLieSleep',
 };
 
-/** The note for a pose that keeps its own outfit, or `null` when picks show (the `stand` pose). */
+/**
+ * The note for a pose that keeps its own outfit, in the UI language, or `null` when picks show (the
+ * `stand` pose).
+ */
 export function poseNote(pose: PoseId | null): string | null {
   if (pose === null || POSE_OUTFIT[pose] === null) return null;
-  const first = POSE_NOTES[pose] ?? 'He keeps his outfit in this scene.';
-  return `${first} You can dress him up again when he is standing.`;
+  return `${t(POSE_NOTES[pose] ?? 'noteOther')} ${t('noteLater')}`;
 }
 
 const TONES = ['pink', 'mint', 'lavender', 'peach', 'cream'] as const;
@@ -112,13 +125,15 @@ export function createWardrobe(
   host: HTMLElement,
   opts: { current(): Choice; onPick(choice: Choice): void },
 ): WardrobeController {
-  const sheet = createSheet(host, { testId: TEST_IDS.wardrobe, title: 'Wardrobe' });
+  const sheet = createSheet(host, { testId: TEST_IDS.wardrobe, title: () => t('title') });
   const note = document.createElement('p');
   note.className = 'sr-wardrobe__note';
+  note.id = `sr-wardrobe-note-${(notes += 1)}`;
   note.dataset.testid = WARDROBE_NOTE_TEST_ID;
   note.hidden = true;
   const noteText = document.createElement('span');
   note.append(moonGlyph(), noteText);
+  note.addEventListener('animationend', () => note.removeAttribute('data-nudge'));
   const grid = document.createElement('div');
   grid.className = 'sr-wardrobe__grid';
   const wrapper = document.createElement('div');
@@ -126,17 +141,55 @@ export function createWardrobe(
   wrapper.append(note, grid);
   sheet.body.append(wrapper);
   const buttons = new Map<Choice, HTMLButtonElement>();
+  /** Card texts that follow the UI language. */
+  const localized: { node: HTMLElement; text: () => string }[] = [];
+  const localize = (node: HTMLElement, text: () => string): void => {
+    node.textContent = text();
+    localized.push({ node, text });
+  };
+
+  /**
+   * Special poses keep their own outfit (ADR-018): the sheet shows the note, and the outfit cards are
+   * unavailable (`aria-disabled`, still focusable, described by the note); Auto stays available.
+   * Returns whether the cards are locked. Checked on open and again on every pick.
+   */
+  const lockForPose = (): boolean => {
+    const text = poseNote(activePose());
+    const locked = text !== null;
+    noteText.textContent = text ?? '';
+    note.hidden = !locked;
+    for (const [choice, button] of buttons) {
+      if (choice === 'auto') continue;
+      if (locked) {
+        button.setAttribute('aria-disabled', 'true');
+        button.setAttribute('aria-describedby', note.id);
+      } else {
+        button.removeAttribute('aria-disabled');
+        button.removeAttribute('aria-describedby');
+      }
+    }
+    return locked;
+  };
+
+  /** Points at the note when a locked card is tapped (restarts its short highlight). */
+  const nudgeNote = (): void => {
+    note.removeAttribute('data-nudge');
+    window.requestAnimationFrame(() => note.setAttribute('data-nudge', ''));
+  };
 
   const pick = (choice: Choice): void => {
-    // Special poses keep their own outfit (ADR-018): there only Auto changes anything.
-    if (choice === 'auto' || poseNote(activePose()) === null) opts.onPick(choice);
+    if (choice !== 'auto' && lockForPose()) {
+      nudgeNote();
+      return;
+    }
+    opts.onPick(choice);
     sheet.close();
   };
 
   const addCard = (
     choice: Choice,
-    label: string,
-    caption: string | null,
+    label: () => string,
+    caption: (() => string) | null,
     art: Element,
     tone: string,
   ): void => {
@@ -151,12 +204,12 @@ export function createWardrobe(
     frame.append(art);
     const name = document.createElement('span');
     name.className = 'sr-wardrobe__label';
-    name.textContent = label;
+    localize(name, label);
     button.append(frame, name);
     if (caption) {
       const small = document.createElement('span');
       small.className = 'sr-wardrobe__caption';
-      small.textContent = caption;
+      localize(small, caption);
       button.append(small);
     }
     button.append(checkBadge());
@@ -167,12 +220,29 @@ export function createWardrobe(
 
   const build = (): void => {
     if (buttons.size > 0) return;
-    addCard('auto', 'Auto', '(follow time)', autoArt(), TONES[0]);
+    addCard(
+      'auto',
+      () => t('auto'),
+      () => t('autoCaption'),
+      autoArt(),
+      TONES[0],
+    );
     OUTFITS.forEach((outfit, index) => {
       const tone = TONES[(index + 1) % TONES.length] ?? 'cream';
-      addCard(outfit.id, outfit.label, null, createOutfitThumbnail(outfit.id), tone);
+      addCard(
+        outfit.id,
+        () => outfitLabel(outfit.id),
+        null,
+        createOutfitThumbnail(outfit.id),
+        tone,
+      );
     });
   };
+
+  const stopFollowing = followLocale(() => {
+    for (const { node, text } of localized) node.textContent = text();
+    if (!note.hidden) lockForPose();
+  });
 
   return {
     open() {
@@ -181,13 +251,13 @@ export function createWardrobe(
       for (const [choice, button] of buttons) {
         button.setAttribute('aria-pressed', String(choice === current));
       }
-      const text = poseNote(activePose());
-      noteText.textContent = text ?? '';
-      note.hidden = text === null;
-      grid.toggleAttribute('data-locked', text !== null);
+      lockForPose();
       sheet.open();
     },
     close: () => sheet.close(),
-    destroy: () => sheet.destroy(),
+    destroy: () => {
+      stopFollowing();
+      sheet.destroy();
+    },
   };
 }

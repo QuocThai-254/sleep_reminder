@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CharacterController, InteractionEvent, PoseId } from '../contracts';
 import { POSE_IDS, REACTION_IDS, TEST_IDS } from '../contracts';
-import { activePose, createCharacter, createOutfitThumbnail, OUTFITS } from '.';
+import { setLocale } from '../i18n';
+import { activePose, createCharacter, createOutfitThumbnail, OUTFITS, outfitLabel } from '.';
 import { SHOWN_MARK } from './controller';
 import type { ReactionStage } from './reactions';
 import { MAX_REACTION_MS, scriptFor } from './reactions';
@@ -20,6 +21,7 @@ afterEach(() => {
   character?.destroy();
   character = null;
   host.remove();
+  setLocale('en');
   vi.useRealTimers();
 });
 
@@ -200,6 +202,65 @@ describe('character controller', () => {
     expect(events).toEqual([{ zone: null, gesture: 'shake' }]);
   });
 
+  it("loops the z's and the pot steam as HTML boxes next to the SVG, at their anchors", async () => {
+    const c = await mount('lie-sleep');
+    const rig = c.element.parentElement;
+    if (!rig) throw new Error('no rig');
+    expect(host.children).toHaveLength(1);
+    expect(host.firstElementChild).toBe(rig);
+    const percent = (value: string): number => Number.parseFloat(value);
+    const zs = [...rig.querySelectorAll<HTMLElement>('.sr-char-ambient__z')];
+    expect(zs).toHaveLength(3);
+    // Each z is a 24 × 24 unit box centred on its anchor, in % of the 400 × 600 viewBox.
+    const head = baseSprite('lie-sleep', 'pajamas').anchors.headTop;
+    expect(percent(zs[0]!.style.left)).toBeCloseTo(((head[0] + 40 - 12) / 400) * 100, 2);
+    expect(percent(zs[0]!.style.top)).toBeCloseTo(((head[1] + 8 - 12) / 600) * 100, 2);
+    expect(percent(zs[2]!.style.left)).toBeCloseTo(((head[0] + 72 - 12) / 400) * 100, 2);
+    expect(percent(zs[0]!.style.width)).toBeCloseTo(6, 2);
+    expect(percent(zs[0]!.style.height)).toBeCloseTo(4, 2);
+    expect(zs.map((z) => z.style.getPropertyValue('--sr-char-i'))).toEqual(['0', '1', '2']);
+    // Nothing loops inside the SVG: an animated SVG child costs a layout on every drawn frame.
+    const looping = '.sr-char__z, .sr-char__steam, .sr-char-ambient__z, .sr-char-ambient__steam';
+    expect(c.element.querySelector(looping)).toBeNull();
+    expect(rig.querySelector('.sr-char-ambient')?.getAttribute('aria-hidden')).toBe('true');
+
+    c.setPose('cook');
+    await vi.advanceTimersByTimeAsync(400);
+    expect(rig.querySelectorAll('.sr-char-ambient__z')).toHaveLength(0);
+    const steam = [...rig.querySelectorAll<HTMLElement>('.sr-char-ambient__steam')];
+    expect(steam).toHaveLength(3);
+    // A 20 × 60 unit box with the anchor 6 units above the pot, 54 units below the box top.
+    const pot = baseSprite('cook', 'chef').anchors.pot;
+    if (!pot) throw new Error('no pot anchor');
+    expect(percent(steam[1]!.style.left)).toBeCloseTo(((pot[0] - 10) / 400) * 100, 2);
+    expect(percent(steam[1]!.style.top)).toBeCloseTo(((pot[1] - 6 - 54) / 600) * 100, 2);
+
+    c.setPose('stand');
+    await vi.advanceTimersByTimeAsync(400);
+    expect(rig.querySelectorAll('.sr-char-ambient__z, .sr-char-ambient__steam')).toHaveLength(0);
+  });
+
+  it('mirrors the pose, the motion setting and the pause on the rig, and removes it on destroy', async () => {
+    const c = await mount('sleepy', OUTFITS[0]!.id, true);
+    const rig = c.element.parentElement;
+    if (!rig) throw new Error('no rig');
+    expect(rig.className).toBe('sr-char-rig');
+    expect(rig.dataset.motion).toBe('reduced');
+    expect(rig.dataset.pose).toBe('sleepy');
+    c.setPose('lie-sleep');
+    await vi.advanceTimersByTimeAsync(400);
+    expect(rig.dataset.pose).toBe('lie-sleep');
+    c.setPaused(true);
+    expect(rig.hasAttribute('data-paused')).toBe(true);
+    // Hidden: the idle overlays are gone until he shows again.
+    expect(rig.querySelectorAll('.sr-char-ambient__z')).toHaveLength(0);
+    c.setPaused(false);
+    expect(rig.hasAttribute('data-paused')).toBe(false);
+    expect(rig.querySelectorAll('.sr-char-ambient__z')).toHaveLength(3);
+    c.destroy();
+    expect(host.children).toHaveLength(0);
+  });
+
   it('builds a wardrobe thumbnail for every outfit', () => {
     for (const { id } of OUTFITS) {
       const thumb = createOutfitThumbnail(id);
@@ -208,6 +269,22 @@ describe('character controller', () => {
         new RegExp(`${id}\\.webp`),
       );
     }
+  });
+
+  it('names him and the outfits in the UI language, and stops following it once destroyed', async () => {
+    const c = await mount();
+    expect(c.element.getAttribute('aria-label')).toBe('Chibi character');
+    setLocale('vi');
+    expect(c.element.getAttribute('aria-label')).toBe('Nhân vật chibi');
+    expect(outfitLabel('suit')).toBe('Vest');
+    // The OUTFITS list of the contract keeps the English labels.
+    expect(OUTFITS.find(({ id }) => id === 'suit')?.label).toBe('Suit');
+    setLocale('en');
+    expect(c.element.getAttribute('aria-label')).toBe('Chibi character');
+    expect(outfitLabel('suit')).toBe('Suit');
+    c.destroy();
+    setLocale('vi');
+    expect(c.element.getAttribute('aria-label')).toBe('Chibi character');
   });
 });
 

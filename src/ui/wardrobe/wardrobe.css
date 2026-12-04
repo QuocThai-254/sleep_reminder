@@ -163,18 +163,63 @@
 }
 
 @media (hover: hover) {
-  .sr-wardrobe__item:hover {
+  .sr-wardrobe__item:not([aria-disabled='true']):hover {
     box-shadow: var(--sr-shadow-md);
   }
 }
 
-/* A special pose keeps its outfit (ADR-018): the outfits rest, Auto stays bright. */
-.sr-wardrobe__grid[data-locked] .sr-wardrobe__item:not([data-testid='outfit-auto']) {
-  opacity: 0.55;
+/* A special pose keeps its outfit (ADR-018): the outfit cards are unavailable (aria-disabled) and
+   look it, while their labels stay readable (soft text on the card, 5.6:1); Auto stays bright. */
+.sr-wardrobe__item[aria-disabled='true'] {
+  box-shadow: none;
+  color: var(--sr-color-text-soft);
+  cursor: default;
 }
 
-.sr-wardrobe__grid[data-locked] .sr-outfit-thumb {
-  filter: grayscale(0.4);
+.sr-wardrobe__item[aria-disabled='true'] .sr-wardrobe__thumb {
+  opacity: 0.55;
+  filter: grayscale(0.5);
+}
+
+.sr-wardrobe__item[aria-disabled='true']:active {
+  transform: none;
+}
+
+/* A tap on an unavailable outfit points at the note. */
+.sr-wardrobe__note[data-nudge] {
+  animation: sr-wardrobe-nudge var(--sr-duration-slow) var(--sr-ease-out);
+}
+
+@keyframes sr-wardrobe-nudge {
+  0%,
+  100% {
+    translate: 0 0;
+    background-color: var(--sr-lavender-100);
+  }
+
+  20% {
+    translate: -4px 0;
+    background-color: var(--sr-lavender-200);
+  }
+
+  45% {
+    translate: 4px 0;
+  }
+
+  70% {
+    translate: -2px 0;
+  }
+}
+
+@keyframes sr-wardrobe-flash {
+  0%,
+  100% {
+    background-color: var(--sr-lavender-100);
+  }
+
+  35% {
+    background-color: var(--sr-lavender-200);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -184,5 +229,9 @@
 
   .sr-wardrobe__item:active {
     transform: none;
+  }
+
+  .sr-wardrobe__note[data-nudge] {
+    animation-name: sr-wardrobe-flash;
   }
 }
