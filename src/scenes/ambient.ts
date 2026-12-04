@@ -278,21 +278,36 @@ const sweep: Builder = (spec) => {
   return lane;
 };
 
-/** A passer-by on a bicycle crossing the street now and then (needs `cyclist.webp`). */
+/**
+ * A girl cycling down the street toward the viewer: the rider sits at the ground point where the sprite
+ * is `size` high and the CSS animation moves her along the line to the vanishing point, shrinking with
+ * the distance (`translate` and `scale` only, see `sr-fx-cyclist` in scenes.css).
+ */
 const cyclist: Builder = (spec) => {
-  const url = imageUrl('cyclist.webp');
-  if (!url) return null;
-  const { x = 0, y = 0, w = 0, h = 0 } = spec;
-  const lane = rect(div('sr-fx-lane sr-fx-lane--fade'), x, y, w, h);
+  const url = spec.file ? imageUrl(spec.file) : null;
+  const [near, vanish] = spec.points ?? [];
+  if (!url || !near || !vanish) return null;
+  const { x = 0, y = 0, w = 0, h = 0, size = 0 } = spec;
+  const lane = rect(div('sr-fx-lane sr-fx-lane--ride'), x, y, w, h);
+  // A zero-size point on the ground; the animation scales it around itself.
   const rider = div('sr-fx-cyclist');
+  rider.style.left = pct((near.x - x) / w);
+  rider.style.top = pct((near.y - y) / h);
+  setVars(rider, {
+    'sr-fx-dx': ((vanish.x - near.x) / w) * 100,
+    'sr-fx-dy': ((vanish.y - near.y) / h) * 100,
+  });
+  const body = div('sr-fx-cyclist__body');
+  body.style.height = `${round((size / h) * 100)}cqh`;
   const img = document.createElement('img');
   img.className = 'sr-fx-cyclist__img';
   img.src = url;
   img.alt = '';
   img.decoding = 'async';
   img.draggable = false;
-  offset(rider, spec.delay ?? 8);
-  rider.append(img);
+  offset(rider, spec.delay ?? 0);
+  body.append(img);
+  rider.append(body);
   lane.append(rider);
   return lane;
 };

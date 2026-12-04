@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Clock, LightingId, LocationId, PoseId, SceneId, SceneState } from '../contracts';
 import { CHARACTER_VIEWBOX, LIGHTING_IDS, LOCATION_IDS, POSE_IDS } from '../contracts';
 import { addDays, dayKeyOf, resolveScene } from '../core';
+import { buildAmbient } from './ambient';
 import {
   BACKGROUNDS,
   BACKGROUND_IDS,
@@ -138,7 +139,10 @@ describe('scene metadata', () => {
 
   it('commits only images that the metadata uses', () => {
     const used = new Set(
-      BACKGROUND_IDS.flatMap((id) => [BACKGROUNDS[id].file, BACKGROUNDS[id].counter?.file]),
+      BACKGROUND_IDS.flatMap((id) => {
+        const meta = BACKGROUNDS[id];
+        return [meta.file, meta.counter?.file, ...meta.fx.map((fx) => fx.file)];
+      }),
     );
     const files = readdirSync(ASSETS).filter((f) => f.endsWith('.webp'));
     expect(files.filter((f) => !used.has(f))).toEqual([]);
@@ -314,6 +318,31 @@ describe('time-of-day tints', () => {
     expect(tintOpacity(late.keys, 21 * 60)).toBe(0);
     expect(tintOpacity(late.keys, 23 * 60)).toBeGreaterThan(tintOpacity(late.keys, 22 * 60));
     expect(tintOpacity(late.keys, 10)).toBeGreaterThan(0.25);
+  });
+});
+
+describe('ambient overlays', () => {
+  it('sends a cyclist down the street from its vanishing point to the ground point, in view', () => {
+    const spec = BACKGROUNDS['street-morning'].fx.find((fx) => fx.kind === 'cyclist');
+    const [near, vanish] = spec?.points ?? [];
+    if (!spec || !near || !vanish) throw new Error('the street has no cyclist');
+    const { x = 0, y = 0, w = 0, h = 0 } = spec;
+    const rider = buildAmbient([spec], 'street-morning').querySelector<HTMLElement>(
+      '.sr-fx-cyclist',
+    );
+    if (!rider) throw new Error('no cyclist built');
+    // The rider's point (lane %) is the ground point; its offset at scale 0 is the vanishing point.
+    expect(x + (parseFloat(rider.style.left) / 100) * w).toBeCloseTo(near.x, 3);
+    expect(y + (parseFloat(rider.style.top) / 100) * h).toBeCloseTo(near.y, 3);
+    const dx = parseFloat(rider.style.getPropertyValue('--sr-fx-dx'));
+    const dy = parseFloat(rider.style.getPropertyValue('--sr-fx-dy'));
+    expect(near.x + (dx / 100) * w).toBeCloseTo(vanish.x, 3);
+    expect(near.y + (dy / 100) * h).toBeCloseTo(vanish.y, 3);
+    expect(rider.querySelector('img')?.getAttribute('src')).toBe(imageUrl('cyclist.webp'));
+    // She rides out of the alley's haze and past the character on the visible part of the pavement.
+    expect(vanish.y).toBeLessThan(near.y);
+    expect(near.x).toBeGreaterThan(SCENES.safeArea.x0 - 0.05);
+    expect(vanish.x).toBeLessThan(BACKGROUNDS['street-morning'].floor.x);
   });
 });
 

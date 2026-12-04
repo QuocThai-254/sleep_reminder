@@ -57,6 +57,8 @@ export interface CounterSpot {
  * One ambient overlay. Required fields depend on `kind` (checked by `fxProblems`):
  * rectangle kinds use x, y, w, h; glows x, y, r; beams (a soft fan of light from the apex x, y) angle
  * (degrees from straight down, positive to the right), spread (degrees) and length h; bulbs `points` and r.
+ * A cyclist rides inside the rectangle x, y, w, h along a perspective line: `points` are the ground point
+ * where the sprite `file` is `size` high (fraction of the board height) and the vanishing point.
  */
 export interface FxSpec {
   kind: string;
@@ -73,6 +75,8 @@ export interface FxSpec {
   opacity?: number;
   delay?: number;
   points?: readonly Point[];
+  file?: string;
+  size?: number;
 }
 
 export interface BackgroundMeta {
@@ -184,5 +188,12 @@ export function fxProblems(fx: FxSpec): string[] {
     need('r');
     if (!fx.points?.length) problems.push('bulbs: "points" missing');
   } else need('x', 'y', 'w', 'h');
+  if (fx.kind === 'cyclist') {
+    need('size');
+    if (fx.points?.length !== 2)
+      problems.push('cyclist: "points" needs the ground point and the vanishing point');
+    if (!fx.file || !imageUrl(fx.file))
+      problems.push(`cyclist: image "${fx.file ?? ''}" not found`);
+  }
   return problems;
 }

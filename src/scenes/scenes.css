@@ -735,16 +735,16 @@
   }
 }
 
-/* A lane that clips its passer-by; --fade lets it vanish behind the terrace on the right. */
+/* A lane that clips what passes through it (the motorbike light). */
 .sr-fx-lane {
   position: absolute;
   overflow: hidden;
   container-type: size;
 }
 
-.sr-fx-lane--fade {
-  -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent);
-  mask-image: linear-gradient(90deg, #000 86%, transparent);
+/* The cyclist's frame of reference: she may ride past its edges. */
+.sr-fx-lane--ride {
+  overflow: visible;
 }
 
 /* Light of a passing motorbike sweeping over the pavement. */
@@ -783,13 +783,23 @@
   }
 }
 
+/*
+ * The cyclist: a zero-size point on the ground that rides from the vanishing point toward the viewer,
+ * scaled around itself; constant speed in depth, so 1/scale changes linearly with time.
+ */
 .sr-fx-cyclist {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  animation: sr-fx-ride 40s linear infinite;
+}
+
+.sr-fx-cyclist__body {
   position: absolute;
   bottom: 0;
   left: 0;
-  height: 100%;
-  opacity: 0;
-  animation: sr-fx-ride 34s linear infinite;
+  translate: -50% 0;
 }
 
 .sr-fx-cyclist__img {
@@ -801,19 +811,81 @@
 
 @keyframes sr-fx-ride {
   0% {
-    opacity: 1;
-    translate: -100% 0;
-  }
-
-  30% {
-    opacity: 1;
-    translate: 100cqw 0;
-  }
-
-  30.1%,
-  100% {
+    translate: calc(var(--sr-fx-dx) * 0.84cqw) calc(var(--sr-fx-dy) * 0.84cqh);
+    scale: 0.16;
     opacity: 0;
-    translate: 100cqw 0;
+  }
+
+  1.5%,
+  22.5% {
+    opacity: 1;
+  }
+
+  2.5% {
+    translate: calc(var(--sr-fx-dx) * 0.825cqw) calc(var(--sr-fx-dy) * 0.825cqh);
+    scale: 0.175;
+  }
+
+  5% {
+    translate: calc(var(--sr-fx-dx) * 0.806cqw) calc(var(--sr-fx-dy) * 0.806cqh);
+    scale: 0.194;
+  }
+
+  7.5% {
+    translate: calc(var(--sr-fx-dx) * 0.784cqw) calc(var(--sr-fx-dy) * 0.784cqh);
+    scale: 0.216;
+  }
+
+  10% {
+    translate: calc(var(--sr-fx-dx) * 0.755cqw) calc(var(--sr-fx-dy) * 0.755cqh);
+    scale: 0.245;
+  }
+
+  12.5% {
+    translate: calc(var(--sr-fx-dx) * 0.718cqw) calc(var(--sr-fx-dy) * 0.718cqh);
+    scale: 0.282;
+  }
+
+  15% {
+    translate: calc(var(--sr-fx-dx) * 0.667cqw) calc(var(--sr-fx-dy) * 0.667cqh);
+    scale: 0.333;
+  }
+
+  17.5% {
+    translate: calc(var(--sr-fx-dx) * 0.593cqw) calc(var(--sr-fx-dy) * 0.593cqh);
+    scale: 0.407;
+  }
+
+  18.75% {
+    translate: calc(var(--sr-fx-dx) * 0.543cqw) calc(var(--sr-fx-dy) * 0.543cqh);
+    scale: 0.457;
+  }
+
+  20% {
+    translate: calc(var(--sr-fx-dx) * 0.478cqw) calc(var(--sr-fx-dy) * 0.478cqh);
+    scale: 0.522;
+  }
+
+  21.25% {
+    translate: calc(var(--sr-fx-dx) * 0.392cqw) calc(var(--sr-fx-dy) * 0.392cqh);
+    scale: 0.608;
+  }
+
+  22.5% {
+    translate: calc(var(--sr-fx-dx) * 0.273cqw) calc(var(--sr-fx-dy) * 0.273cqh);
+    scale: 0.727;
+  }
+
+  23.75% {
+    translate: calc(var(--sr-fx-dx) * 0.094cqw) calc(var(--sr-fx-dy) * 0.094cqh);
+    scale: 0.906;
+  }
+
+  25%,
+  100% {
+    translate: calc(var(--sr-fx-dx) * -0.2cqw) calc(var(--sr-fx-dy) * -0.2cqh);
+    scale: 1.2;
+    opacity: 0;
   }
 }
 
