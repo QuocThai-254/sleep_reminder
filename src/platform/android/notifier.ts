@@ -25,7 +25,8 @@ export const REMINDER_CHANNEL: Channel = {
 };
 /** Status-bar icon: android/app/src/main/res/drawable/ic_stat_sleep_reminder.xml. */
 export const SMALL_ICON = 'ic_stat_sleep_reminder';
-export const ICON_COLOR = '#F28FB1';
+/** --sr-pink-600 (accent-strong): tints the status-bar icon and app name in the notification. */
+export const ICON_COLOR = '#D9688B';
 /** Id of "Send a test notification"; plan ids are `YYYYMMDD * 10 + slot`, far above it. */
 export const TEST_NOTIFICATION_ID = 1;
 /** Items due sooner are skipped: the plugin fires an `at` in the past at once. */
@@ -145,6 +146,9 @@ export function createAndroidNotifier(deps: AndroidNotifierDeps): NotifierPort {
     const kept = new Set<number>();
     const cancel: { id: number }[] = [];
     for (const alarm of pending) {
+      // About to fire or just past due (the system may deliver a little late): never cancel it.
+      const at = (alarm.extra as Partial<ReminderExtra> | null | undefined)?.at;
+      if (typeof at === 'number' && at < earliest) continue;
       const want = wanted.get(alarm.id);
       if (want && sameAlarm(alarm, want)) kept.add(alarm.id);
       else cancel.push({ id: alarm.id });

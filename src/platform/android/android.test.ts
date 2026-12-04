@@ -109,6 +109,22 @@ describe('android notifier', () => {
     expect(alarms.size).toBe(0);
   });
 
+  it('never cancels an alarm that is about to fire or just past due', async () => {
+    const { plugin, alarms } = fakePlugin();
+    let now = NOW;
+    const notifier = createAndroidNotifier({ plugin, now: () => now });
+    await notifier.sync(PLAN);
+    // 14:00 is due but the system has not delivered it yet.
+    now = new Date(2026, 11, 4, 14, 0, 5).getTime();
+    expect(await notifier.sync(PLAN)).toEqual({ scheduled: 0, cancelled: 0 });
+    // 16:00 fires in 5 s; even a plan without it leaves it alone.
+    now = new Date(2026, 11, 4, 15, 59, 55).getTime();
+    await notifier.sync(PLAN.filter((p) => p.id !== 202612044));
+    expect(plugin.cancel).not.toHaveBeenCalled();
+    expect(alarms.has(202612043)).toBe(true);
+    expect(alarms.has(202612044)).toBe(true);
+  });
+
   it('never prompts from sync; schedules the last plan once the permission is granted', async () => {
     const { plugin, alarms, perms } = fakePlugin({ display: 'prompt' });
     let resume: (() => void) | undefined;
