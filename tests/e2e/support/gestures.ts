@@ -1,7 +1,9 @@
 /**
  * Touch, mouse, pen and shake input for the character (owner: session 06).
  * Touch and pen go through the Chrome DevTools Protocol so they produce real pointer and touch
- * events with the right `pointerType` (Chromium/Edge only, like the whole suite).
+ * events with the right `pointerType` (Chromium/Edge only, like the whole suite). Each event carries
+ * the time stamp of its place in the gesture: on a busy machine every dispatch waits for the page,
+ * and without the stamps a 200 ms swipe reached the app as a 5–18 s drag or a long press.
  */
 import type { CDPSession, Page } from '@playwright/test';
 import type { ZoneId } from '../../../src/contracts/index.ts';
@@ -37,24 +39,33 @@ export class Gestures {
     return new Gestures(page, await page.context().newCDPSession(page));
   }
 
-  private async touch(type: 'touchStart' | 'touchMove' | 'touchEnd', point?: Point): Promise<void> {
+  /** One touch event stamped at `at` (epoch ms), its nominal time within the gesture. */
+  private async touch(
+    type: 'touchStart' | 'touchMove' | 'touchEnd',
+    point: Point | undefined,
+    at: number,
+  ): Promise<void> {
     await this.cdp.send('Input.dispatchTouchEvent', {
       type,
       touchPoints: point ? [{ x: point.x, y: point.y, id: 1, radiusX: 4, radiusY: 4 }] : [],
+      timestamp: at / 1000,
     });
   }
 
-  async tap(point: Point, holdMs = 40): Promise<void> {
-    await this.touch('touchStart', point);
+  /** `start`: nominal time of the press (epoch ms); never later than now, so no stamp lies ahead. */
+  async tap(point: Point, holdMs = 40, start = Date.now()): Promise<void> {
+    await this.touch('touchStart', point, start);
     await pause(this.page, holdMs);
-    await this.touch('touchEnd');
+    await this.touch('touchEnd', undefined, start + holdMs);
   }
 
   /** `count` taps on the same spot, `gapMs` apart (double tap = 2, triple tap = 3). */
   async multiTap(point: Point, count: number, gapMs = 100): Promise<void> {
+    const holdMs = 40;
+    const start = Date.now();
     for (let i = 0; i < count; i++) {
       if (i > 0) await pause(this.page, gapMs);
-      await this.tap(point);
+      await this.tap(point, holdMs, start + i * (holdMs + gapMs));
     }
   }
 
@@ -71,13 +82,18 @@ export class Gestures {
   ): Promise<void> {
     const [ux, uy] = DIRECTIONS[direction];
     const steps = 8;
-    await this.touch('touchStart', from);
+    const start = Date.now();
+    await this.touch('touchStart', from, start);
     for (let i = 1; i <= steps; i++) {
       await pause(this.page, durationMs / steps);
       const travelled = (distance * i) / steps;
-      await this.touch('touchMove', { x: from.x + ux * travelled, y: from.y + uy * travelled });
+      await this.touch(
+        'touchMove',
+        { x: from.x + ux * travelled, y: from.y + uy * travelled },
+        start + (durationMs * i) / steps,
+      );
     }
-    await this.touch('touchEnd');
+    await this.touch('touchEnd', undefined, start + durationMs);
   }
 
   async mouseClick(point: Point): Promise<void> {
@@ -92,9 +108,20 @@ export class Gestures {
       clickCount: 1,
       pointerType: 'pen' as const,
     };
-    await this.cdp.send('Input.dispatchMouseEvent', { ...base, type: 'mousePressed', buttons: 1 });
+    const start = Date.now();
+    await this.cdp.send('Input.dispatchMouseEvent', {
+      ...base,
+      type: 'mousePressed',
+      buttons: 1,
+      timestamp: start / 1000,
+    });
     await pause(this.page, 40);
-    await this.cdp.send('Input.dispatchMouseEvent', { ...base, type: 'mouseReleased', buttons: 0 });
+    await this.cdp.send('Input.dispatchMouseEvent', {
+      ...base,
+      type: 'mouseReleased',
+      buttons: 0,
+      timestamp: (start + 40) / 1000,
+    });
   }
 
   /** A strong left-right shake: twelve `devicemotion` events 50 ms apart. */

@@ -3,7 +3,7 @@
  * portrait phones edge to edge (no bars); wider screens show a centred, full-height 9:16 column.
  * Includes the former stage-geometry.spec.ts written by session 01.
  */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { TEST_IDS } from '../../src/contracts/index.ts';
 import {
   DAY,
@@ -18,7 +18,7 @@ import {
 import { expect, test } from './support/fixtures';
 import { Gestures, requireZonePoint } from './support/gestures';
 import { SCENE_HOOKS } from './support/hooks';
-import { distinctImages } from './support/motion';
+import { compareImages } from './support/motion';
 
 interface Box {
   x: number;
@@ -39,6 +39,25 @@ async function box(page: Page, testId: string): Promise<Box> {
   }
   if (!previous) throw new Error(`${testId} is not rendered.`);
   return previous;
+}
+
+/** Resolves once every `<img>` and SVG `<image>` inside `scope` has loaded (or failed) and painted. */
+async function imagesLoaded(scope: Locator): Promise<void> {
+  await scope.evaluate(async (root) => {
+    const urls = [
+      ...[...root.querySelectorAll('img')].map((img) => img.currentSrc || img.src),
+      ...[...root.querySelectorAll('image')].map((image) => image.getAttribute('href') ?? ''),
+    ].filter((url) => url !== '');
+    await Promise.all(
+      urls.map((url) => {
+        // Same URL, same cache entry: resolves when the page's own request has finished.
+        const probe = new Image();
+        probe.src = url;
+        return probe.decode().catch(() => undefined);
+      }),
+    );
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
 }
 
 /**
@@ -273,22 +292,67 @@ test.describe('sheets on a small phone', () => {
   test.use({ viewport: { width: 360, height: 800 } });
 
   test('E-LAY-08 the speech bubble never paints over an open sheet', async ({ page }) => {
-    // Regression guard for QA-005 (fixed in 282f56d).
+    // Regression guard for QA-005 (fixed in 282f56d). Only the stacking is under test: the bubble is
+    // pinned inside the sheet's opaque panel and kept shown (its place and lifetime do not matter), the
+    // panel is measured once it stops changing (thumbnails load on the first open), and a control lifts
+    // the bubble on top to prove the screenshots would see it there.
+    test.slow();
+    const SAME = 0.0005;
     await openApp(page, { at: `${DAY}T22:30` });
     const gestures = await Gestures.attach(page);
     await gestures.tap(await requireZonePoint(page, 'body'));
     await expect(bubble(page)).toBeVisible();
     await page.getByTestId(TEST_IDS.wardrobeButton).click();
-    // The opaque panel of the sheet: behind the translucent backdrop the bubble may stay visible.
     const panel = page.getByTestId(TEST_IDS.wardrobe).locator(':scope > section');
     await box(page, TEST_IDS.wardrobe); // wait until the sheet has settled
-    const withBubble = (await panel.screenshot()).toString('base64');
-    await bubble(page).evaluate((element) => {
-      element.style.visibility = 'hidden';
-    });
-    const withoutBubble = (await panel.screenshot()).toString('base64');
-    // The same panel with and without the bubble: it is hidden or painted below the sheet.
-    expect(await distinctImages(page, [withBubble, withoutBubble], 0.002)).toEqual([[0, 1]]);
+    const area = await panel.boundingBox();
+    if (!area) throw new Error('The wardrobe panel is not rendered.');
+    await bubble(page).evaluate(
+      (element, at) => {
+        const node = element as HTMLElement;
+        const host = (node.offsetParent ?? document.body).getBoundingClientRect();
+        node.style.right = 'auto';
+        node.style.marginInline = '0';
+        node.style.left = `${at.x - host.left}px`;
+        node.style.top = `${at.y - host.top}px`;
+      },
+      { x: area.x + 24, y: area.y + area.height * 0.4 },
+    );
+    const show = (state: 'hidden' | 'shown' | 'on-top'): Promise<void> =>
+      bubble(page).evaluate((element, wanted) => {
+        const node = element as HTMLElement;
+        node.hidden = false; // its own timer may have hidden it meanwhile
+        for (const animation of node.getAnimations()) animation.finish();
+        node.style.visibility = wanted === 'hidden' ? 'hidden' : 'visible';
+        node.style.zIndex = wanted === 'on-top' ? '2147483647' : '';
+      }, state);
+    const shot = async (): Promise<string> => (await panel.screenshot()).toString('base64');
+    // [panel unchanged by itself, control, bubble shown in its own stacking]
+    let ratios = [1, 0, 1];
+    for (let attempt = 0; attempt < 5 && ratios[0]! >= SAME; attempt++) {
+      await imagesLoaded(panel);
+      await show('hidden');
+      const before = await shot();
+      await show('shown');
+      const shown = await shot();
+      await show('on-top');
+      const onTop = await shot();
+      await show('hidden');
+      const after = await shot();
+      ratios = await compareImages(
+        page,
+        [before, shown, onTop, after],
+        [
+          [0, 3],
+          [0, 2],
+          [0, 1],
+        ],
+      );
+    }
+    const [unsettled, control, stacked] = ratios;
+    expect(unsettled, 'the panel kept changing by itself').toBeLessThan(SAME);
+    expect(control, 'control: the pinned bubble shows when lifted on top').toBeGreaterThan(0.01);
+    expect(stacked, 'the bubble paints over the open sheet').toBeLessThan(SAME);
   });
 
   test('E-LAY-07 the wardrobe and settings fit and scroll inside themselves', async ({ page }) => {

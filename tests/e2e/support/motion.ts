@@ -63,7 +63,7 @@ export async function characterDisplacement(page: Page, durationMs: number): Pro
  * `pairs` (0 = identical, 1 = every pixel changed). A pixel counts when its summed RGB difference is
  * above `minDelta` (48: a clear change; 6: a faint glow or steam). Decoded in the page, no dependencies.
  */
-async function compareImages(
+export async function compareImages(
   page: Page,
   images: readonly string[],
   pairs: readonly (readonly [number, number])[],

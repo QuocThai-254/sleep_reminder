@@ -173,7 +173,7 @@ test.describe('reactions (AC4.1, AC4.2)', () => {
   test('E-INT-04 at least 12 distinct reactions; each ≤ 2.5 s and interruptible', async ({
     page,
   }) => {
-    test.setTimeout(180_000); // about 29 gestures, each waiting for its reaction of 1–2 s to end
+    test.setTimeout(300_000); // about 29 gestures, each waiting for its reaction of 1–2 s to end (~110 s idle, 170 s busy)
     await openApp(page, { at: `${DAY}T15:00` });
     const gestures = await Gestures.attach(page);
     await recordReactions(page);
