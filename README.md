@@ -5,6 +5,9 @@ background follow the real time of day, he reacts when you poke him, and he send
 reminders to the Android notification bar at fixed moments of the day. No server, no account, no
 background service, no cost.
 
+The interface (buttons, labels, screens) is in English or Vietnamese and follows the device language;
+the character's lines and the reminders are always the Vietnamese originals.
+
 The app is a small TypeScript web app (Vite, no UI framework). The same build runs in the browser as a
 web preview and inside Android through Capacitor. Notifications are scheduled locally by the OS; all
 data stays on the device.
@@ -17,6 +20,7 @@ The web preview runs only on your own computer; it is not published anywhere. Bo
 - Development server with live reload: `npm run dev`, then open http://127.0.0.1:5173/?debug=1
 - Production build: `npm run build && npm run preview`, then open http://127.0.0.1:4173/
   (add `?debug=1` for the debug panel)
+- Vietnamese interface: put Vietnamese first in the browser's preferred languages and reload.
 
 Debug URL parameters (web preview only, never in the Android build):
 

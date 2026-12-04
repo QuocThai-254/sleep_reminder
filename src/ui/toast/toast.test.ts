@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MAX_TOASTS, TOAST_EXIT_MS, TOAST_VISIBLE_MS, createToast } from '.';
+import { setLocale } from '../../i18n';
 
 describe('createToast', () => {
   let host: HTMLElement;
@@ -25,6 +26,7 @@ describe('createToast', () => {
   });
   afterEach(() => {
     vi.useRealTimers();
+    setLocale('en');
   });
 
   it('shows the app, the title and the full body like a phone notification', () => {
@@ -38,14 +40,30 @@ describe('createToast', () => {
     );
   });
 
-  it('marks the title and text as Vietnamese, not the app name line (QA-004)', () => {
+  it('marks the title and text as Vietnamese and the app name as English (QA-004)', () => {
     createToast(host).show('Tới giờ ăn trưa 🍱', 'Bé bi cưng iu của anh ơi đặt đồ ăn nè');
     const [toast] = toasts();
     const language = (selector: string): string | null | undefined =>
       toast?.querySelector(selector)?.closest('[lang]')?.getAttribute('lang');
     expect(language('.sr-toast__title')).toBe('vi');
     expect(language('.sr-toast__body')).toBe('vi');
-    expect(language('.sr-toast__app')).toBeUndefined();
+    expect(language('.sr-toast__app')).toBe('en');
+    // The time is chrome: it has no language of its own and follows the page's.
+    expect(language('.sr-toast__time')).toBeUndefined();
+  });
+
+  it('shows the time in the UI language, also on cards already on screen', () => {
+    const toast = createToast(host);
+    toast.show('Tới giờ ăn trưa 🍱', 'Bé bi cưng iu của anh ơi đặt đồ ăn nè');
+    const time = (): (string | null | undefined)[] =>
+      toasts().map((card) => card.querySelector('.sr-toast__time')?.textContent);
+    expect(time()).toEqual(['now']);
+    setLocale('vi');
+    toast.show('Chào buổi sáng', 'Dậy thôi nè');
+    expect(time()).toEqual(['bây giờ', 'bây giờ']);
+    setLocale('en');
+    expect(time()).toEqual(['now', 'now']);
+    expect(toasts()[0]?.querySelector('.sr-toast__title')?.textContent).toBe('Chào buổi sáng');
   });
 
   it('keeps the newest three on top', () => {
