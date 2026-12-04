@@ -700,13 +700,14 @@
   }
 }
 
-/* Leaf shadows in the light patches: multiplied over the painting where its light map is lit. */
+/* Leaf shadows in the light patches: multiplied over the painting where its light map is lit. The group
+   covers the spec's rectangle; the light map is the size of the board (100cqw x 100cqh) and placed by
+   the builder, so the shadows stay on the painting's light whatever the group's box. */
 .sr-fx-light {
   position: absolute;
-  inset: 0;
   mix-blend-mode: multiply;
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
+  -webkit-mask-size: 100cqw 100cqh;
+  mask-size: 100cqw 100cqh;
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
   pointer-events: none;

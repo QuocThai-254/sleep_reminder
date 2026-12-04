@@ -279,8 +279,8 @@ const sweep: Builder = (spec) => {
 };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-/** Ids of the blur filters: unique in the document, also while two scene layers cross-fade. */
-let blurCount = 0;
+/** Counter for the ids of the leaf gradients. */
+let paintCount = 0;
 
 function svg<K extends keyof SVGElementTagNameMap>(
   tag: K,
@@ -292,30 +292,23 @@ function svg<K extends keyof SVGElementTagNameMap>(
 }
 
 /**
- * One leafy twig in SVG units: a curved stem along +x, `length` long, with leaves on alternating sides
- * that get smaller toward the tip, and one leaf at the tip.
+ * One leafy twig in SVG units: leaves along a gently curved line in +x, `length` long, alternating
+ * sides and smaller toward the tip, with one leaf at the tip. `fill` paints them (a soft-edged gradient).
  */
-function twig(rand: Rand, x: number, y: number, length: number): SVGGElement {
+function twig(rand: Rand, x: number, y: number, length: number, fill: string): SVGGElement {
   const group = svg('g', {
     transform: `translate(${round(x, 1)} ${round(y, 1)}) rotate(${round(between(rand, 0, 360), 1)})`,
+    fill,
   });
   const bend = between(rand, -0.2, 0.2) * length;
-  group.append(
-    svg('path', {
-      d: `M0 0Q${round(length / 2, 1)} ${round(bend * 2, 1)} ${round(length, 1)} 0`,
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-width': round(length * 0.03, 1),
-    }),
-  );
   const count = Math.round(between(rand, 6, 9));
   for (let i = 0; i <= count; i++) {
     const tip = i === count;
     const t = tip ? 1 : 0.12 + (0.8 * i) / count;
-    // The stem is the quadratic curve above: y(t) = 4 · bend · t (1 − t).
+    // Along the quadratic curve from (0, 0) to (length, 0): y(t) = 4 · bend · t (1 − t).
     const px = t * length;
     const py = 4 * bend * t * (1 - t);
-    const size = length * between(rand, 0.26, 0.36) * (1 - 0.3 * t);
+    const size = length * between(rand, 0.3, 0.4) * (1 - 0.3 * t);
     const angle = tip ? 0 : (i % 2 === 0 ? 1 : -1) * between(rand, 30, 58);
     const rad = (angle * Math.PI) / 180;
     const cx = px + (Math.cos(rad) * size) / 2;
@@ -325,7 +318,7 @@ function twig(rand: Rand, x: number, y: number, length: number): SVGGElement {
         cx: round(cx, 1),
         cy: round(cy, 1),
         rx: round(size / 2, 1),
-        ry: round(size * between(rand, 0.19, 0.25), 1),
+        ry: round(size * between(rand, 0.21, 0.27), 1),
         transform: `rotate(${round(angle, 1)} ${round(cx, 1)} ${round(cy, 1)})`,
       }),
     );
@@ -344,33 +337,39 @@ interface CanopyOptions {
   turn: number;
 }
 
-/** One layer of twig shadows over the spec's rectangle, swinging as a whole. */
+/** One layer of twig shadows over the spec's rectangle (placed in its light group), swinging as a whole. */
 function canopy(spec: FxSpec, rand: Rand, opts: CanopyOptions): HTMLElement {
-  const { x = 0, y = 0, w = 0, h = 0 } = spec;
+  const { w = 0, h = 0 } = spec;
   // A margin so the twigs near the edges can swing in; lengths in board-width units.
   const margin = opts.size * 0.6;
   const width = w + margin * 2;
   const height = h / BOARD_ASPECT + margin * 2;
   const node = rect(
     div('sr-fx-canopy'),
-    x - margin,
-    y - margin * BOARD_ASPECT,
-    width,
-    height * BOARD_ASPECT,
+    -margin / w,
+    -(margin * BOARD_ASPECT) / h,
+    width / w,
+    (height * BOARD_ASPECT) / h,
   );
   // SVG units: 1000 per board width, in both directions.
-  const id = `sr-fx-blur-${++blurCount}`;
   const art = svg('svg', {
     viewBox: `0 0 ${round(width * 1000, 1)} ${round(height * 1000, 1)}`,
     preserveAspectRatio: 'none',
     'aria-hidden': 'true',
     focusable: 'false',
   });
-  const filter = svg('filter', { id, x: '-20%', y: '-20%', width: '140%', height: '140%' });
-  filter.append(svg('feGaussianBlur', { stdDeviation: round(opts.size * 1000 * 0.022, 1) }));
+  // Soft edges come from the paint, not a blur filter: the compositor would re-apply a filter on every
+  // frame of the sway, which is slow without a fast GPU. The id is unique also while two copies of a
+  // painting cross-fade.
+  const id = `sr-fx-leaf-${++paintCount}`;
+  const soft = svg('radialGradient', { id });
+  soft.append(
+    svg('stop', { offset: 0.3, 'stop-color': 'currentColor' }),
+    svg('stop', { offset: 1, 'stop-color': 'currentColor', 'stop-opacity': 0 }),
+  );
   const defs = svg('defs', {});
-  defs.append(filter);
-  const twigs = svg('g', { filter: `url(#${id})`, fill: 'currentColor' });
+  defs.append(soft);
+  const twigs = svg('g', {});
   for (let i = 0; i < opts.twigs; i++) {
     twigs.append(
       twig(
@@ -378,6 +377,7 @@ function canopy(spec: FxSpec, rand: Rand, opts: CanopyOptions): HTMLElement {
         (margin + rand() * w) * 1000,
         (margin + (rand() * h) / BOARD_ASPECT) * 1000,
         opts.size * 1000 * between(rand, 0.75, 1.25),
+        `url(#${id})`,
       ),
     );
   }
@@ -395,31 +395,36 @@ function canopy(spec: FxSpec, rand: Rand, opts: CanopyOptions): HTMLElement {
 
 /**
  * Shadows of leaves swaying in the light patches of the painting (sun through a window or trees,
- * moonlight, a street lamp): twigs in the painted shade colour (`shade`), multiplied over the painting
- * and masked by the light map `file`, so they only fall where the painting is lit. Two slow canopies and
- * one quick flutter swing out of step, so some leaves are always moving. `opacity` is the strength,
- * `size` the twig length (board-width fraction), `n` the twigs per slow canopy.
+ * moonlight, a street lamp): soft twigs in the painted shade colour (`shade`), multiplied over the
+ * painting inside the spec's rectangle and masked by the light map `file` (it covers the whole board),
+ * so they only fall where the painting is lit. A slow sway and a quicker flutter run out of step, so
+ * some leaves are always moving. `opacity` is the strength, `size` the twig length (board-width
+ * fraction), `n` the twigs of the slow layer.
  */
 const leaves: Builder = (spec, rand) => {
   const url = spec.file ? imageUrl(spec.file) : null;
   if (!url) return null;
-  const light = div('sr-fx-light');
+  const { x = 0, y = 0, w = 0, h = 0 } = spec;
+  const light = rect(div('sr-fx-light'), x, y, w, h);
   const mask = `url("${url}")`;
-  light.style.setProperty('-webkit-mask-image', mask);
-  light.style.setProperty('mask-image', mask);
+  // The light map is the size of the board: place its origin at the board's top-left corner.
+  const origin = `${round(-x * 100)}cqw ${round(-y * 100)}cqh`;
+  for (const prefix of ['-webkit-', '']) {
+    light.style.setProperty(`${prefix}mask-image`, mask);
+    light.style.setProperty(`${prefix}mask-position`, origin);
+  }
   light.style.opacity = round(spec.opacity ?? 0.6);
   light.style.color = `rgb(${spec.shade ?? '128 116 104'})`;
   const twigs = spec.n ?? 8;
   const size = spec.size ?? 0.16;
   light.append(
-    canopy(spec, rand, { twigs, size, dur: [3.2, 4.4], move: 1.5, turn: 1.4 }),
-    canopy(spec, rand, { twigs, size: size * 0.85, dur: [4, 5.6], move: 1.8, turn: 1.1 }),
+    canopy(spec, rand, { twigs, size, dur: [3.2, 4.4], move: 1.6, turn: 1.4 }),
     canopy(spec, rand, {
-      twigs: Math.ceil(twigs / 2),
-      size: size * 0.7,
+      twigs: Math.ceil(twigs * 0.6),
+      size: size * 0.75,
       dur: [1, 1.4],
-      move: 0.45,
-      turn: 1.2,
+      move: 0.5,
+      turn: 1.3,
     }),
   );
   return light;
