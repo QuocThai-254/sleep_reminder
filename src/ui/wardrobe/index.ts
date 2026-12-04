@@ -7,8 +7,16 @@
  */
 import type { OutfitId, PoseId, WardrobeController } from '../../contracts';
 import { TEST_IDS } from '../../contracts';
-import { OUTFITS, POSE_OUTFIT, activePose, createOutfitThumbnail } from '../../character';
+import {
+  OUTFITS,
+  POSE_OUTFIT,
+  activePose,
+  createOutfitThumbnail,
+  outfitLabel,
+} from '../../character';
+import { followLocale } from '../../i18n';
 import { createSheet } from '../shell';
+import { t } from './strings';
 import './wardrobe.css';
 
 type Choice = OutfitId | 'auto';
@@ -19,18 +27,20 @@ export const WARDROBE_NOTE_TEST_ID = 'wardrobe-note';
 /** Unique ids for the notes, so locked cards can point at theirs (`aria-describedby`). */
 let notes = 0;
 
-const POSE_NOTES: Partial<Record<PoseId, string>> = {
-  sleepy: 'He is still in his pajamas while he wakes up.',
-  cook: 'He keeps his chef outfit on while he cooks.',
-  'sit-laptop': 'He is in his pajamas for his evening chill.',
-  'lie-sleep': 'He is in his pajamas while he sleeps.',
+const POSE_NOTES: Partial<Record<PoseId, Parameters<typeof t>[0]>> = {
+  sleepy: 'noteSleepy',
+  cook: 'noteCook',
+  'sit-laptop': 'noteSitLaptop',
+  'lie-sleep': 'noteLieSleep',
 };
 
-/** The note for a pose that keeps its own outfit, or `null` when picks show (the `stand` pose). */
+/**
+ * The note for a pose that keeps its own outfit, in the UI language, or `null` when picks show (the
+ * `stand` pose).
+ */
 export function poseNote(pose: PoseId | null): string | null {
   if (pose === null || POSE_OUTFIT[pose] === null) return null;
-  const first = POSE_NOTES[pose] ?? 'He keeps his outfit in this scene.';
-  return `${first} You can dress him up again when he is standing.`;
+  return `${t(POSE_NOTES[pose] ?? 'noteOther')} ${t('noteLater')}`;
 }
 
 const TONES = ['pink', 'mint', 'lavender', 'peach', 'cream'] as const;
@@ -115,7 +125,7 @@ export function createWardrobe(
   host: HTMLElement,
   opts: { current(): Choice; onPick(choice: Choice): void },
 ): WardrobeController {
-  const sheet = createSheet(host, { testId: TEST_IDS.wardrobe, title: 'Wardrobe' });
+  const sheet = createSheet(host, { testId: TEST_IDS.wardrobe, title: () => t('title') });
   const note = document.createElement('p');
   note.className = 'sr-wardrobe__note';
   note.id = `sr-wardrobe-note-${(notes += 1)}`;
@@ -131,6 +141,12 @@ export function createWardrobe(
   wrapper.append(note, grid);
   sheet.body.append(wrapper);
   const buttons = new Map<Choice, HTMLButtonElement>();
+  /** Card texts that follow the UI language. */
+  const localized: { node: HTMLElement; text: () => string }[] = [];
+  const localize = (node: HTMLElement, text: () => string): void => {
+    node.textContent = text();
+    localized.push({ node, text });
+  };
 
   /**
    * Special poses keep their own outfit (ADR-018): the sheet shows the note, and the outfit cards are
@@ -172,8 +188,8 @@ export function createWardrobe(
 
   const addCard = (
     choice: Choice,
-    label: string,
-    caption: string | null,
+    label: () => string,
+    caption: (() => string) | null,
     art: Element,
     tone: string,
   ): void => {
@@ -188,12 +204,12 @@ export function createWardrobe(
     frame.append(art);
     const name = document.createElement('span');
     name.className = 'sr-wardrobe__label';
-    name.textContent = label;
+    localize(name, label);
     button.append(frame, name);
     if (caption) {
       const small = document.createElement('span');
       small.className = 'sr-wardrobe__caption';
-      small.textContent = caption;
+      localize(small, caption);
       button.append(small);
     }
     button.append(checkBadge());
@@ -204,12 +220,29 @@ export function createWardrobe(
 
   const build = (): void => {
     if (buttons.size > 0) return;
-    addCard('auto', 'Auto', '(follow time)', autoArt(), TONES[0]);
+    addCard(
+      'auto',
+      () => t('auto'),
+      () => t('autoCaption'),
+      autoArt(),
+      TONES[0],
+    );
     OUTFITS.forEach((outfit, index) => {
       const tone = TONES[(index + 1) % TONES.length] ?? 'cream';
-      addCard(outfit.id, outfit.label, null, createOutfitThumbnail(outfit.id), tone);
+      addCard(
+        outfit.id,
+        () => outfitLabel(outfit.id),
+        null,
+        createOutfitThumbnail(outfit.id),
+        tone,
+      );
     });
   };
+
+  const stopFollowing = followLocale(() => {
+    for (const { node, text } of localized) node.textContent = text();
+    if (!note.hidden) lockForPose();
+  });
 
   return {
     open() {
@@ -222,6 +255,9 @@ export function createWardrobe(
       sheet.open();
     },
     close: () => sheet.close(),
-    destroy: () => sheet.destroy(),
+    destroy: () => {
+      stopFollowing();
+      sheet.destroy();
+    },
   };
 }

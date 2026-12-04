@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CharacterController, InteractionEvent, PoseId } from '../contracts';
 import { POSE_IDS, REACTION_IDS, TEST_IDS } from '../contracts';
-import { activePose, createCharacter, createOutfitThumbnail, OUTFITS } from '.';
+import { setLocale } from '../i18n';
+import { activePose, createCharacter, createOutfitThumbnail, OUTFITS, outfitLabel } from '.';
 import { SHOWN_MARK } from './controller';
 import type { ReactionStage } from './reactions';
 import { MAX_REACTION_MS, scriptFor } from './reactions';
@@ -20,6 +21,7 @@ afterEach(() => {
   character?.destroy();
   character = null;
   host.remove();
+  setLocale('en');
   vi.useRealTimers();
 });
 
@@ -267,6 +269,22 @@ describe('character controller', () => {
         new RegExp(`${id}\\.webp`),
       );
     }
+  });
+
+  it('names him and the outfits in the UI language, and stops following it once destroyed', async () => {
+    const c = await mount();
+    expect(c.element.getAttribute('aria-label')).toBe('Chibi character');
+    setLocale('vi');
+    expect(c.element.getAttribute('aria-label')).toBe('Nhân vật chibi');
+    expect(outfitLabel('suit')).toBe('Vest');
+    // The OUTFITS list of the contract keeps the English labels.
+    expect(OUTFITS.find(({ id }) => id === 'suit')?.label).toBe('Suit');
+    setLocale('en');
+    expect(c.element.getAttribute('aria-label')).toBe('Chibi character');
+    expect(outfitLabel('suit')).toBe('Suit');
+    c.destroy();
+    setLocale('vi');
+    expect(c.element.getAttribute('aria-label')).toBe('Chibi character');
   });
 });
 

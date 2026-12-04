@@ -20,6 +20,7 @@ import type {
   ZoneId,
 } from '../contracts';
 import { CHARACTER_VIEWBOX, TEST_IDS, ZONE_IDS } from '../contracts';
+import { followLocale } from '../i18n';
 import { steam, svgEl, zGlyph } from './fx';
 import { createGestureRecognizer, createShakeDetector } from './gestures';
 import type { FxCue, ReactionStage } from './reactions';
@@ -35,6 +36,7 @@ import {
   variantOf,
   warmUpList,
 } from './sprites';
+import { t } from './strings';
 
 const DEFAULT_APPEARANCE: Appearance = {
   skin: '#f6d2b8',
@@ -157,12 +159,12 @@ export function createCharacter(
       viewBox: `0 0 ${CHARACTER_VIEWBOX.width} ${CHARACTER_VIEWBOX.height}`,
       preserveAspectRatio: 'xMidYMax meet',
       role: 'img',
-      'aria-label': 'Chibi character',
       'data-testid': TEST_IDS.character,
       'data-motion': reduced ? 'reduced' : 'full',
     },
     [figure, fxLayer, zoneLayer],
   );
+  const stopFollowingLocale = followLocale(() => root.setAttribute('aria-label', t('character')));
   root.style.setProperty('--sr-char-skin', look.skin);
   root.style.setProperty('--sr-char-hair', look.hairColor);
   root.style.setProperty('--sr-char-eye', look.eyeColor);
@@ -810,6 +812,7 @@ export function createCharacter(
       window.removeEventListener('pointercancel', onPointerCancel);
       window.removeEventListener('devicemotion', onMotion);
       rig.remove();
+      stopFollowingLocale();
       if (activeCharacter === self) activeCharacter = null;
     },
   };

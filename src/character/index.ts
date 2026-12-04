@@ -7,5 +7,5 @@ import './character.css';
 
 export type { Appearance, CharacterController } from '../contracts';
 export { activePose, createCharacter } from './controller';
-export { OUTFITS, createOutfitThumbnail } from './outfits';
+export { OUTFITS, createOutfitThumbnail, outfitLabel } from './outfits';
 export { POSE_OUTFIT, shownOutfit } from './sprites';

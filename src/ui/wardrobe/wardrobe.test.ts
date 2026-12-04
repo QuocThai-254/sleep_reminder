@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CharacterController, OutfitId } from '../../contracts';
 import { OUTFIT_IDS, TEST_IDS } from '../../contracts';
 import { createCharacter } from '../../character';
+import { setLocale } from '../../i18n';
 import { WARDROBE_NOTE_TEST_ID, createWardrobe, poseNote } from '.';
 
 type Choice = OutfitId | 'auto';
@@ -159,5 +160,76 @@ describe('wardrobe sheet', () => {
     wardrobe.destroy();
     expect(host.contains(sheet)).toBe(false);
     vi.useRealTimers();
+  });
+});
+
+describe('wardrobe sheet in Vietnamese', () => {
+  afterEach(() => setLocale('en'));
+
+  const VI_LABELS: Readonly<Record<OutfitId, string>> = {
+    'casual-jacket': 'Áo khoác',
+    hoodie: 'Hoodie',
+    office: 'Công sở',
+    streetwear: 'Đường phố',
+    sporty: 'Thể thao',
+    beach: 'Đi biển',
+    'date-night': 'Hẹn hò',
+    suit: 'Vest',
+    chef: 'Đầu bếp',
+    pajamas: 'Đồ ngủ',
+  };
+
+  it('shows the title, Auto, the outfit labels and the note in the UI language, and follows a switch', () => {
+    character = createCharacter(host, { reducedMotion: true });
+    character.setPose('stand');
+    const { wardrobe, sheet, item, note } = setup();
+    const title = sheet.querySelector('.sr-sheet__title');
+    const closeButton = sheet.querySelector('.sr-sheet__close');
+    wardrobe.open();
+    expect(title?.textContent).toBe('Wardrobe');
+    expect(item('casual-jacket').textContent).toBe('Casual jacket');
+
+    // The open sheet follows a switch at once.
+    setLocale('vi');
+    expect(title?.textContent).toBe('Tủ đồ');
+    expect(sheet.getAttribute('aria-label')).toBe('Tủ đồ');
+    expect(closeButton?.getAttribute('aria-label')).toBe('Đóng tủ đồ');
+    expect(item('auto').textContent).toBe('Tự động(theo giờ)');
+    for (const outfit of OUTFIT_IDS)
+      expect(item(outfit).textContent, outfit).toBe(VI_LABELS[outfit]);
+
+    wardrobe.close();
+    character.setPose('lie-sleep');
+    wardrobe.open();
+    expect(note?.textContent).toBe(
+      'Anh ấy mặc đồ ngủ trong lúc ngủ. Đợi anh ấy đứng lên rồi thay đồ nhé.',
+    );
+    expect(poseNote('cook')).toBe(
+      'Anh ấy mặc đồ đầu bếp trong lúc nấu ăn. Đợi anh ấy đứng lên rồi thay đồ nhé.',
+    );
+
+    setLocale('en');
+    expect(note?.textContent).toBe(
+      'He is in his pajamas while he sleeps. You can dress him up again when he is standing.',
+    );
+    expect(item('suit').textContent).toBe('Suit');
+    expect(item('auto').textContent).toBe('Auto(follow time)');
+  });
+
+  it('opens in the language that is active when it is built', () => {
+    setLocale('vi');
+    const { wardrobe, item, sheet } = setup();
+    wardrobe.open();
+    expect(sheet.querySelector('.sr-sheet__title')?.textContent).toBe('Tủ đồ');
+    expect(item('pajamas').textContent).toBe('Đồ ngủ');
+  });
+
+  it('stops following the language once destroyed', () => {
+    const { wardrobe, item } = setup();
+    wardrobe.open();
+    const label = item('beach');
+    wardrobe.destroy();
+    setLocale('vi');
+    expect(label.textContent).toBe('Beach');
   });
 });

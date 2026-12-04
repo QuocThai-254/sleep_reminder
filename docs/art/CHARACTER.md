@@ -57,7 +57,9 @@ the blink patches and face anchors line up.
 
 Wardrobe rule (ADR-018): outfits show in the `stand` pose; `sleepy`, `cook`, `sit-laptop` and
 `lie-sleep` keep their own outfit. `thumbs/<outfit>.webp` are the wardrobe thumbnails, cut from the
-stand sprites with the same crop for every outfit.
+stand sprites with the same crop for every outfit. The outfit labels and the character's accessible
+name are in English and Vietnamese in `src/character/strings.ts` (the wardrobe sheet's own strings in
+`src/ui/wardrobe/strings.ts`); `OUTFITS` keeps the English labels.
 
 ## Frame
 
