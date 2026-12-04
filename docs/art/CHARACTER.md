@@ -166,6 +166,13 @@ anchors and six zones, that every pose × outfit resolves, and that patches lie 
 ## App icon
 
 `public/icons/icon-192.png`, `icon-512.png` (rounded pastel square) and `icon-maskable-512.png`
-(full bleed, the face inside the 80 % safe circle) are composed from the committed
-`stand-casual-jacket` sprite with a small moon and star. Regenerate them from the repository root
-with `SR_SHARP=<folder of a sharp install> node docs/art/pipeline/make-icons.mjs`.
+(full bleed, the face, moon and star inside the 80 % safe circle; the script checks the moon and star)
+are composed from the committed `stand-casual-jacket` sprite with a small moon and star. Regenerate them
+from the repository root with `SR_SHARP=<folder of a sharp install> node docs/art/pipeline/make-icons.mjs`.
+
+`--android <folder>` writes the Android adaptive-icon layers instead (864 × 864, transparent):
+`ic_launcher_foreground.png` (the maskable composition scaled by 528 / 409.6 so its safe circle becomes
+Android's 66-of-108 dp circle; shoulders run to the bottom edge) and `ic_launcher_monochrome.png` (a
+white stencil for themed icons: hair and face filled, glasses, eyes, mouth and outlines cut out, a gap
+around the moon). Session 05 commits them under `android/app/src/main/res/` and draws the background
+(gradient `#ffe6ef` → `#ffd3c0` with a soft glow) and the status-bar glyph as vectors from this script.
