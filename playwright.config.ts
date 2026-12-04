@@ -36,6 +36,8 @@ export default defineConfig({
     viewport: { width: 390, height: 844 },
     hasTouch: true,
     isMobile: true,
+    // The UI language follows the device language: the suite always runs as an English device.
+    locale: 'en-US',
     trace: 'retain-on-failure',
   },
   projects: [
