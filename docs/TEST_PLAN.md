@@ -3,7 +3,7 @@
 Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJECT.md` is traced here to unit tests
 (owned by the area that owns the code), end-to-end tests (owned by 06, `tests/e2e/`) and manual Android device checks
 (run by 06 with the owner's phone or an emulator). The validation procedure for each integration SHA is in
-`docs/qa/README.md`. Statuses are as of `main` b516b05 (2026-12-04).
+`docs/qa/README.md`. Statuses are as of d8f7cd4 (2026-12-04): `main` 6c96322 with 02's fix of QA-016.
 
 ## 1. Scope and levels
 
@@ -14,7 +14,7 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 | Static | `tests/e2e/static.spec.ts`, `build.spec.ts` (Node side) | 06 | `npm run e2e` |
 | Guards | `check:denylist`, `check:lockfile`, `check:size` | 01 | `npm run verify` |
 | Visual review | `tests/e2e/visual.spec.ts` screenshots, saved outside the repository | 06 + owner | `QA_SHOTS_DIR=… npx playwright test visual` |
-| Performance | `E-MOT-04` (fps at 4× CPU throttling), `E-MOT-06` (cold start) | 06 | `node tests/e2e/perf-run.ts` (quiet check, E-MOT-04 three times with the median, E-MOT-06, load during the run) |
+| Performance | `E-MOT-04` (fps at 4× CPU throttling), `E-MOT-06` (cold start) | 06 | `node tests/e2e/perf-run.ts` (quiet check, E-MOT-04 three times with the median, E-MOT-06, load during the run). The perf gates run with the configured tracing on: its screencast captures every frame, which makes them stricter than a phone (supervisor decision, 2026-12-04) |
 | Device | checklist §6 (Android phone or emulator) | 06 + owner | per APK, before G3 and G4 |
 
 ### 1.1 Environment of the e2e suite
@@ -89,7 +89,7 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 |---|---|---|---|---|---|
 | AC3.1 | male chibi 20–25 in raster sprites animated in code (ADR-017); reference photo never committed | U02-06 required | V-02 (owner review), E-WRD-06 (images load, outfits differ) | M-UI-01 | visual review |
 | AC3.2 | poses stand, sleepy, cook, sit-laptop, lie-sleep with their idles | U02-03 required (T21) | E-SCN-01 (`data-pose` per scene), V-01 | M-UI-01 | active (hooks) + visual |
-| AC3.3 | ≥ 55 fps at 4× CPU throttling on 390 × 844; pauses while hidden | U02-05 required | E-MOT-04 (@perf), E-MOT-03 | M-UI-04, M-APK-03 | active; E-MOT-04 fails in sleep at b516b05 (QA-016) |
+| AC3.3 | ≥ 55 fps at 4× CPU throttling on 390 × 844; pauses while hidden | U02-05 required | E-MOT-04 (@perf), E-MOT-03 | M-UI-04, M-APK-03 | active (QA-016 fixed in d8f7cd4) |
 | AC3.4 | reduced motion: smaller amplitudes, no large looping motion | U02-04 required | E-MOT-01 (stage nearly still), E-MOT-02 (reaction ≤ ½ of full motion) | M-UI-03 | active |
 
 ### F4 Touch interactions
@@ -357,7 +357,7 @@ the app is reloaded at 2026-12-04 09:00, so `runSleepDiary` runs on start.
 | E-MOT-01 | Reduced motion; sleep, morning, lunch, evening, night-chill; wait until the stage is painted (as E-MOT-03); 5 screenshots 0.4 s apart | < 2 % of the stage pixels change per frame (provisional until the final art) | active |
 | E-MOT-02 | Morning: tap the feet with full and with reduced motion | full motion moves > 4 px; reduced ≤ ½ of full | active |
 | E-MOT-03 | Evening: wait until the stage is painted (painting decoded and fully opaque, sprite shown, no fade running); hide the page; 4 screenshots | < 0.05 % of pixels change; no running animation | active |
-| E-MOT-04 | 4× CPU throttling; 3 s of frames per scene (`QA_PERF=1`, one worker) | ≥ 55 fps | active (@perf); sleep fails at b516b05 (QA-016), the other scenes 60 fps |
+| E-MOT-04 | 4× CPU throttling; 3 s of frames per scene (`QA_PERF=1`, one worker); Playwright's trace screencast on, as configured (stricter than a phone; kept for the gates) | ≥ 55 fps | active (@perf); every scene 59.7–60.0 fps (median of 5) at d8f7cd4 (QA-016 fixed) |
 | E-MOT-06 | Morning and evening: 5 cold starts each (new context, empty cache and IndexedDB, fixed time), 4× CPU throttling, 390 × 844 (`QA_PERF=1`, one worker); wall clock from the navigation request | median time to a painted stage (all hooks, painting decoded, a sprite shown) ≤ 2.5 s; the time until the fade-in ends is reported | active (@perf) |
 | E-MOT-05 (×6) | Full motion; the bubble and the character's whole slot hidden with `opacity: 0 !important` (the largest box around him without a painting: the sprite, his idle overlays such as the z's and the steam, his shadow); every place and light of AC6.1 (bedroom dark, morning light and night lamp; street; night-food street; the office, cafe and kitchen lunches); 5 screenshots 0.8 s apart | more than 0.2 % of the stage differs from the first frame by more than 6 RGB levels (a faint glow or steam counts; the ticking wall clock alone stays near 0.05 %, NC-33) | active (since a19929e the character counts for nothing: `visibility: hidden` on the SVG left its sprite layers visible, and that version passed NC-33 in 6 of 6 places) |
 
@@ -491,7 +491,7 @@ await new Promise((done) => { let n = 0, t0 = 0; const step = (t) => { if (n++ =
 | QA-013 | 03 (`scenes/view.ts`) | The `scene-clock` `<time>` shipped with `datetime="HH:MM"` instead of the approved `YYYY-MM-DDTHH:MM` (TEST_PLAN §8); the approved format passes E-SCN-09 (PC-10). | E-SCN-09 | fixed in bc79997 |
 | QA-014 | 05 (`.github/workflows/android.yml`) | The release job puts the four signing secrets in job-level `env`: every step receives them, including `npm ci` (dependency install scripts), the web build, `npx cap sync` and the third-party `gradle/actions/setup-gradle`. | review of b2dcac5 (no test: Actions cannot run) | fixed in 6ec301e (secrets only in the check and signing steps; reviewed) |
 | QA-015 | 02 (wardrobe) | In a special pose the outfit cards are dimmed (label 3.16:1 against 11.64:1; WCAG 1.4.3) but remain active toggle buttons for assistive technology (no `aria-disabled`); activating one closes the sheet without a change. | E-WRD-09 (since a19929e; the probe at b2dcac5 found it) | fixed in f7f941d: the cards are `aria-disabled` and described by the note; a tap keeps the sheet open and points at the note |
-| QA-016 | 02 (`character.css`, the rig) | Major (AC3.3). Since dfc5e8e (breathing, z's and steam on the compositor) the sleep scene misses 55 fps at 4× CPU throttling on an idle machine: nine runs at b516b05 44.6–56.7 fps, median 51.8; b956a8e 58.3–60. Switching off the rig's breathing in `lie-sleep` gives 60 again (so does switching off the dark bedroom's ambient layer); the other scenes stay at 60. | E-MOT-04 sleep (`node tests/e2e/perf-run.ts`; verdict 2026-12-04-b516b05) | open (02) |
+| QA-016 | 02 (`character.css`, the rig) | Major (AC3.3). Since dfc5e8e (breathing, z's and steam on the compositor) the sleep scene misses 55 fps at 4× CPU throttling on an idle machine: nine runs at b516b05 44.6–56.7 fps, median 51.8; b956a8e 58.3–60. Switching off the rig's breathing in `lie-sleep` gives 60 again (so does switching off the dark bedroom's ambient layer); the other scenes stay at 60. | E-MOT-04 sleep (`node tests/e2e/perf-run.ts`; verdict 2026-12-04-b516b05) | fixed in d8f7cd4: the breathing moves to a body box and the overlays stay outside it; sleep 59.3–60.0 fps in 11 of 11 runs (verdict 2026-12-04-d8f7cd4). Without tracing b516b05 also reached 60: the cost showed while the trace screencast captured every frame |
 
 Info from the scoped review of b51954a (no test): the usage-access button is named only "Open" (Android); the names
 "Open sleep diary ›" and "‹ Settings" include the chevron character; the diary's "Clear all" confirmation is only a new
@@ -502,16 +502,17 @@ speed badge are white on `--sr-color-accent-strong` at 3.33:1 (web preview only)
 Info from the review of b2dcac5 (no test): `data_extraction_rules.xml` has no `<device-transfer>` section (05); the
 collapsed debug chip covers part of the painted clock at 360 × 800 (04, web preview only). E-MOT-04 was inconclusive on
 the shared machine (CPU at 81–100 % from other sessions); on an idle machine at b516b05 (load 4 % before the run) four
-scenes hold 60 fps and sleep fails (QA-016). Fixed since: the Gradle checksum (6dbba41), `npx cap sync` in CI (6ec301e),
-and the sleep scene's layout on every frame (02's composited breathing, dfc5e8e: CDP `Performance.getMetrics` gives 2.0
-layouts/s in sleep against 60.1 at b956a8e, and 3.7–9.0 style recalculations/s per scene against about 60; the same
-change costs frames in sleep at 4× CPU throttling, QA-016).
+scenes hold 60 fps and sleep fails (QA-016, fixed in d8f7cd4). Fixed since: the Gradle checksum (6dbba41), `npx cap
+sync` in CI (6ec301e), and the sleep scene's layout on every frame (02's composited breathing, dfc5e8e: CDP
+`Performance.getMetrics` gives 2.0 layouts/s in sleep against 60.1 at b956a8e, and 3.7–9.0 style recalculations/s per
+scene against about 60; the same change cost frames in sleep at 4× CPU throttling, QA-016).
 
 QA-001…QA-004 were confirmed fixed with `QA_STRICT=1` against `main` fe20fe1, QA-005 against 731ba3e and QA-013 against
 5be1bb5, QA-012 against ee4931e (E-WRD-07 and E-DBG-09, 10 of 10), QA-007, QA-008 and QA-011 against fd45e57
 (E-A11Y-07, E-A11Y-08 and E-DIA-08, 15 of 15), QA-009 against 792089f (E-A11Y-09, 5 of 5) and QA-015 against a19929e
-(E-WRD-09 strict; the same test fails at b956a8e); their tests now run as normal tests. QA-014 was confirmed by reading
-6ec301e (Actions cannot run). An
+(E-WRD-09 strict; the same test fails at b956a8e); their tests now run as normal tests. QA-016 was accepted against
+d8f7cd4 in a quiet window (E-MOT-04 sleep 59.3–60.0 fps in 11 of 11 runs; b516b05 interleaved 51.7–55.7). QA-014 was
+confirmed by reading 6ec301e (Actions cannot run). An
 open defect keeps its marker until the fix merges; then the test passes, Playwright reports "expected to fail", and QA
 removes the marker after a `QA_STRICT=1` run against the fix SHA.
 
