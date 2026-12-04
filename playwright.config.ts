@@ -3,8 +3,18 @@ import { defineConfig } from '@playwright/test';
 // The config runs in Node; declare the one Node global it needs instead of depending on @types/node.
 declare const process: { env: Record<string, string | undefined> };
 
+/** Port of the e2e server: `E2E_PORT` (1024–65535), default 4173. */
+function resolvePort(value: string | undefined): number {
+  if (value === undefined || value === '') return 4173;
+  const port = Number(value);
+  if (!/^\d+$/.test(value) || port < 1024 || port > 65535) {
+    throw new Error(`E2E_PORT must be a port number from 1024 to 65535, got "${value}".`);
+  }
+  return port;
+}
+
 const isCI = Boolean(process.env.CI);
-const PORT = 4173;
+const PORT = resolvePort(process.env.E2E_PORT);
 const BASE_URL = `http://127.0.0.1:${PORT}/`;
 
 export default defineConfig({
@@ -28,8 +38,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    // Always test a fresh production build served on 127.0.0.1 only.
-    command: 'npm run build && npm run preview',
+    // Always a fresh production build of this checkout, served on 127.0.0.1. Never reuse a running server
+    // (it may belong to another worktree): a busy port fails the run (Playwright's check, --strictPort).
+    command: `npm run build && npm run preview -- --port ${PORT} --strictPort`,
     url: BASE_URL,
     reuseExistingServer: false,
     timeout: 180_000,
