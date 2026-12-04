@@ -114,15 +114,24 @@ describe('gesture recognizer', () => {
     expect(events).toEqual([{ zone: 'body', gesture }]);
   });
 
-  it('ignores short drags and slow swipes', () => {
+  it('ignores short drags and very slow swipes', () => {
     const { events, g, at, press } = setup();
     g.down(press('body', 0, 0, 0));
     g.up(press(null, 30, 0, 100));
     g.down(press('body', 0, 0, 1000));
     g.move(press(null, 100, 0, 1500));
-    at(1900);
-    g.up(press(null, 200, 0, 1900));
+    at(2600);
+    g.up(press(null, 200, 0, 2600));
     expect(events).toEqual([]);
+  });
+
+  it('a slow but deliberate drag (under 1.5 s) is still a swipe', () => {
+    const { events, g, at, press } = setup();
+    g.down(press('feet', 0, 0, 0));
+    g.move(press(null, 0, 40, 500));
+    at(1200);
+    g.up(press(null, 0, 120, 1200));
+    expect(events).toEqual([{ zone: 'feet', gesture: 'swipe-down' }]);
   });
 
   it('ignores presses outside the zones, a second finger and cancelled pointers', () => {

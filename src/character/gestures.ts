@@ -24,7 +24,8 @@ export const GESTURE_DEFAULTS: Readonly<GestureOptions> = {
   longPressMs: 600,
   slop: 12,
   swipeMin: 36,
-  swipeMaxMs: 800,
+  // Generous: a slow, deliberate drag across him still counts as a swipe.
+  swipeMaxMs: 1500,
   multiTapGapMs: 350,
   multiTapSlop: 40,
 };
