@@ -124,6 +124,53 @@ describe('onboarding', () => {
     expect(notifier.requestPermission).not.toHaveBeenCalled();
   });
 
+  it('offers "Not now" only until notifications are on', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const { platform } = platformWith({ permission: 'prompt', grant: 'granted' });
+    void runOnboarding(host, { platform });
+    let root = await waitForStep(host, 1);
+    button(root, 'onboarding-next').click();
+    root = await waitForStep(host, 2);
+    expect(button(root, 'onboarding-skip').hidden).toBe(false);
+
+    button(root, 'onboarding-next').click();
+    await vi.waitFor(() =>
+      expect(root.querySelector('.sr-onb__status')?.textContent).toBe('Notifications are on.'),
+    );
+    expect(button(root, 'onboarding-skip').hidden).toBe(true);
+    expect(document.activeElement).toBe(button(root, 'onboarding-next'));
+  });
+
+  it('shows no "Not now" when notifications were already on, or after a refusal', async () => {
+    const allowed = document.createElement('div');
+    document.body.append(allowed);
+    void runOnboarding(allowed, {
+      platform: platformWith({ permission: 'granted', grant: 'granted' }).platform,
+    });
+    let root = await waitForStep(allowed, 1);
+    button(root, 'onboarding-next').click();
+    root = await waitForStep(allowed, 2);
+    expect(root.querySelector('.sr-onb__status')?.textContent).toBe('Notifications are on.');
+    expect(button(root, 'onboarding-skip').hidden).toBe(true);
+    root.remove();
+
+    const refused = document.createElement('div');
+    document.body.append(refused);
+    void runOnboarding(refused, {
+      platform: platformWith({ permission: 'prompt', grant: 'denied' }).platform,
+    });
+    root = await waitForStep(refused, 1);
+    button(root, 'onboarding-next').click();
+    root = await waitForStep(refused, 2);
+    button(root, 'onboarding-next').click();
+    await vi.waitFor(() =>
+      expect(root.querySelector<HTMLElement>('.sr-onb__status')?.dataset.ok).toBe('false'),
+    );
+    expect(button(root, 'onboarding-skip').hidden).toBe(true);
+    expect(button(root, 'onboarding-next').textContent).toBe('Next');
+  });
+
   it('takes the focus when it opens and keeps it on every step (QA-007)', async () => {
     const host = document.createElement('div');
     document.body.append(host);
