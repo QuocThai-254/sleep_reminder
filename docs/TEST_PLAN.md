@@ -3,7 +3,7 @@
 Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJECT.md` is traced here to unit tests
 (owned by the area that owns the code), end-to-end tests (owned by 06, `tests/e2e/`) and manual Android device checks
 (run by 06 with the owner's phone or an emulator). The validation procedure for each integration SHA is in
-`docs/qa/README.md`. Statuses are as of `main` 44f85a7 (2026-12-05), the 1.0.0 release.
+`docs/qa/README.md`. Statuses are as of `main` d241891 (2026-12-05), the 1.0.1 release.
 
 ## 1. Scope and levels
 
@@ -133,10 +133,10 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 ### F9 Android app
 | AC | Checked | Unit (owner) | E2E / static | Device | Status |
 |---|---|---|---|---|---|
-| AC9.1 | Capacitor project, name, package id, icon and splash | — | E-STA-04, E-SMK-03 (web favicon, home-screen and manifest icons), release check (package, label, launcher icons in the APK) | M-INS-01 | E-STA-04 and E-SMK-03 active; APK 1.0.0 checked (verdict 2026-12-05-44f85a7); splash manual |
-| AC9.2 | APK ≤ 15 MB; cold start ≤ 2 s; fully offline | — | E-NET-03 (no internet needed), E-MOT-06 (web proxy: cold start of the preview ≤ 2.5 s at 4× CPU throttling, `QA_PERF=1`), release check (size) | M-APK-01, M-APK-02, M-PRV-02 | E-MOT-06 active (@perf; a painted scene in 0.62 s and 0.64 s, median, at b516b05); APK 1.0.0: 6.78 MiB; cold start on the phone manual |
-| AC9.3 | CI debug APK on push to main; signed release APK on tags `v*` | — | QA procedure (workflow review), release check | M-REL-01 | CI blocked: Actions unavailable (billing, Q6). Owner decision 2026-12-05: G4 with a signed APK built locally (`npm run android:release`), no GitHub Release; 1.0.0 passed the release check (verdict 2026-12-05-44f85a7) |
-| AC9.4 | only the listed permissions (plus VIBRATE, supervisor decision 2026-12-04); no INTERNET (ADR-006), no location or contacts | `src/platform/android/manifest.test.ts` pins the set (05, merged in 06dd382) | E-STA-03 (source manifest: requested permissions, explicit INTERNET removal), release check (the APK's merged manifest) | M-PRV-01 (merged manifest of the APK) | active; APK 1.0.0: the list of ARCHITECTURE §10 plus the app's own signature permission (Info §7) |
+| AC9.1 | Capacitor project, name, package id, icon and splash | — | E-STA-04, E-SMK-03 (web favicon, home-screen and manifest icons), release check (package, label, launcher icons in the APK) | M-INS-01 | E-STA-04 and E-SMK-03 active; APK 1.0.1 checked (verdict 2026-12-05-d241891); splash manual |
+| AC9.2 | APK ≤ 15 MB; cold start ≤ 2 s; fully offline | — | E-NET-03 (no internet needed), E-MOT-06 (web proxy: cold start of the preview ≤ 2.5 s at 4× CPU throttling, `QA_PERF=1`), release check (size) | M-APK-01, M-APK-02, M-PRV-02 | E-MOT-06 active (@perf; a painted scene in 0.62 s and 0.64 s, median, at b516b05); APK 1.0.1: 6.78 MiB; cold start on the phone manual |
+| AC9.3 | CI debug APK on push to main; signed release APK on tags `v*` | — | QA procedure (workflow review), release check | M-REL-01 | CI blocked: Actions unavailable (billing, Q6). Owner decision 2026-12-05: G4 with a signed APK built locally (`npm run android:release`), no GitHub Release; 1.0.1 passed the release check (verdict 2026-12-05-d241891). It replaces 1.0.0 (verdict 2026-12-05-44f85a7), in which Android Back did nothing (QA-017) |
+| AC9.4 | only the listed permissions (plus VIBRATE, supervisor decision 2026-12-04); no INTERNET (ADR-006), no location or contacts | `src/platform/android/manifest.test.ts` pins the set (05, merged in 06dd382) | E-STA-03 (source manifest: requested permissions, explicit INTERNET removal), release check (the APK's merged manifest) | M-PRV-01 (merged manifest of the APK) | active; APK 1.0.1: the list of ARCHITECTURE §10 plus the app's own signature permission (Info §7) |
 
 ### F10 Onboarding and settings (Should)
 | AC | Checked | Unit (owner) | E2E | Device | Status |
@@ -225,6 +225,7 @@ Unit tests belong to the owner of the code; QA checks in each validation that th
 | U05-08 | 05 | settings (switches, test notification, warnings, usage access, reset outfit) and diary viewer (`settings.test.ts`, `diary.test.ts`) | AC2.8, AC7.5, AC10.2 | exists |
 | U05-09 | 05 | onboarding flow (`onboarding.test.ts`) | AC10.1 | exists |
 | U05-10 | 05 | the Settings language control ("English", "Tiếng Việt", each named in itself) saves `language` and announces it (`sr:settings-changed`); Settings, diary and first-run dialog follow the UI language; the Android channel is named in it | AC12.1, AC12.3 | exists (`settings.test.ts`, `diary.test.ts`, `onboarding.test.ts`, `android.test.ts`) |
+| U05-11 | 05 | Android Back: the topmost shown dialog's own back control (`[data-back]`), else Escape on that dialog, else the app moves to the background; one dialog per press; registered on the App plugin | USER_GUIDE (Back), QA-017 | exists (`src/platform/android/back.test.ts`, `platform.test.ts`) |
 
 ## 5. End-to-end catalogue
 
@@ -464,7 +465,8 @@ the computer's CPU and storage); for them also record the Android System WebView
 | M-UI-03 | Developer options › Remove animations | Use the app | Calm motion, no large loops | AC3.4 |
 | M-UI-04 | — | Press Home with the app open; check CPU with `adb shell top` | No CPU use in the background | AC3.3 |
 | M-UI-05 | — | Pick an outfit in a stand scene; kill and reopen the app before the scene ends; wait for the boundary; open the wardrobe in a special pose | Outfit kept until the scene ends, then Auto; in a special pose the sheet says the pose keeps its outfit | AC5.2, ADR-018 |
-| M-REL-01 | Release candidate | Install the signed release APK on a clean phone | Installs and passes M-INS-01, M-NTF-01, M-PRV-01 | AC9.3, G4 |
+| M-UI-06 | — | Press Back (the button, and the back gesture where the phone uses gestures) with: the wardrobe open; Settings open; the sleep diary open from Settings, then again; the first-run dialog (fresh install), also over an open sheet; nothing open. Then open the app from the recent apps | Each press acts on the topmost dialog only: the wardrobe and Settings close and the focus returns to their button; the diary goes back to Settings, the next press closes Settings; the first-run dialog is skipped. With nothing open the app goes to the background without a crash; reopened, it shows the current scene and keeps its reminders | USER_GUIDE (Back), QA-017 |
+| M-REL-01 | Release candidate | Install the signed release APK on a clean phone | Installs and passes M-INS-01, M-NTF-01, M-PRV-01, M-UI-06 | AC9.3, G4 |
 
 Frame-rate snippet for M-APK-03 (the measurement of E-MOT-04: animation frames per second over 3 s), for the console of
 the app's WebView in chrome://inspect:
@@ -493,6 +495,7 @@ await new Promise((done) => { let n = 0, t0 = 0; const step = (t) => { if (n++ =
 | QA-014 | 05 (`.github/workflows/android.yml`) | The release job puts the four signing secrets in job-level `env`: every step receives them, including `npm ci` (dependency install scripts), the web build, `npx cap sync` and the third-party `gradle/actions/setup-gradle`. | review of b2dcac5 (no test: Actions cannot run) | fixed in 6ec301e (secrets only in the check and signing steps; reviewed) |
 | QA-015 | 02 (wardrobe) | In a special pose the outfit cards are dimmed (label 3.16:1 against 11.64:1; WCAG 1.4.3) but remain active toggle buttons for assistive technology (no `aria-disabled`); activating one closes the sheet without a change. | E-WRD-09 (since a19929e; the probe at b2dcac5 found it) | fixed in f7f941d: the cards are `aria-disabled` and described by the note; a tap keeps the sheet open and points at the note |
 | QA-016 | 02 (`character.css`, the rig) | Major (AC3.3). Since dfc5e8e (breathing, z's and steam on the compositor) the sleep scene misses 55 fps at 4× CPU throttling on an idle machine: nine runs at b516b05 44.6–56.7 fps, median 51.8; b956a8e 58.3–60. Switching off the rig's breathing in `lie-sleep` gives 60 again (so does switching off the dark bedroom's ambient layer); the other scenes stay at 60. | E-MOT-04 sleep (`node tests/e2e/perf-run.ts`; verdict 2026-12-04-b516b05) | fixed in d8f7cd4: the breathing moves to a body box and the overlays stay outside it; sleep 59.3–60.0 fps in 11 of 11 runs (verdict 2026-12-04-d8f7cd4). Without tracing b516b05 also reached 60: the cost showed while the trace screencast captured every frame |
+| QA-017 | 05 (`src/platform/android`) | Major. In 1.0.0 Android Back did nothing: without a `backButton` listener the App plugin swallows Back, so an open sheet did not close with Back and Back on the main screen did not leave the app. 05's emulator smoke test of the 1.0.0 APK found it. The web suite (no Android Back in the preview), the static release check and the device checklist (no Back item until M-UI-06) could not. | `back.test.ts`, `platform.test.ts` (U05-11); M-UI-06 | fixed in 0dbbc6c (#28), released in 1.0.1 (verdict 2026-12-05-d241891) |
 
 Info from the scoped review of b51954a (no test): the usage-access button is named only "Open" (Android); the names
 "Open sleep diary ›" and "‹ Settings" include the chevron character; the diary's "Clear all" confirmation is only a new
@@ -508,14 +511,18 @@ sync` in CI (6ec301e), and the sleep scene's layout on every frame (02's composi
 `Performance.getMetrics` gives 2.0 layouts/s in sleep against 60.1 at b956a8e, and 3.7–9.0 style recalculations/s per
 scene against about 60; the same change cost frames in sleep at 4× CPU throttling, QA-016).
 
-Info from the release validation of 44f85a7 (APK 1.0.0, verdict 2026-12-05-44f85a7; no test):
+Info from the release validations of 44f85a7 and d241891 (APKs 1.0.0 and 1.0.1, verdicts 2026-12-05-44f85a7 and
+2026-12-05-d241891; no test):
 - The APK also requests `io.github.quocthai254.sleepreminder.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. The app itself
   declares it at signature level (androidx.core), so it grants nothing to other apps. ARCHITECTURE §10 does not name it
   (supervisor, 05).
 - PROJECT AC2.4, AC8.2, the glossary and ARCHITECTURE's code excerpt still say 30 days (supervisor, docs batch 7).
   The plan has 90 days in the code, TEST_PLAN and USER_GUIDE.
 - The private denylist matches a public brand domain in the list of Internet top-level domains that AndroidX embeds
-  (4 copies in classes.dex). This is third-party data. The release check accepts exactly these positions.
+  (4 copies in classes.dex, unchanged in 1.0.1). This is third-party data. The release check accepts exactly these
+  positions.
+- Android Back is described in USER_GUIDE and in `back.ts`, which cites ARCHITECTURE §9, but in no AC and not in
+  ARCHITECTURE §9 (supervisor, docs batch 7).
 
 QA-001…QA-004 were confirmed fixed with `QA_STRICT=1` against `main` fe20fe1, QA-005 against 731ba3e and QA-013 against
 5be1bb5, QA-012 against ee4931e (E-WRD-07 and E-DBG-09, 10 of 10), QA-007, QA-008 and QA-011 against fd45e57
@@ -565,6 +572,6 @@ hooks QA proposed are listed in `tests/e2e/support/hooks.ts`.
 - **G3 (Android):** E-STA-03 and E-STA-04 pass (active since 16fcc35); device checklist items M-INS, M-ONB, M-NTF, M-DIA, M-PRV,
   M-APK, M-UPG and M-DAT pass on a phone or an emulator, M-APK-02, M-APK-03 and M-DAT-01 on a real phone (a loss within
   the known limit R-QA-6 is recorded, not failed); QA verdict PASS.
-- **G4 (release):** the release check of the signed APK passes (QA README §3.10; 1.0.0: verdict 2026-12-05-44f85a7);
-  M-REL-01 and a repeat of M-NTF-01, M-NTF-02 and M-DIA-02 on the owner's phone with the signed APK. Owner decision
-  2026-12-05: the APK is delivered locally, without a GitHub Release.
+- **G4 (release):** the release check of the signed APK passes (QA README §3.10; 1.0.1: verdict 2026-12-05-d241891,
+  replacing 1.0.0); M-REL-01 (with M-UI-06, Back) and a repeat of M-NTF-01, M-NTF-02 and M-DIA-02 on the owner's phone
+  with the signed APK. Owner decision 2026-12-05: the APK is delivered locally, without a GitHub Release.
