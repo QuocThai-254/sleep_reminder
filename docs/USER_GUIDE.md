@@ -69,6 +69,9 @@ All times are the phone's local time.
   animation and a line. In the evening, at night and while asleep he always answers with his fixed line.
 - **Wardrobe** (shirt button): pick one of ten outfits. The choice lasts until the next scene, then he dresses
   for the time again. **Auto** goes back to the time-of-day outfit right away.
+- **Back** (Android's back button or back gesture) closes the open panel: Wardrobe or Settings close, the sleep
+  diary goes back to Settings, and the welcome steps are skipped. On the main screen it leaves the app; the
+  reminders keep coming.
 
 ## 6. Reminders
 
