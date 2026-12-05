@@ -3,7 +3,7 @@
 Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJECT.md` is traced here to unit tests
 (owned by the area that owns the code), end-to-end tests (owned by 06, `tests/e2e/`) and manual Android device checks
 (run by 06 with the owner's phone or an emulator). The validation procedure for each integration SHA is in
-`docs/qa/README.md`. Statuses are as of d8f7cd4 (2026-12-04): `main` 6c96322 with 02's fix of QA-016.
+`docs/qa/README.md`. Statuses are as of `main` 44f85a7 (2026-12-05), the 1.0.0 release.
 
 ## 1. Scope and levels
 
@@ -16,6 +16,7 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 | Visual review | `tests/e2e/visual.spec.ts` screenshots, saved outside the repository | 06 + owner | `QA_SHOTS_DIR=… npx playwright test visual` |
 | Performance | `E-MOT-04` (fps at 4× CPU throttling), `E-MOT-06` (cold start) | 06 | `node tests/e2e/perf-run.ts` (quiet check, E-MOT-04 three times with the median, E-MOT-06, load during the run). The perf gates run with the configured tracing on: its screencast captures every frame, which makes them stricter than a phone (supervisor decision, 2026-12-04) |
 | Device | checklist §6 (Android phone or emulator) | 06 + owner | per APK, before G3 and G4 |
+| Release | the signed APK, statically: identity, signature and certificate, badging, permissions, manifest, alignment, size, web assets against a fresh Android build of the SHA, privacy scan | 06 | per release candidate (QA README §3.10) |
 
 ### 1.1 Environment of the e2e suite
 - Viewport 390 × 844, touch, mobile emulation (playwright.config.ts); time zone `Asia/Ho_Chi_Minh` (UTC+07:00, no daylight
@@ -78,7 +79,7 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 | AC2.1 | 08:00, 11:00, two afternoon in [13:00, 18:00) ≥ 60 min apart with different texts; nothing 18:00–08:00 | U04-11, U04-13 exist (`planner.test.ts`: every rule for a year, several seeds) | E-NTF-02 (one simulated day), E-NTF-03 (texts differ) | M-NTF-01 | active |
 | AC2.2 | 3 × 50 messages; owner sentence #1 verbatim | U04-15 exists (`content.test.ts`: 50 per category, sentence #1, no duplicates, ≤ 120 characters, SHA-256 lock) | — | — | unit |
 | AC2.3 | no-repeat cycle of 50; plan deterministic from (seed, date) | U04-12, U04-14 exist (`planner.test.ts`) | E-NTF-08 (plan = fired) | M-NTF-05 (idempotent re-sync) | active |
-| AC2.4 | local exact allow-while-idle alarms; rolling 90 days; idempotent re-sync; restored after reboot | U05-07 exists (`src/platform/android/android.test.ts`) | — | M-NTF-01, M-NTF-02, M-NTF-05 | unit + manual |
+| AC2.4 | local exact allow-while-idle alarms; rolling 90 days; idempotent re-sync; restored after reboot | U05-07 exists (`src/platform/android/android.test.ts`) | E-NTF-08 (the plan shows 90 days) | M-NTF-01, M-NTF-02, M-NTF-05 | unit + E-NTF-08 + manual |
 | AC2.5 | icon, title, full text (big text); tap opens the app | — | E-NTF-01 (web toast shows the full text) | M-NTF-01 | active (web) / manual |
 | AC2.6 | POST_NOTIFICATIONS on 13+; USE_EXACT_ALARM; inexact fallback with a visible warning | U05-07 exists, U05-08 exists (warning) | E-STA-03 (manifest) | M-ONB-01, M-NTF-03, M-NTF-04 | E-STA-03 active; device manual |
 | AC2.7 | web: plan in the debug panel; due item → toast, browser notification if permitted | U05-03 exists (`web-notifier.test.ts`, incl. ×600 without skips), U04-18 exists (`debug.test.ts`) | E-NTF-01, E-NTF-04, E-NTF-05, E-NTF-06, E-NTF-08 | — | active |
@@ -132,10 +133,10 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 ### F9 Android app
 | AC | Checked | Unit (owner) | E2E / static | Device | Status |
 |---|---|---|---|---|---|
-| AC9.1 | Capacitor project, name, package id, icon and splash | — | E-STA-04, E-SMK-03 (web favicon, home-screen and manifest icons) | M-INS-01 | E-STA-04 and E-SMK-03 active; launcher icon and splash manual |
-| AC9.2 | APK ≤ 15 MB; cold start ≤ 2 s; fully offline | — | E-NET-03 (no internet needed), E-MOT-06 (web proxy: cold start of the preview ≤ 2.5 s at 4× CPU throttling, `QA_PERF=1`) | M-APK-01, M-APK-02, M-PRV-02 | E-MOT-06 active (@perf; a painted scene in 0.62 s and 0.64 s, median, at b516b05); device manual |
-| AC9.3 | CI debug APK on push to main; signed release APK on tags `v*` | — | QA procedure (workflow review) | M-REL-01 | blocked: Actions unavailable (billing, Q6) |
-| AC9.4 | only the listed permissions (plus VIBRATE, supervisor decision 2026-12-04); no INTERNET (ADR-006), no location or contacts | `src/platform/android/manifest.test.ts` pins the set (05, merged in 06dd382) | E-STA-03 (source manifest: requested permissions, explicit INTERNET removal) | M-PRV-01 (merged manifest of the APK) | active |
+| AC9.1 | Capacitor project, name, package id, icon and splash | — | E-STA-04, E-SMK-03 (web favicon, home-screen and manifest icons), release check (package, label, launcher icons in the APK) | M-INS-01 | E-STA-04 and E-SMK-03 active; APK 1.0.0 checked (verdict 2026-12-05-44f85a7); splash manual |
+| AC9.2 | APK ≤ 15 MB; cold start ≤ 2 s; fully offline | — | E-NET-03 (no internet needed), E-MOT-06 (web proxy: cold start of the preview ≤ 2.5 s at 4× CPU throttling, `QA_PERF=1`), release check (size) | M-APK-01, M-APK-02, M-PRV-02 | E-MOT-06 active (@perf; a painted scene in 0.62 s and 0.64 s, median, at b516b05); APK 1.0.0: 6.78 MiB; cold start on the phone manual |
+| AC9.3 | CI debug APK on push to main; signed release APK on tags `v*` | — | QA procedure (workflow review), release check | M-REL-01 | CI blocked: Actions unavailable (billing, Q6). Owner decision 2026-12-05: G4 with a signed APK built locally (`npm run android:release`), no GitHub Release; 1.0.0 passed the release check (verdict 2026-12-05-44f85a7) |
+| AC9.4 | only the listed permissions (plus VIBRATE, supervisor decision 2026-12-04); no INTERNET (ADR-006), no location or contacts | `src/platform/android/manifest.test.ts` pins the set (05, merged in 06dd382) | E-STA-03 (source manifest: requested permissions, explicit INTERNET removal), release check (the APK's merged manifest) | M-PRV-01 (merged manifest of the APK) | active; APK 1.0.0: the list of ARCHITECTURE §10 plus the app's own signature permission (Info §7) |
 
 ### F10 Onboarding and settings (Should)
 | AC | Checked | Unit (owner) | E2E | Device | Status |
@@ -288,7 +289,7 @@ only E-WRD-08 names a removed outfit, as stored data.
 | E-NTF-05 | Permission granted; fake clock across 08:00 | one `showNotification` with the same title and body as the toast | active |
 | E-NTF-06 | Open; wait 1 s | no permission prompt without a user action | active |
 | E-NTF-07 | Settings: switch lunch off; run across 11:00 | no notification | active |
-| E-NTF-08 | Fake clock 07:59:30; Plan tab; run across 08:00 | 360 rows (`PLAN_DAYS` × 4), ids 202612041 … 202703034; the 08:00 body equals row 1 | active |
+| E-NTF-08 | Fake clock 07:59:30; Plan tab; run across 08:00 | 360 rows (90 days × 4, AC2.4; pinned in the test, not read from `PLAN_DAYS`), ids 202612041 … 202703034; the 08:00 body equals row 1 | active (NC-51) |
 
 ### 5.6 Debug panel (`debug.spec.ts`)
 | Id | Steps | Expected | Status |
@@ -507,6 +508,15 @@ sync` in CI (6ec301e), and the sleep scene's layout on every frame (02's composi
 `Performance.getMetrics` gives 2.0 layouts/s in sleep against 60.1 at b956a8e, and 3.7–9.0 style recalculations/s per
 scene against about 60; the same change cost frames in sleep at 4× CPU throttling, QA-016).
 
+Info from the release validation of 44f85a7 (APK 1.0.0, verdict 2026-12-05-44f85a7; no test):
+- The APK also requests `io.github.quocthai254.sleepreminder.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. The app itself
+  declares it at signature level (androidx.core), so it grants nothing to other apps. ARCHITECTURE §10 does not name it
+  (supervisor, 05).
+- PROJECT AC2.4, AC8.2, the glossary and ARCHITECTURE's code excerpt still say 30 days (supervisor, docs batch 7).
+  The plan has 90 days in the code, TEST_PLAN and USER_GUIDE.
+- The private denylist matches a public brand domain in the list of Internet top-level domains that AndroidX embeds
+  (4 copies in classes.dex). This is third-party data. The release check accepts exactly these positions.
+
 QA-001…QA-004 were confirmed fixed with `QA_STRICT=1` against `main` fe20fe1, QA-005 against 731ba3e and QA-013 against
 5be1bb5, QA-012 against ee4931e (E-WRD-07 and E-DBG-09, 10 of 10), QA-007, QA-008 and QA-011 against fd45e57
 (E-A11Y-07, E-A11Y-08 and E-DIA-08, 15 of 15), QA-009 against 792089f (E-A11Y-09, 5 of 5) and QA-015 against a19929e
@@ -555,4 +565,6 @@ hooks QA proposed are listed in `tests/e2e/support/hooks.ts`.
 - **G3 (Android):** E-STA-03 and E-STA-04 pass (active since 16fcc35); device checklist items M-INS, M-ONB, M-NTF, M-DIA, M-PRV,
   M-APK, M-UPG and M-DAT pass on a phone or an emulator, M-APK-02, M-APK-03 and M-DAT-01 on a real phone (a loss within
   the known limit R-QA-6 is recorded, not failed); QA verdict PASS.
-- **G4 (release):** M-REL-01 and a repeat of M-NTF-01, M-NTF-02 and M-DIA-02 on the owner's phone with the signed APK.
+- **G4 (release):** the release check of the signed APK passes (QA README §3.10; 1.0.0: verdict 2026-12-05-44f85a7);
+  M-REL-01 and a repeat of M-NTF-01, M-NTF-02 and M-DIA-02 on the owner's phone with the signed APK. Owner decision
+  2026-12-05: the APK is delivered locally, without a GitHub Release.
