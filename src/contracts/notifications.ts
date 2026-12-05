@@ -7,8 +7,12 @@ export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 /** Daily slot: 1 morning 08:00, 2 lunch 11:00, 3 and 4 afternoon. */
 export type NotificationSlot = 1 | 2 | 3 | 4;
 
-/** Length of the rolling plan, in days (PROJECT AC2.4). */
-export const PLAN_DAYS = 30;
+/**
+ * Length of the rolling plan, in days (PROJECT AC2.4). The plan is refilled only when the app
+ * opens, so this is how long the reminders go on without opening it; 90 days × 4 = 360 alarms
+ * stays below Android's limit of 500 alarms per app.
+ */
+export const PLAN_DAYS = 90;
 
 /** One scheduled notification of the plan. */
 export interface PlannedNotification {

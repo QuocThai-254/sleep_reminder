@@ -78,7 +78,7 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 | AC2.1 | 08:00, 11:00, two afternoon in [13:00, 18:00) ≥ 60 min apart with different texts; nothing 18:00–08:00 | U04-11, U04-13 exist (`planner.test.ts`: every rule for a year, several seeds) | E-NTF-02 (one simulated day), E-NTF-03 (texts differ) | M-NTF-01 | active |
 | AC2.2 | 3 × 50 messages; owner sentence #1 verbatim | U04-15 exists (`content.test.ts`: 50 per category, sentence #1, no duplicates, ≤ 120 characters, SHA-256 lock) | — | — | unit |
 | AC2.3 | no-repeat cycle of 50; plan deterministic from (seed, date) | U04-12, U04-14 exist (`planner.test.ts`) | E-NTF-08 (plan = fired) | M-NTF-05 (idempotent re-sync) | active |
-| AC2.4 | local exact allow-while-idle alarms; rolling 30 days; idempotent re-sync; restored after reboot | U05-07 exists (`src/platform/android/android.test.ts`) | — | M-NTF-01, M-NTF-02, M-NTF-05 | unit + manual |
+| AC2.4 | local exact allow-while-idle alarms; rolling 90 days; idempotent re-sync; restored after reboot | U05-07 exists (`src/platform/android/android.test.ts`) | — | M-NTF-01, M-NTF-02, M-NTF-05 | unit + manual |
 | AC2.5 | icon, title, full text (big text); tap opens the app | — | E-NTF-01 (web toast shows the full text) | M-NTF-01 | active (web) / manual |
 | AC2.6 | POST_NOTIFICATIONS on 13+; USE_EXACT_ALARM; inexact fallback with a visible warning | U05-07 exists, U05-08 exists (warning) | E-STA-03 (manifest) | M-ONB-01, M-NTF-03, M-NTF-04 | E-STA-03 active; device manual |
 | AC2.7 | web: plan in the debug panel; due item → toast, browser notification if permitted | U05-03 exists (`web-notifier.test.ts`, incl. ×600 without skips), U04-18 exists (`debug.test.ts`) | E-NTF-01, E-NTF-04, E-NTF-05, E-NTF-06, E-NTF-08 | — | active |
@@ -127,7 +127,7 @@ Owner: session 06 (QA & release). Every acceptance criterion (AC) of `docs/PROJE
 | AC | Checked | Unit (owner) | E2E | Device | Status |
 |---|---|---|---|---|---|
 | AC8.1 | local review only; servers on 127.0.0.1 (D1) | — | E-STA-06 | — | active |
-| AC8.2 | `?debug=1` panel: time travel, scene jumps, speeds, notifications, 30-day plan, event injection, reset; excluded from Android | U01-01 exists (`params.test.ts`), U04-18 exists (`debug.test.ts`, `presets.test.ts`) | E-DBG-01…E-DBG-09, E-NTF-04, E-NTF-08, E-DIA-06, E-BLD-01, E-BLD-02 | — | active |
+| AC8.2 | `?debug=1` panel: time travel, scene jumps, speeds, notifications, 90-day plan, event injection, reset; excluded from Android | U01-01 exists (`params.test.ts`), U04-18 exists (`debug.test.ts`, `presets.test.ts`) | E-DBG-01…E-DBG-09, E-NTF-04, E-NTF-08, E-DIA-06, E-BLD-01, E-BLD-02 | — | active |
 
 ### F9 Android app
 | AC | Checked | Unit (owner) | E2E / static | Device | Status |
@@ -288,7 +288,7 @@ only E-WRD-08 names a removed outfit, as stored data.
 | E-NTF-05 | Permission granted; fake clock across 08:00 | one `showNotification` with the same title and body as the toast | active |
 | E-NTF-06 | Open; wait 1 s | no permission prompt without a user action | active |
 | E-NTF-07 | Settings: switch lunch off; run across 11:00 | no notification | active |
-| E-NTF-08 | Fake clock 07:59:30; Plan tab; run across 08:00 | 120 rows, ids 202612041 … 202701024; the 08:00 body equals row 1 | active |
+| E-NTF-08 | Fake clock 07:59:30; Plan tab; run across 08:00 | 360 rows (`PLAN_DAYS` × 4), ids 202612041 … 202703034; the 08:00 body equals row 1 | active |
 
 ### 5.6 Debug panel (`debug.spec.ts`)
 | Id | Steps | Expected | Status |
@@ -433,7 +433,7 @@ the computer's CPU and storage); for them also record the Android System WebView
 | M-LNG-01 | Phone language Vietnamese (Settings › System › Languages), fresh install | Open the app; Settings → English; close it from the recent apps and open it again; look at the app's notification settings in Android after each language | Starts in Vietnamese; the switch changes the UI at once; English after the restart; the notification channel's name and description follow the UI language | AC12.1, AC12.2, AC12.3 |
 | M-LNG-02 | Each UI language | Wait for a planned notification; open the diary | Notification title and text unchanged (Vietnamese content); "khò khò" unchanged | AC12.4 |
 | M-NTF-04 | Deny the notification permission | Use the app | No crash; Settings shows the permission state and how to fix it | AC2.6 |
-| M-NTF-05 | Plan synced | Open and close the app 5 times; `adb shell dumpsys alarm` | Each planned id once (no duplicates); 4 per day for 30 days; re-sync idempotent | AC2.3, AC2.4 |
+| M-NTF-05 | Plan synced | Open and close the app 5 times; `adb shell dumpsys alarm` | Each planned id once (no duplicates); 4 per day for 90 days; re-sync idempotent | AC2.3, AC2.4 |
 | M-NTF-06 | — | Switch lunch off in Settings | Lunch alarms removed; no 11:00 notification; switching on restores them | AC2.8 |
 | M-NTF-07 | — | Settings › Send a test notification | A notification in the bar at once | AC10.2 |
 | M-NTF-08 | App open at 07:59 | Change the phone time zone or time; resume the app at a scene boundary | Scene re-checked on resume and on the change; plan re-synced | AC1.2, AC2.4 |

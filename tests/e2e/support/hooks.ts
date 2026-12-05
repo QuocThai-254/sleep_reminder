@@ -43,7 +43,7 @@ export const DEBUG_HOOKS = {
   /** `<input type="datetime-local">` in a form submitted with Enter or "Go". */
   dateTime: 'debug-datetime',
   notify: (category: NotificationCategory) => `button[data-notify="${category}"]`,
-  /** One `button[data-id]` per planned notification of the next 30 days, from today. */
+  /** One `button[data-id]` per planned notification of the next `PLAN_DAYS` days, from today. */
   plan: 'debug-plan',
   /** Sleep presets: one night of screen events each; applying one runs the diary. */
   preset: (id: string) => `button[data-preset="${id}"]`,

@@ -4,7 +4,7 @@
  * Fired notifications are observed through the `sr:notify` event (ARCHITECTURE §5.1).
  */
 import type { Page } from '@playwright/test';
-import { NOTIFICATION_CATEGORIES, TEST_IDS } from '../../src/contracts/index.ts';
+import { NOTIFICATION_CATEGORIES, PLAN_DAYS, TEST_IDS } from '../../src/contracts/index.ts';
 import { DAY, local, openApp } from './support/app';
 import { expect, type NotifyRecord, qaRecord, test } from './support/fixtures';
 import { openDebugPanel } from './support/debug';
@@ -23,6 +23,13 @@ const hhmm = (at: number): string =>
     hour: '2-digit',
     minute: '2-digit',
   });
+
+/** Plan id of `slot` on the day `offset` days after DAY (ARCHITECTURE §6: YYYYMMDD * 10 + slot). */
+function planId(offset: number, slot: number): string {
+  const [year, month, day] = DAY.split('-').map(Number) as [number, number, number];
+  const key = new Date(Date.UTC(year, month - 1, day + offset)).toISOString().slice(0, 10);
+  return `${key.replaceAll('-', '')}${slot}`;
+}
 
 test.describe('notifications in the web preview (AC2.7)', () => {
   test('E-NTF-01 a planned time passing while the app is open shows the toast', async ({
@@ -140,7 +147,7 @@ test.describe('notifications in the web preview (AC2.7)', () => {
     expect((await qaRecord(page)).notify).toEqual([]);
   });
 
-  test('E-NTF-08 the plan lists 30 days and matches what fires (AC2.3, AC2.7)', async ({
+  test(`E-NTF-08 the plan lists ${PLAN_DAYS} days and matches what fires (AC2.3, AC2.7)`, async ({
     page,
   }) => {
     const start = local(`${DAY}T07:59:30`);
@@ -149,10 +156,10 @@ test.describe('notifications in the web preview (AC2.7)', () => {
     await openApp(page, { debug: true });
     const root = await openDebugPanel(page, 'plan');
     const rows = root.getByTestId(DEBUG_HOOKS.plan).locator('[data-id]');
-    await expect(rows).toHaveCount(30 * 4);
+    await expect(rows).toHaveCount(PLAN_DAYS * 4);
     // ARCHITECTURE §6: id = YYYYMMDD * 10 + slot; the plan starts with today's 08:00 message.
     await expect(rows.first()).toHaveAttribute('data-id', '202612041');
-    await expect(rows.last()).toHaveAttribute('data-id', '202701024');
+    await expect(rows.last()).toHaveAttribute('data-id', planId(PLAN_DAYS - 1, 4));
     await runUntil(page, start, local(`${DAY}T08:01:00`));
     const morning = (await qaRecord(page)).notify[0];
     expect(morning?.category).toBe('morning');
