@@ -2,15 +2,16 @@
 
 Use this folder to continue the project in a new chat or account.
 
-## 1. State (2026-12-04, night)
-- G0 and G1 are published. G2 (web) and G3 (Android) are merged on local `main` (last integration 41713db;
-  last published 3998cae): scene engine, Vietnamese content, planner, interactions, debug panel, IndexedDB storage,
-  notifiers, sleep diary, raster chibi with 20 reactions and the wardrobe, painted scenes with live clocks and a
-  lean cold start, Android project (no INTERNET permission, exact alarms, chibi icons), 7.80 MB debug APK.
-- Owner feedback being applied: the outfit change is merged (ADR-021); the English/Vietnamese UI (F12, ADR-020) is
-  in progress (core b494456; areas translate their own `strings.ts`; the supervisor reviews the Vietnamese).
-- Open: QA findings QA-009/014/015, emulator cold-start re-measure, frame-rate check in a quiet window, owner
-  approval of the localhost review, then the signed release (G4).
+## 1. State (2026-12-04, late night)
+- G0 and G1 are published. G2 (web) and G3 (Android) are merged and published (latest SHAs in PROGRESS): scene engine,
+  Vietnamese content, planner, interactions, debug panel, IndexedDB storage, notifiers, sleep diary, raster chibi
+  with 20 reactions and the wardrobe, painted scenes with live clocks and a lean cold start, the owner's outfit change
+  (ADR-021) and the English/Vietnamese UI (F12, ADR-020), Android project (no INTERNET permission, exact alarms,
+  chibi icons, channel name in the UI language), ≈ 8 MB debug APK, `npm run android:release` for the signed APK.
+- Every QA finding so far is fixed (QA-001…016; the perf run gives 58–60 fps in every scene). Open: the owner's
+  review of the refreshed localhost preview, the device checklist on the real phone (TEST_PLAN §6: cold start, frame
+  rate, Android 7, battery savers, IndexedDB after a power loss), then the signed release (G4) after the owner's
+  approval.
 - Web review is localhost only: `npm run dev` → http://127.0.0.1:5173/?debug=1, or
   `npm run build && npm run preview` → http://127.0.0.1:4173/ (the supervisor serves reviewed snapshots on 4321).
 - GitHub Actions cannot start jobs until the owner resolves a billing lock on the GitHub account (PROGRESS Q6).

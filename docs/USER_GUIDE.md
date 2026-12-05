@@ -76,8 +76,8 @@ All times are the phone's local time.
   between 13:00 and 18:00 (at least an hour apart). Nothing between 18:00 and 08:00.
 - Each reminder is a different cute message; tapping it opens the app.
 - **Settings › Reminders** has a switch for morning, lunch and afternoon, and **Send a test notification**.
-- The app keeps the next 30 days scheduled and refreshes them every time it is opened, also after a phone
-  restart. Opening the app at least once a month keeps them going (the morning reminder is a good moment).
+- The app keeps the next 90 days scheduled and refreshes them every time it is opened, also after a phone
+  restart. Opening the app at least once every 90 days keeps them going (the morning reminder is a good moment).
 
 ## 7. Sleep diary
 

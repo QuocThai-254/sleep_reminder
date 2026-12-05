@@ -52,8 +52,11 @@ Show that every new guard, check or test fails without the fix (run it against t
   work e-mail, company tooling or company names for this project.
 - Author identity is set in the repository config: `QuocThai254` with the GitHub noreply e-mail. Do not change it;
   do not set a global identity. Before your first commit run `git config user.email` and stop if it is not the
-  noreply address. `git log main --format='%an <%ae> | %cn <%ce>'` must never show another identity (app-created
-  checkpoint refs may hold other identities; they are local only and never pushed).
+  noreply address. Every branch and tag must show only that identity
+  (`git log --branches --tags --format='%an <%ae> | %cn <%ce>'`). The app keeps local checkpoint refs
+  (`refs/copilot/checkpoints/*`) that may hold other identities, including a dropped first commit; they are local
+  only. Nobody pushes `--mirror`, `--all` or `refs/copilot/*`: the supervisor pushes one explicit SHA to
+  `refs/heads/main`.
 - Each session works in its own git worktree on its own branch (session 01 works in the main checkout).
 - Stage explicit paths only. Never use `git add -A`, `git add .` or `git commit -a`.
 - Right before committing run `git diff --cached --stat` and check that only your own paths are staged.
@@ -110,13 +113,24 @@ Short: SHAs, what changed, evidence, decisions you took (with reasons), open ris
 - The stage fills phones edge to edge; use the stage box and `--sr-safe-top/right/bottom/left` (src/styles/base.css)
   for anything near the screen edges.
 - GitHub Actions may be unavailable (owner account billing); local verification and local Android builds are the gate.
-- Android builds: `npm run android:sync` / `npm run android:build` (scripts/android.mjs; JDK 21 + Android SDK via
-  JAVA_HOME / ANDROID_HOME set per process). Never run the Capacitor CLI interactively or through `npx cap`: its
-  telemetry is opt-out and sends usage data when it runs in an interactive terminal; the script runs it
-  non-interactively from node_modules.
+- Android builds: `npm run android:sync` / `npm run android:build` / `npm run android:release` (scripts/android.mjs;
+  JDK 21 + Android SDK via JAVA_HOME / ANDROID_HOME set per process). Never run the Capacitor CLI interactively or
+  through `npx cap`: its telemetry is opt-out and sends usage data when it runs in an interactive terminal; the script
+  runs it non-interactively from node_modules.
 - Stop every dev server, preview server, emulator and Gradle daemon you start as soon as you no longer need it.
+- Emulators: only session 05 runs one unless the supervisor assigns another port. Stop only the emulator you started
+  (`adb -s emulator-<your port> emu kill`); never run `adb kill-server` while another session may use adb. The
+  software-GPU emulator on this machine crashes now and then (exit 0xC0000005) after repeated reinstall + launch
+  cycles; `-gpu host` does not work on the remote host.
 - The Android tools (AGP, emulator, adb) may create `~/.android` (analytics settings, adb keys) even when
-  `ANDROID_USER_HOME` points into the toolchain folder; delete it after builds and emulator runs.
+  `ANDROID_USER_HOME` points into the toolchain folder; delete it after builds and emulator runs, once no emulator is
+  running.
 - Git's default merge message contains the branch name (a blocked term here): every merge, including merges of `main`
   into your own branch, uses an explicit neutral `-m` message.
 - The debug panel (`?debug=1`) must never ship in the Android build (`import.meta.env.VITE_TARGET === 'android'`).
+- Release signing (`npm run android:release`): the keystore and its passwords come only from the four
+  `ANDROID_KEY*` environment variables; the keystore file lives outside every git working tree. On Windows, Java tools
+  such as keytool read command-line arguments in the ANSI code page, so a keystore path with letters outside it (for
+  example ử, đ, ơ) fails as a keytool argument (Gradle reads the environment variable correctly).
+- E2E tests run as an English device (`locale: 'en-US'` in the config and the fixtures); a language test sets its own
+  context locale. Tests that look for chrome text by name break when the UI follows a Vietnamese device.

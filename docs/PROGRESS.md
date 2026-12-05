@@ -7,9 +7,9 @@ Updated by the supervisor (applied by session 01). Status values: `todo`, `doing
 |---|---|---|
 | G0 Docs | done | Phase 0 docs committed (root 7c49bc3) and pushed |
 | G1 Foundation | done | Snapshot validation of 4ffb2be and 4d40b1c: `npm ci && npm run verify && npm run e2e` green (68/68 unit, 5/5 e2e), guard negative controls shown; pushed 4d40b1c. CI on GitHub could not start (account billing lock, owner action Q6) |
-| G2 Core (web) | review | All web features merged on local main; owner preview served on 127.0.0.1 (40633c8); QA verdict on b2dcac5: FAIL only through a stale test marker (fixed in 41713db), no product blocker; owner feedback being applied: outfit change (done, 97d64e0) and the English/Vietnamese UI (F12, in progress) |
-| G3 Integration (Android) | review | Android project merged; `npm run android:build` builds a 7.80 MB debug APK; emulator checks passed (exact alarms, reboot restore, usage events, no INTERNET, VIBRATE, icons, splash); lean cold start merged (b2dcac5, 300d79a); open: emulator re-measure, channel name in the UI language, device checklist |
-| G4 Release | todo | Owner approves the localhost review; signed APK delivered; user guide; owner confirms on the phone |
+| G2 Core (web) | review | All web features and the owner's first feedback (outfit change, English/Vietnamese UI) merged and published as b516b05 (snapshot gate: verify OK, e2e 153 passed, 0 unexpected); every finding of the b2dcac5 QA verdict fixed (QA-006…015); owner preview refreshed from b516b05; waiting for the owner's review |
+| G3 Integration (Android) | review | Android project merged; debug APK ≈ 7.8–8.1 MB; emulator checks passed (exact alarms, reboot restore, usage events, no INTERNET, VIBRATE, icons, splash, channel renamed in the UI language with user settings and alarms kept); lean cold start merged; open: device checklist on the real phone (TEST_PLAN §6: M-APK-02 cold start ≤ 2 s, M-APK-03 frame rate, M-DAT-01 data after a power loss, Android 7, OEM battery savers) |
+| G4 Release | todo | Prepared: `npm run android:release` (a5730ca, proven with a throwaway key). Waits for the owner's approval of the localhost review; then a release keystore outside the repo, version bump, signed APK, user guide, owner confirms on the phone |
 
 ## 2. Task board
 | Id | Task | Owner | Status | Evidence |
@@ -46,19 +46,22 @@ Updated by the supervisor (applied by session 01). Status values: `todo`, `doing
 | T45 | `android.yml`, local debug APK, no-INTERNET verification, USER_GUIDE | 05 | done | bea5ccf, 34f4e54, 3279e39 (VIBRATE), 3998cae (android scripts) |
 | T50 | `docs/TEST_PLAN.md` traced to every acceptance criterion | 06 | done | 656e65c, 98762c1 |
 | T51 | E2E suite | 06 | done | c7b9e0b, 189559c, 21967b3, 643462c (merge 16fcc35, 914f82a) |
-| T52 | QA procedure + independent validation of each integration SHA | 06 | doing | 623ee76; b51954a and b2dcac5 validated (findings QA-001..015); E-LAY-08 deterministic, E-LAY-09 stacking guard (ac0cc46, merge fe0427c) |
+| T52 | QA procedure + independent validation of each integration SHA | 06 | doing | 623ee76; b51954a and b2dcac5 validated (findings QA-001..015, all fixed); E-LAY-08 deterministic, E-LAY-09 stacking guard (ac0cc46, merge fe0427c) |
 | T09 | SETTINGS_CHANGED_EVENT contract + main.ts claim | 01 | done | a44d2f9, 9be70ec |
 | T16 | QA fixes QA-001..005 (swipe-back, focus return, focus trap, lang=vi, bubble over sheets) | 01 | done | caa1986, 3537a6e, d00123e, fe20fe1, 282f56d |
 | T17 | Tooling: E2E_PORT, no server reuse, 4 local workers, stage isolation, web icons out of the Android build | 01 | done | 20f3c3d, 4dac066, fbd5512, e4a2f6c |
 | T18 | Lean cold start: first frame needs only the current painting and sprite; idle warm-up and prefetch | 02 + 03 | done | 806cf6d (merge b2dcac5), 0435897 (merge 300d79a), e6c2c43 (merge 97d64e0) |
 | T53 | Owner's outfit change: no áo dài; `suit` without rose and tie; new `date-night` (ADR-021) | 02 | done | ef90080, 7db9672 (merge 97d64e0) |
 | T54 | Stored-setting guards: unknown outfit id, unreadable `until`, invalid debug clock (QA-012) | 01 | done | f320bd0, ee4931e; markers removed b8fb3ea (merge 41713db) |
-| T55 | UI language (F12): contract, i18n core, toolbar and sheets; main.ts wiring, toast, bubble `lang` | 01 | doing | b494456 |
-| T56 | Wardrobe and outfit names in both languages; QA-015 (dimmed cards); sleep-scene layout per frame | 02 | doing | — |
-| T57 | Scene descriptions (alt texts) in both languages | 03 | doing | — |
-| T58 | Settings language control; settings, onboarding and diary strings; channel text; QA-007/008/009/011/014 | 05 | doing | 7665b7e, cdaeb06 |
-| T59 | TEST_PLAN and e2e for the outfit change and the UI language | 06 | doing | — |
-| T61 | Review of every Vietnamese UI string | supervisor | todo | — |
+| T55 | UI language (F12): contract, i18n core, toolbar and sheets; main.ts wiring, toast, bubble `lang`; channel name "Lời nhắc" | 01 | done | b494456, 8ae5c84, 60e4a69 |
+| T56 | Wardrobe and outfit names in both languages; QA-015 (locked cards); composited breathing (sleep-scene layout per frame) | 02 | done | f7f941d, dfc5e8e, 408cb58, 86041ad, f9aa2f8 (merge 61f41be) |
+| T57 | Scene descriptions (alt texts) in both languages | 03 | done | 37659a0 (merge e24879c) |
+| T58 | Settings language control; settings, onboarding and diary strings; channel text; QA-007/008/009/011/014; Gradle checksum | 05 | done | 7665b7e, cdaeb06, 6ec301e, 6dbba41, 3c09b9d, c125d9a, bfdd261, f5c0cdb (merges fd45e57, 792089f) |
+| T59 | TEST_PLAN and e2e for the outfit change and the UI language | 06 | done | 729cb46, 9f1c1b0, 64a41f2, 518b6c2, 9ae48f8 (merges b956a8e, b516b05) |
+| T61 | Review of every Vietnamese UI string | supervisor | done | all catalogs reviewed; changes: channel name "Lời nhắc", four wardrobe pose notes |
+| T62 | Local signed release build (`npm run android:release`) | 01 | done | a5730ca |
+| T63 | QA-016: sleep-scene frame rate after the composited breathing (body wrapper beside the overlays) | 02 | done | d8f7cd4 (merge c215654); accepted by 06 (docs/qa/2026-12-04-d8f7cd4.md) |
+| T64 | Device checklist for the real phone: cold start, frame rate, data after a power loss | 06 | done | 4cda437 (merge 6c96322) |
 | T60 | Release: signing, APK delivery, user guide check | supervisor + 05 + 06 | todo | — |
 
 ## 3. Ownership map
@@ -77,12 +80,12 @@ Unit tests live next to the code (`*.test.ts`) and belong to the code's owner.
 ## 4. Sessions
 | Session | Name | Status |
 |---|---|---|
-| 01 | Sleep Reminder 01 · Foundation | running (integration, UI language core and wiring, docs scribe) |
-| 02 | Sleep Reminder 02 · Character | running (wardrobe strings, QA-015, sleep-scene layout) |
-| 03 | Sleep Reminder 03 · Scenes | running (scene descriptions in both languages) |
+| 01 | Sleep Reminder 01 · Foundation | standing by (integration, docs scribe) |
+| 02 | Sleep Reminder 02 · Character | done, standing by |
+| 03 | Sleep Reminder 03 · Scenes | done, standing by |
 | 04 | Sleep Reminder 04 · Schedule & content | done, standing by |
-| 05 | Sleep Reminder 05 · Android & data | running (QA fixes, settings language control, channel text, emulator re-measure) |
-| 06 | Sleep Reminder 06 · QA & release | running (language and outfit tests, validation) |
+| 05 | Sleep Reminder 05 · Android & data | done, standing by (G4 release build) |
+| 06 | Sleep Reminder 06 · QA & release | standing by (release validation, device checklist with the owner) |
 
 ## 5. Integration flow (ADR-010)
 1. Author finishes a task on its branch, runs the verify commands and reports SHAs and evidence.
@@ -114,10 +117,11 @@ Unit tests live next to the code (`*.test.ts`) and belong to the code's owner.
 | R8 | No JDK/Android SDK preinstalled | Done: portable Temurin 21 + Android SDK 36 + emulator in the workbench toolchain folder (outside the repo); `npm run android:build` |
 | R9 | GitHub Actions blocked by the billing lock | Local gates; CI resumes once the owner fixes billing (Q6) |
 | R10 | App-generated worktree branch names carry a work-account prefix | Merge by SHA with explicit messages; check:denylist scans commit messages and identities; supervisor pre-push gate |
-| R11 | Raster art increases size | Budgets: code ≤ 150 KB gzip, each image ≤ 350 KB, all images ≤ 6 MB, APK ≤ 15 MB. Measured: code 123 KB gz, 70 images 3.80 MB (largest 316 KB), debug APK 7.80 MB |
-| R12 | Cold start with the art (20–35 s on a software-GPU emulator before the lean start) | First frame needs only the current painting and sprite, the rest loads on idle (T18); desktop at 4× CPU: first painting ≈ 0.6–0.9 s (E-MOT-06 budget 2.5 s); emulator re-measure and a real phone check pending |
-| R13 | Quality of the Vietnamese UI copy | Typed catalogs with a build check (no missing keys, no "bạn"); the supervisor reviews every Vietnamese string before merging |
-| R14 | Frame rate cannot be measured reliably on the shared dev machine | E-MOT-04 in a quiet window; real-phone check in the device checklist |
+| R11 | Raster art increases size | Budgets: code ≤ 150 KB gzip, each image ≤ 350 KB, all images ≤ 6 MB, APK ≤ 15 MB. Measured: code 128 KB gz, 70 images 3.80 MB (largest 316 KB), debug APK ≈ 8.1 MB |
+| R12 | Cold start with the art (20–35 s on a software-GPU emulator before the lean start) | First frame needs only the current painting and sprite (2 images instead of 6–11), the rest loads on idle (T18); desktop at 4× CPU: first painting ≈ 0.6–0.9 s (E-MOT-06 budget 2.5 s); emulator timings dominated by host load; real-phone check in the device checklist |
+| R13 | Quality of the Vietnamese UI copy | Typed catalogs with a build check (no missing keys, no "bạn"); every Vietnamese string reviewed by the supervisor (T61) |
+| R14 | Frame rate on the shared dev machine and on the phone | Quiet-window perf run (`node tests/e2e/perf-run.ts`, trace screencast on): 58–60 fps in every scene at d8f7cd4 after QA-016; real-phone check M-APK-03 |
+| R15 | WebView IndexedDB keeps losing later writes after a power loss mid-write (torn LevelDB record, seen on the emulator) | Accepted for now (ARCHITECTURE §8 known limit); device-checklist item; canary + native reset or native diary storage if it shows up on the phone |
 
 ## 8. Work log
 | Date | Who | Entry |
@@ -131,3 +135,7 @@ Unit tests live next to the code (`*.test.ts`) and belong to the code's owner.
 | 2026-12-04 | 06 | Cross-area edit approved by the supervisor: `playwright.config.ts` (01) pins `locale: 'en-US'`, so the suite stays English when 01's UI language switch follows a Vietnamese device. |
 | 2026-12-04 | supervisor | Docs batch 3 (58558fc). Merges: #12 lean cold start of the character (b2dcac5), #13 scenes cold start, idle prefetch and leaf shadows (300d79a), #14 QA tip with the b2dcac5 verdict, deterministic E-LAY-08 and the E-LAY-09 stacking guard (fe0427c), #15 outfit change (97d64e0), #16 QA-012 markers (41713db). 01: token-only chrome CSS (42ed6f4), stored-setting guards (f320bd0, ee4931e), UI language core (b494456). |
 | 2026-12-04 | supervisor | Owner feedback on the localhost preview: remove the áo dài; the date suit was too formal, so the suit stays without its rose and tie and a less formal date look is added (ADR-021; dusty rose chosen, sage kept as an alternative); the UI language switches between English and Vietnamese (F12, ADR-020; supersedes the English-only chrome). QA findings routed: QA-007/008/009/011/014 → 05, QA-015 and the sleep-scene layout → 02. |
+| 2026-12-04 | supervisor | Pushed 057fc31 (3998cae..057fc31) after the pre-push check and a snapshot gate (verify OK, e2e 133 passed, 0 failed). Merges after it: #19 painting descriptions (e24879c), language wiring (8ae5c84), channel name "Lời nhắc" (60e4a69), #20 settings picker and translated settings/onboarding/diary (792089f), #21 language specs (b956a8e), `android:release` (a5730ca), #22 locked outfit cards, composited breathing and wardrobe strings (61f41be), #23 tests (b516b05). Pushed b516b05 (057fc31..b516b05) after the same gate (verify OK, e2e 153 passed, 0 unexpected); owner preview refreshed from it. |
+| 2026-12-04 | 05 | Emulator session at 84f35db: the channel rename keeps the user's channel settings and all 116 alarms; the saved language survives a force-stop; first paint needs 2 images instead of 6–11, timings dominated by host load; `-gpu host` impossible on the remote host. A crash of the emulator left a torn IndexedDB log record that kept dropping later writes (R15, accepted as a known limit). Android 7 channel fix (f5c0cdb). |
+| 2026-12-04 | 06 | Every finding of the b2dcac5 verdict is fixed and guarded (QA-006…015); the suite runs as an English device; language specs E-LNG-01…09 active; E-WRD-08/09 for the outfit change and the locked cards. Allow-list for English left in Vietnamese mode approved by the supervisor. |
+| 2026-12-04 | supervisor | Docs batch 5 (aa77756). Quiet-window perf run at b516b05 failed E-MOT-04 in the sleep scene (median 51.8 fps, QA-016 Major): the composited breathing scaled the box holding the sleep z's. 02 moved the breathing to a `.sr-char-body` wrapper beside the overlays (d8f7cd4); 06 accepted it independently (sleep 60 fps median, 11 of 11 runs ≥ 59.3; first painted frame ≈ 0.55–0.6 s). Merges #24 device checklist (6c96322), #25 QA-016 fix (c215654), #26 verdict (dd8db7c). Perf gates keep the Playwright trace screencast on (stricter than a phone). |

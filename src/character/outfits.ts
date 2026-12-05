@@ -6,20 +6,31 @@
 import type { OutfitId, OutfitMeta } from '../contracts';
 import { svgEl } from './fx';
 import { SHEET, loadImage, thumbnailUrl } from './sprites';
+import { t } from './strings';
 
-/** The ten wardrobe entries in display order. */
-export const OUTFITS: readonly OutfitMeta[] = [
-  { id: 'casual-jacket', label: 'Casual jacket' },
-  { id: 'hoodie', label: 'Hoodie' },
-  { id: 'office', label: 'Office' },
-  { id: 'streetwear', label: 'Streetwear' },
-  { id: 'sporty', label: 'Sporty' },
-  { id: 'beach', label: 'Beach' },
-  { id: 'date-night', label: 'Date night' },
-  { id: 'suit', label: 'Suit' },
-  { id: 'chef', label: 'Chef' },
-  { id: 'pajamas', label: 'Pajamas' },
+const ORDER: readonly OutfitId[] = [
+  'casual-jacket',
+  'hoodie',
+  'office',
+  'streetwear',
+  'sporty',
+  'beach',
+  'date-night',
+  'suit',
+  'chef',
+  'pajamas',
 ];
+
+/** The ten wardrobe entries in display order, with their English labels. */
+export const OUTFITS: readonly OutfitMeta[] = ORDER.map((id) => ({
+  id,
+  label: t.catalogs.en[id],
+}));
+
+/** Wardrobe label of `outfit` in the active UI language. */
+export function outfitLabel(outfit: OutfitId): string {
+  return t(outfit);
+}
 
 /** Full-body wardrobe thumbnail of `outfit`. */
 export function createOutfitThumbnail(outfit: OutfitId): SVGSVGElement {

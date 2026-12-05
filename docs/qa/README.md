@@ -33,8 +33,10 @@ Push-Location $wt; node scripts/check-denylist.mjs; $LASTEXITCODE; Pop-Location 
 git worktree remove --force $wt; git worktree prune
 ```
 Expected: one identity only; `check:denylist OK` with the main checkout's private rules counted (`main worktree N`).
-Note: `git log --all` also lists the app's local `refs/copilot/checkpoints/*`, which carry other identities; they are
-local only and never pushed. Check the history of the SHA, not `--all`.
+Note: `git log --all` also lists the app's local `refs/copilot/checkpoints/*`, which carry other identities (the app's
+own, and in one early checkpoint a work identity); they are local only and must never be pushed (explicit branches
+only, never `--mirror`). Check the history of the SHA, not `--all`, and every branch and tag:
+`git log --branches --tags --format='%an <%ae> | %cn <%ce>' | Sort-Object -Unique` (expected: QuocThai254 only).
 
 ### 3.2 Clean snapshot, install, verify
 ```powershell
@@ -63,11 +65,22 @@ screenshot would see the defect (E-LAY-08).
 Then:
 - `$env:QA_STRICT='1'; npx playwright test` — pending tests that now pass belong to merged features: enable them
   (remove `notLanded`) on the QA branch; known defects that now pass are fixed: remove `knownDefect`. Record both lists.
-- `$env:QA_PERF='1'; npx playwright test -g "@perf" --workers=1` — fps per scene (E-MOT-04, AC3.3) and the cold start
+- `node tests/e2e/perf-run.ts` — one command for the performance group on a quiet machine: it samples the CPU load
+  for 10 s and stops (exit 2) when the median is above 25 % (`--force` measures anyway), runs E-MOT-04 three times per
+  scene (`--repeat N`) and E-MOT-06 once with one worker on `E2E_PORT` (default 4186), and prints fps per run with the
+  median and best per scene, the cold-start lines and the load during the run; the verdict uses the medians (exit 0
+  pass, 1 fail, 3 inconclusive when the load during the run passed 40 %). The same tests run by hand with
+  `$env:QA_PERF='1'; npx playwright test -g "@perf" --workers=1` — fps per scene (E-MOT-04, AC3.3) and the cold start
   of the preview (E-MOT-06: median of 5 cold starts to a painted stage ≤ 2.5 s at 4× CPU throttling, AC9.2 proxy), on
   an otherwise idle machine; note the CPU load when other work runs. On a busy machine fps is inconclusive (the same SHA
   passed and failed all five scenes within minutes): record it as such and add load-independent work counts per scene
-  (layouts and style recalculations per second from CDP `Performance.getMetrics`).
+  (layouts and style recalculations per second from CDP `Performance.getMetrics`). A scene that fails on a quiet machine
+  is reproduced alone, measured with the same suite at the last SHA that passed, and measured again with one layer at a
+  time switched off by an injected style sheet in a throwaway probe outside the repository: the layer that brings the
+  frame rate back names the owning area (QA-016). The perf tests run with the configured tracing
+  (`trace: 'retain-on-failure'` records every test): its screencast captures every frame, so the gate is stricter than a
+  phone, and it stays on for the gates (supervisor decision, 2026-12-04). A run with `--trace off` only tells such a
+  capture cost from the app's own (b516b05: sleep 52 fps traced, 60 without).
 - Visual work: `$env:QA_SHOTS_DIR='<session files>\shots\<sha7>'; npx playwright test visual --workers=1` — screenshots
   for the owner and the supervisor (never inside the repository).
 
@@ -93,8 +106,8 @@ Run the controls of pending tests with `QA_STRICT=1`. Controls so far:
 | NC-04 | afternoon notifications start at 18:00 (`src/core/planner.ts`) | E-NTF-02 |
 | NC-05 | one character changed in the evening line (`src/content/content.vi.json`) | E-INT-01, E-SMK-02 |
 | NC-06 | stage 92 % wide on phones | E-LAY-01 |
-| NC-07 | animations keep running while hidden | E-MOT-03 |
-| NC-08 | a large looping sway despite reduced motion | E-MOT-01 |
+| NC-07 | animations keep running while hidden (since a19929e: the rig's breathing is not removed while paused) | E-MOT-03 |
+| NC-08 | a large looping sway despite reduced motion (since a19929e: on the rig) | E-MOT-01 |
 | NC-09 | reduced-motion preference ignored | E-MOT-02 |
 | NC-10 | a `fetch` to an external host | E-NTF-01 (guard: CSP violation), E-STA-02 |
 | NC-11 | `innerHTML` for the bubble text | E-STA-01 |
@@ -129,7 +142,7 @@ Run the controls of pending tests with `QA_STRICT=1`. Controls so far:
 | PC-09 | a pick whose end `Date.parse` cannot read counts as ended (QA-012 fix, strict) | E-WRD-07 must pass |
 | NC-31 | the read-only fallback clears the diary | E-DIA-07 (nothing is deleted) |
 | NC-32 | the open app does not close its connection on `versionchange` | E-DIA-07 (the app gives way) |
-| NC-33 | no ambient layer (`.sr-fx` not displayed; the wall clock still ticks) | E-MOT-05, all six places |
+| NC-33 | no ambient layer (`.sr-fx` not displayed; the wall clock still ticks) | E-MOT-05, all six places (the E-MOT-05 of a19929e, which hid the SVG with `visibility`, passed all six: the character's sprite layers stay visible and his motion counted) |
 | NC-34 | ambient CSS animations paused | E-MOT-05 (five of six places; the sixth still moves through script-driven overlays) |
 | NC-35 | the `scene-clock` box (the painted face) moved 30 % left of the screen | E-LAY-02 at all three sizes (scene clock: left edge) |
 | PC-10 | `scene-clock` `datetime` as `YYYY-MM-DDTHH:MM` on 731ba3e (QA-013 fix, strict; landed as bc79997) | E-SCN-09 must pass |
@@ -141,6 +154,17 @@ Run the controls of pending tests with `QA_STRICT=1`. Controls so far:
 | PC-11 | `swipeMaxMs` 400 | E-INT-02 and E-INT-04 must pass (the app sees 200 ms, however busy the machine) |
 | NC-41 | the stage without `isolation: isolate` | E-LAY-09 (a scene layer paints over the toolbar); E-LAY-08 still passes: the bubble is not in the stage |
 | PC-12 | the painting revealed 1.5 s after its decode (a busy phone) | E-MOT-01 must pass; the previous E-MOT-01 (fixed 800 ms wait) failed it 5 of 5 |
+| NC-42 | the stored-pick guard accepts any outfit id (`src/app/outfit-override.ts`) | E-WRD-08 (the removed `ao-dai` shows instead of the morning hoodie) |
+| NC-43 | the guard reads a removed outfit as none but never clears it | E-WRD-08 (the stale pick stays stored) |
+| NC-44 | the product at fce629a (before the language wiring 8ae5c84 and the painting texts 37659a0) under the suite of the 8ae5c84 tip, `QA_STRICT=1` | E-LNG-02 (`lang="en"`), E-LNG-04 and E-LNG-09 (the saved language is ignored), E-LNG-05 toolbar ("Settings", "Wardrobe"), scene ("Quiet street in the morning") and in-app notification ("now") |
+| NC-45 | the product at 8ae5c84 (before 05's picker and strings, 792089f) under the final suite, `QA_STRICT=1` | E-LNG-03 (no "Tiếng Việt" in Settings), E-LNG-05 Settings, sleep diary and first-run dialog |
+| NC-46 | one Vietnamese Settings string back in English (`reminders: 'Reminders'`) | E-LNG-05 settings (the loanword allow-list does not hide it) |
+| NC-47 | outfit cards in a special pose without `aria-disabled` (QA-015) | E-WRD-09 |
+| NC-48 | outfit cards in a special pose without `aria-describedby` on the note | E-WRD-09 |
+| NC-49 | a tap on an unavailable card picks the outfit and closes the sheet | E-WRD-09 |
+| NC-50 | the product at b956a8e (before 02's QA-015 fix and strings) under the suite of the a19929e tip, `QA_STRICT=1` | E-WRD-09 (QA-015), E-LNG-05 wardrobe and character; E-WRD-04 and E-NET-01 still pass |
+| NC-51 | `PLAN_DAYS` 30 instead of AC2.4's 90 | E-NTF-08 (44f85a7's version read `PLAN_DAYS` and passed) |
+| NC-R01…R14 | synthetic release APKs (§3.10), one defect each: debug certificate; v1 signature only; debuggable; allowBackup true; INTERNET; location permission; exported receiver; versionCode 10001; resources.arsc misaligned; resources.arsc compressed; one asset byte changed; a debug chunk with `sr-debug`; more than 15 MiB; a local user path in an asset | the release check (signature, certificate, badging, manifest, permissions, alignment, web assets, size, privacy scan); the clean synthetic APK (PC-R01) passes every check |
 
 ### 3.5 Security review of new code paths
 `git diff --stat $prev $sha`, then read every changed file of `index.html`, `public/`, `src/`, `android/`,
@@ -169,6 +193,9 @@ Run the controls of pending tests with `QA_STRICT=1`. Controls so far:
   concept sheet are never in the repository; third-party assets (fonts, art, sounds) only with a permissive licence
   recorded in `ATTRIBUTIONS.md` (E-STA-05 checks the npm packages).
 - Vietnamese content: the owner's sentences verbatim (PROJECT AC2.2, AC4.3); no third-party character names.
+- UI strings (F12): read every new or changed `strings.ts` in both languages. The Vietnamese chrome avoids second-person
+  pronouns and calls the character "anh ấy" (AC12.5; `catalogs.test.ts` catches "bạn" only); the character's lines and
+  the notification texts are in no catalogue (AC12.4); V-03 captures the sheets in both languages for the owner.
 - No personal data, local paths, machine or account names, or company names (`check:denylist` with the private list, §3.1).
 
 ### 3.7 IndexedDB upgrade safety (AGENTS §7, ARCHITECTURE §8)
@@ -193,6 +220,40 @@ to 127.0.0.1 only (E-STA-06).
 ### 3.10 Android (from T43 on)
 The Android-target web build is checked by the suite (E-BLD-*). For an APK candidate, run the device checklist items of
 TEST_PLAN §6 that the change touches (all of them before G3 and G4) and record phone model, Android version and results.
+
+A release candidate (the signed APK) gets a release check. All steps read the APK; nothing writes to it. The tools are
+the SDK build-tools (apksigner, aapt2, zipalign) and the JDK of the local toolchain (QA's script lives outside the
+repository). The checks:
+- Identity: the APK's SHA-256 equals the one `npm run android:release` printed; size ≤ 15 MiB.
+- `apksigner verify --verbose --print-certs`:
+  - the APK verifies with v2 (enough from min SDK 24) and one signer;
+  - the certificate SHA-256 is the release key's, not the debug certificate (checked by name, and against the digest
+    of the toolchain's debug key);
+  - the certificate's name is never written down; `--print-certs-pem` gives the validity.
+- `aapt2 dump badging`:
+  - package; versionName = `package.json`; versionCode = major × 10000 + minor × 100 + patch;
+  - min and target SDK of `android/variables.gradle`;
+  - the label in every locale, the launcher activity; not debuggable, not testOnly.
+- `aapt2 dump permissions`: exactly the list of ARCHITECTURE §10 and no INTERNET. The app's own signature-level
+  DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION is reported.
+- `aapt2 dump xmltree --file AndroidManifest.xml`: allowBackup false; data-extraction rules; no cleartext traffic; only
+  the launcher activity exported; every component with an intent filter sets `exported`.
+- `zipalign -c -P 16 -v 4`: aligned; resources.arsc stored.
+- Web assets:
+  - after `npm ci` and `npm run android:sync` in a git-archive snapshot of the SHA, `assets/` equals that snapshot's
+    `android/app/src/main/assets/` byte for byte;
+  - extra files only from libraries (native-bridge.js of @capacitor/android, the ART profile);
+  - no debug chunk, source map or `sr-debug`;
+  - `capacitor.config.json` without a `server` block.
+- Privacy:
+  - put the APK's entries into a temporary linked worktree at the SHA as untracked files: binary ones as string dumps,
+    and names that differ only in case kept apart;
+  - run `node scripts/check-denylist.mjs` there (it inherits the private list);
+  - show a match's context only after masking it, again and again, until the denylist reports nothing in it;
+  - accept a match only after review, by file, line and rule (1.0.0: AndroidX's list of Internet top-level domains).
+- Controls: synthetic APKs built with aapt2 from the snapshot's assets, signed with throwaway keys, one defect each (§3.4).
+- Also: `npm run verify` in the snapshot; the release-relevant e2e tests (E-BLD, E-STA, E-NET-02, E-NTF); check-denylist
+  in the worktree at the SHA (history and private list).
 
 ## 4. Verdict
 - **PASS** when every command of §3.1–§3.3 succeeds (expected failures only for listed known defects) and the SHA adds no

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Platform, SleepLogEntry, TimeTravelClock } from '../../contracts';
-import { SCENE_IDS } from '../../contracts';
+import { PLAN_DAYS, SCENE_IDS } from '../../contracts';
 import { MESSAGES } from '../../content';
 import { buildPlan, createClock, resolveScene } from '../../core';
 import { runSleepDiary } from '../../platform';
@@ -203,17 +203,17 @@ describe('debug panel', () => {
     expect(clock.state().speed).toBe(1);
   });
 
-  it('lists the 30-day plan and sends any item or today’s message', async () => {
+  it(`lists the ${PLAN_DAYS}-day plan and sends any item or today’s message`, async () => {
     mount('plan');
     const rows = host.querySelectorAll<HTMLButtonElement>('.sr-debug__item');
-    expect(host.querySelectorAll('.sr-debug__day')).toHaveLength(30);
-    expect(rows).toHaveLength(120);
+    expect(host.querySelectorAll('.sr-debug__day')).toHaveLength(PLAN_DAYS);
+    expect(rows).toHaveLength(PLAN_DAYS * 4);
     expect(rows[0]?.dataset.id).toBe('202612041');
     expect(rows[0]?.hasAttribute('data-past')).toBe(true);
     expect(rows[1]?.hasAttribute('data-next')).toBe(true);
 
     rows[5]?.click();
-    const plan = buildPlan(on(4, 0, 0), 30, SEED, ALL_ON);
+    const plan = buildPlan(on(4, 0, 0), PLAN_DAYS, SEED, ALL_ON);
     expect(fakes.notifier.showNow).toHaveBeenLastCalledWith({
       title: plan[5]?.title,
       body: plan[5]?.body,

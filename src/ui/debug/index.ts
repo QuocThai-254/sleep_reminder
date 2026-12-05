@@ -1,6 +1,6 @@
 /**
  * Debug panel (T15). Web preview only (`?debug=1`); main.ts never loads it in the Android build.
- * Time travel with clock speeds and jumps to every scene and lunch place, the 30-day notification plan
+ * Time travel with clock speeds and jumps to every scene and lunch place, the whole notification plan
  * with test notifications, synthetic screen events for the sleep diary, the onboarding preview and a data
  * reset (PROJECT AC8.2). main.ts saves the clock state on every jump, so time travel survives a reload.
  */

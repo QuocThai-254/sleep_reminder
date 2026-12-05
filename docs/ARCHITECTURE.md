@@ -70,9 +70,11 @@ every entry point so `main.ts` never needs to change when an area replaces its s
    Stored values are validated when read: an `outfitOverride` with an unknown outfit id or an unparseable `until`,
    and a `debugClock` whose offset is not a finite number, count as none and are cleared (`src/app/outfit-override.ts`,
    `src/app/debug-clock.ts`); a saved `language` this version does not know follows the device and stays saved.
-3. **Language**: `setLocale(resolveLocale(saved language))` (device default: the first of `navigator.languages`
-   that is `en` or `vi`, else English); `<html lang>` follows; `notifier.setChannelText?(…)` gets the channel
-   name and description in the active language at start and after every change.
+3. **Language** (`startLanguage`, `src/app/language.ts`, after the clock and before the views):
+   `setLocale(resolveLocale(saved language))` (device default: the first of `navigator.languages` that is `en` or `vi`,
+   else English; a device `languagechange` re-applies it while nothing is saved); `<html lang>` follows;
+   `notifier.setChannelText?(…)` gets the channel name and description in the active language at start and after
+   every change.
 4. `shell = createShell(#app)`, `sceneView = createSceneView(shell.stage)`,
    `character = createCharacter(sceneView.characterSlot)`, `bubble`, `toast`.
 5. **Tick** every 1 s while the page is visible, and immediately on clock jumps, `visibilitychange` and app resume:
@@ -86,7 +88,10 @@ every entry point so `main.ts` never needs to change when an area replaces its s
    → `platform.notifier.sync(plan)`.
 9. **Sleep diary**: on start and on resume `runSleepDiary({ platform, clock })` (Android; no-op on web unless
    synthetic events were injected through the debug panel).
-10. **Onboarding** when `onboardingDone` is not set (Android). **Debug panel** only on web with `?debug=1`.
+10. **Onboarding** when `onboardingDone` is not set (Android): a focus-trapped dialog (Tab/Shift+Tab stay inside, the
+   primary button keeps the focus on every step and is `aria-disabled` while busy); Escape closes it like a sheet,
+   skips the rest of the tour, requests nothing (notifications can be allowed later in Settings) and returns the
+   focus. **Debug panel** only on web with `?debug=1`.
 11. Pause all animation (`setPaused(true)`) while the page is hidden.
 
 ## 5. Contracts (mirror of `src/contracts/`)
@@ -222,7 +227,8 @@ export interface CharacterController {
   setPaused(paused: boolean): void; destroy(): void;
 }
 export function createCharacter(host: HTMLElement, opts: { reducedMotion: boolean; appearance?: Partial<Appearance> }): CharacterController;
-export const OUTFITS: readonly OutfitMeta[];
+export const OUTFITS: readonly OutfitMeta[];                 // display order, English labels (contract)
+export function outfitLabel(outfit: OutfitId): string;       // label in the active UI language
 export function createOutfitThumbnail(outfit: OutfitId): SVGSVGElement;
 // ui/wardrobe (02)
 export function createWardrobe(host: HTMLElement, opts: { current(): OutfitId | 'auto'; onPick(c: OutfitId | 'auto'): void }): { open(): void; close(): void; destroy(): void };
@@ -261,6 +267,7 @@ export function getLocale(): Locale; export function setLocale(locale: Locale): 
 export function followLocale(render: (locale: Locale) => void): () => void;   // runs now and after each change
 export function deviceLocale(preferred?: readonly string[]): Locale;
 export function resolveLocale(saved: unknown, device?: Locale): Locale;
+export function isLocale(value: unknown): value is Locale;
 export function defineStrings<E>(catalogs: StringCatalogs<E>): Translate<E>;   // only in src/<area>/strings.ts
 ```
 
@@ -275,12 +282,19 @@ export function defineStrings<E>(catalogs: StringCatalogs<E>): Translate<E>;   /
   fallback (for `language`: `setLocale(choice)`).
 - **UI language (ADR-020):** every user-visible chrome string (text, aria-label, title, alt) comes from the area's
   `src/<area>/strings.ts` (`export const t = defineStrings({ en, vi })`; `defineStrings` is imported nowhere else)
-  and is written inside `followLocale(() => …)`, whose stop function runs in `destroy()`. `src/i18n/catalogs.test.ts`
-  scans every catalog: a missing, empty or extra key, different placeholders, or "bạn" in Vietnamese fails the
-  build. Vietnamese chrome avoids second-person pronouns and calls the character "anh ấy". Vietnamese content shown
-  inside English chrome (the character's lines, notification texts, "khò khò") carries `lang="vi"`. Dates and
-  numbers use `Intl` with `getLocale()`. Not translated: the debug panel and the app name. The e2e suite runs as an
-  English device (`locale: 'en-US'`); language tests set their own context locale.
+  and is written inside `followLocale(() => …)`, whose stop function runs in `destroy()`. The shell helpers take a
+  string or a function: `createSheet(host, { title: () => t('title') })` and `addToolbarButton(toolbar, { label })`
+  follow the language, and the close button reads "Close {title}" / "Đóng {title}" with the title in lower case.
+  `src/i18n/catalogs.test.ts` scans every catalog: a missing, empty or extra key, different placeholders, leading or
+  trailing white space, or "bạn" in Vietnamese fails the build. Vietnamese chrome avoids second-person pronouns and
+  calls the character "anh ấy". The app name in the toast carries `lang="en"`. Sheets and dialogs take the active
+  language from `<html lang>` (settings, diary and onboarding also set it on their root). Vietnamese content (the
+  character's lines, notification titles and texts, "khò khò") always carries `lang="vi"` outside the debug panel.
+  Dates and numbers use `Intl` with `getLocale()`; the diary keeps ISO dates and 24-hour times
+  in both languages. Not translated: the debug panel and the app name. The e2e suite runs as an English device
+  (`locale: 'en-US'`); language tests set their own context locale, and the check for English left in Vietnamese
+  mode allows the brand, the endonyms, the "Language · Ngôn ngữ" label, "Hoodie", "chibi", "Android" and the
+  loanwords "app", "web", "debug" and "internet".
 - **Character placement:** the character SVG uses `viewBox="0 0 400 600"` in every pose, ground contact at
   (200, 590). `lie-sleep` draws the figure horizontally in the lower half (head and pillow on the left, blanket
   included); `sit-laptop` draws him seated (seat at y ≈ 440) with the laptop included; `cook` includes the ladle and
@@ -302,7 +316,15 @@ export function defineStrings<E>(catalogs: StringCatalogs<E>): Translate<E>;   /
   session 05 maps Android WebView insets into them if `env()` reports 0).
 - **Wardrobe rule (decision 2026-12-04):** an outfit pick is shown in the `stand` pose until the scene ends; special
   poses (`sleepy`, `cook`, `sit-laptop`, `lie-sleep`) keep their own outfit: while one is active the wardrobe sheet
-  shows `data-testid="wardrobe-note"` and does not call `onPick`.
+  shows `data-testid="wardrobe-note"` (why, and "you can dress him again when he stands"), the outfit cards are
+  `aria-disabled` and described by the note, a tap on one keeps the sheet open and focused on it (no `onPick`),
+  and "Auto" stays available (QA-015).
+- **Character rendering:** the idle breathing and sway run on an HTML wrapper `.sr-char-body` around the character
+  SVG (Chrome cannot composite transforms on SVG elements, which forced a main-thread frame and an SVG layout on
+  every vsync). Effects such as the sleep "z"s and the pot steam are HTML boxes in `.sr-char-rig` next to the body,
+  never inside it (inside a scaled box they made every frame of the dark bedroom expensive, QA-016), placed in
+  viewBox percentages and animating only `transform`/`opacity`. `CharacterController.element` stays the SVG and
+  every test hook is unchanged. While the app is hidden the body animation is removed rather than paused.
 - **Design tokens:** all UI chrome (toolbar, sheets, wardrobe, settings, bubble, toasts, onboarding, diary) uses the
   shared tokens in `src/styles/base.css` (`--sr-color-*`, `--sr-radius-*`, `--sr-shadow-*`, `--sr-space-*`,
   `--sr-text-*`, `--sr-leading-*`, `--sr-border-*`, `--sr-icon-*`, `--sr-duration-*`, `--sr-ease-out`, `--sr-z-*`,
@@ -438,12 +460,19 @@ Some OEM ROMs may omit keyguard events; the no-lock heuristic then applies.
 - Migrations: `openDB(name, VERSION, { upgrade(db, oldVersion) { switch (oldVersion) { case 0: …create v1… /* fall through */ } } })`.
   Only additive changes; never delete a store with user data; each new version adds a test that upgrades a
   populated previous version. An older app opening a newer database gets a `VersionError`; the app then runs
-  read-only with defaults and never deletes the database.
+  read-only with defaults and never deletes the database; that read-only connection closes itself when an even
+  newer version asks to upgrade (`versionchange`), so it never blocks an upgrade (QA-011).
 - Limits: a few KB per year (one row per night); `navigator.storage.persist()` is requested on web.
 - Concurrency: one tab/WebView. Each port method is one transaction; `addSleepEntryIfAbsent` uses `add` and treats
   `ConstraintError` as "already present", so concurrent backfills cannot duplicate a night.
 - The web preview and the Android app have separate databases (different origins); nothing is shared or synced.
 - Android `allowBackup="false"`, so the diary is not copied to cloud backups.
+- Known limit (accepted 2026-12-04): after a hard crash or power loss in the middle of a write, the WebView's
+  IndexedDB (LevelDB) log can keep a torn record. Chromium keeps appending to the same log, so later writes in that
+  32 KiB block are dropped again at every start until the block fills; on the emulator only deleting the app's
+  IndexedDB folder cured it. Rare on phones and low-stakes (settings, diary nights); a device-checklist item covers
+  it. If it shows up on the real phone: a start-up read-back canary with export and a native reset before the
+  WebView loads, or the diary in native storage.
 
 ## 9. Platform adapters
 - `createPlatform()` returns the Android platform when `Capacitor.isNativePlatform()` is true, otherwise the web one.
@@ -467,6 +496,10 @@ Some OEM ROMs may omit keyguard events; the no-lock heuristic then applies.
   circle to show; the status-bar small icon is a white moon + star vector (the chibi turns into a blob at 24 dp); no
   large colour icon in notifications because the plugin parcels the bitmap into every alarm's PendingIntent.
 - The Android web build leaves out the web icons, the web manifest and their `<link>` tags (unused in the WebView).
+- Notification channel `reminders`: its name and description follow the UI language; a rename re-creates the
+  channel with the same id and importance, which keeps the user's own channel settings and every scheduled alarm
+  (verified on the emulator). Android 7 has no channels: the plugin's `UNAVAILABLE` rejection counts as "no channel
+  needed".
 
 ## 10. Security and privacy
 - CSP in `index.html`: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'`.
@@ -478,7 +511,14 @@ Some OEM ROMs may omit keyguard events; the no-lock heuristic then applies.
   RECEIVE_BOOT_COMPLETED and WAKE_LOCK from the notification plugin); only the launcher activity is exported (the
   androidx ProfileInstallReceiver is removed); `allowBackup="false"` plus data-extraction rules.
 - Usage events are reduced to six device-state types before leaving native code; no package names cross the bridge.
-- Release keystore only outside the repository (local file referenced by `ANDROID_KEYSTORE_FILE`, or GitHub Secrets).
+- Release keystore only outside the repository and outside every git working tree (local file referenced by
+  `ANDROID_KEYSTORE_FILE`, or GitHub Secrets). `npm run android:release` takes the four signing values only from the
+  environment, never prints or stores them, gives them only to the Gradle run, refuses the Android debug certificate
+  and an APK over 15 MB, and prints the APK's size and SHA-256 and the certificate's SHA-256 (it needs a build-tools
+  folder with `lib/apksigner.jar`; the newest is used). Gradle keeps the key alias in its gitignored task history
+  (`android/.gradle`), and its daemon log (GRADLE_USER_HOME, outside the repo) keeps the alias and the keystore path
+  when signing fails; no password is written anywhere (verified with a correct and a wrong key password). In CI the
+  signing secrets reach only the two steps that use them (QA-014).
 - The Capacitor CLI's opt-out telemetry never runs: `scripts/android.mjs` runs the CLI non-interactively.
 
 ## 11. Performance budget
@@ -500,7 +540,12 @@ character's patches and idle frames, hero reaction variants and finally the ward
 the next scenes' paintings are prefetched only in a scene's last 3 minutes (decoded only when the next place is
 certain). Ambient effects avoid per-frame filters (the leaf shadows use pre-softened gradients; an SVG blur cost
 half the frame rate). `performance.mark('sr:character-shown')` marks the first sprite on screen; the e2e check
-E-MOT-06 keeps the first painted frame under 2.5 s at 4× CPU throttle (measured ≈ 0.6–0.9 s on a desktop).
+E-MOT-06 keeps the first painted frame under 2.5 s at 4× CPU throttle (measured ≈ 0.6–0.9 s on a desktop). On the
+software-GPU emulator the first paint now needs 2 images (341 KiB) instead of 6–11, but its timings (3–20 s) were
+dominated by host load, so the ≤ 2 s target is confirmed on the real phone (device checklist). With the character
+body and rig, every scene runs at about 1–2 layouts per second instead of 60 in the sleep and kitchen scenes, and the
+quiet-machine perf run (`node tests/e2e/perf-run.ts`, Playwright trace screencast on, which is stricter than a phone)
+gives 58–60 fps in every scene and a first painted frame of ≈ 0.55–0.6 s at 4× CPU throttle.
 
 ## 12. Configuration, build and deployment
 - npm scripts: `dev` (Vite on 127.0.0.1:5173), `build`, `preview` (127.0.0.1:4173), `lint`, `format`,
@@ -516,12 +561,13 @@ E-MOT-06 keeps the first painted frame under 2.5 s at 4× CPU throttle (measured
   127.0.0.1 for the owner; nothing is published as a website.
 - Release signing secrets (G4): `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`
   in GitHub Secrets for CI, or a local keystore referenced by `ANDROID_KEYSTORE_FILE` for local release builds.
-- Android builds: `npm run android:sync` (web build with `VITE_TARGET=android` + `cap sync`) and `npm run android:build`
-  (also `gradlew assembleDebug --no-daemon`, prints the APK size) via `scripts/android.mjs`, which checks that
-  `JAVA_HOME` is a JDK ≥ 21 and `ANDROID_HOME`/`ANDROID_SDK_ROOT` exists, stores no paths and runs the Capacitor CLI
-  non-interactively. versionName/versionCode come from package.json. The local toolchain (Temurin 21, Android SDK 36,
-  build-tools 35/36, emulator) lives outside the repository in the workbench `_toolchain` folder.
-  `gradle-wrapper.jar` matches the official Gradle 8.14.3 checksum.
+- Android builds: `npm run android:sync` (web build with `VITE_TARGET=android` + `cap sync`), `npm run android:build`
+  (also `gradlew assembleDebug --no-daemon`, prints the APK size) and `npm run android:release` (signed release APK,
+  see §10) via `scripts/android.mjs`, which checks that `JAVA_HOME` is a JDK ≥ 21 and `ANDROID_HOME`/`ANDROID_SDK_ROOT`
+  exists, stores no paths and runs the Capacitor CLI non-interactively (also in `android.yml`). versionName/versionCode
+  come from package.json. The local toolchain (Temurin 21, Android SDK 36, build-tools 35/36, emulator) lives outside
+  the repository in the workbench `_toolchain` folder. `gradle-wrapper.jar` matches the official Gradle 8.14.3
+  checksum and `distributionSha256Sum` pins the distribution.
 - Verify commands for every task: `npm ci && npm run verify && npm run e2e`.
 
 ## 13. Testing strategy

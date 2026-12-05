@@ -1,6 +1,6 @@
 {
   "name": "sleep-reminder",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "A tiny offline companion app: a chibi who follows the time of day and sends cute local reminders.",
   "type": "module",
@@ -19,6 +19,7 @@
     "e2e": "playwright test",
     "android:sync": "node scripts/android.mjs sync",
     "android:build": "node scripts/android.mjs build",
+    "android:release": "node scripts/android.mjs release",
     "check:denylist": "node scripts/check-denylist.mjs",
     "check:lockfile": "node scripts/check-lockfile.mjs",
     "check:size": "node scripts/check-size.mjs",

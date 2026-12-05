@@ -1,5 +1,5 @@
 /**
- * Notifications in the web preview (owner: session 06): PROJECT AC2.1–AC2.3, AC2.7, AC2.8.
+ * Notifications in the web preview (owner: session 06): PROJECT AC2.1–AC2.4, AC2.7, AC2.8.
  * The Android notification bar itself is covered by the device checklist (docs/TEST_PLAN.md §5).
  * Fired notifications are observed through the `sr:notify` event (ARCHITECTURE §5.1).
  */
@@ -140,7 +140,7 @@ test.describe('notifications in the web preview (AC2.7)', () => {
     expect((await qaRecord(page)).notify).toEqual([]);
   });
 
-  test('E-NTF-08 the plan lists 30 days and matches what fires (AC2.3, AC2.7)', async ({
+  test('E-NTF-08 the plan lists 90 days and matches what fires (AC2.3, AC2.4, AC2.7)', async ({
     page,
   }) => {
     const start = local(`${DAY}T07:59:30`);
@@ -149,10 +149,13 @@ test.describe('notifications in the web preview (AC2.7)', () => {
     await openApp(page, { debug: true });
     const root = await openDebugPanel(page, 'plan');
     const rows = root.getByTestId(DEBUG_HOOKS.plan).locator('[data-id]');
-    await expect(rows).toHaveCount(30 * 4);
-    // ARCHITECTURE §6: id = YYYYMMDD * 10 + slot; the plan starts with today's 08:00 message.
+    // AC2.4: a rolling 90-day plan, 4 slots a day. Pinned here rather than read from PLAN_DAYS, so a
+    // plan of any other length fails.
+    await expect(rows).toHaveCount(90 * 4);
+    // ARCHITECTURE §6: id = YYYYMMDD * 10 + slot; from today's 08:00 to the last afternoon slot of the
+    // 90th day (2026-12-04 + 89 days = 2027-03-03).
     await expect(rows.first()).toHaveAttribute('data-id', '202612041');
-    await expect(rows.last()).toHaveAttribute('data-id', '202701024');
+    await expect(rows.last()).toHaveAttribute('data-id', '202703034');
     await runUntil(page, start, local(`${DAY}T08:01:00`));
     const morning = (await qaRecord(page)).notify[0];
     expect(morning?.category).toBe('morning');
