@@ -163,6 +163,8 @@ Run the controls of pending tests with `QA_STRICT=1`. Controls so far:
 | NC-48 | outfit cards in a special pose without `aria-describedby` on the note | E-WRD-09 |
 | NC-49 | a tap on an unavailable card picks the outfit and closes the sheet | E-WRD-09 |
 | NC-50 | the product at b956a8e (before 02's QA-015 fix and strings) under the suite of the a19929e tip, `QA_STRICT=1` | E-WRD-09 (QA-015), E-LNG-05 wardrobe and character; E-WRD-04 and E-NET-01 still pass |
+| NC-51 | `PLAN_DAYS` 30 instead of AC2.4's 90 | E-NTF-08 (44f85a7's version read `PLAN_DAYS` and passed) |
+| NC-R01…R14 | synthetic release APKs (§3.10), one defect each: debug certificate; v1 signature only; debuggable; allowBackup true; INTERNET; location permission; exported receiver; versionCode 10001; resources.arsc misaligned; resources.arsc compressed; one asset byte changed; a debug chunk with `sr-debug`; more than 15 MiB; a local user path in an asset | the release check (signature, certificate, badging, manifest, permissions, alignment, web assets, size, privacy scan); the clean synthetic APK (PC-R01) passes every check |
 
 ### 3.5 Security review of new code paths
 `git diff --stat $prev $sha`, then read every changed file of `index.html`, `public/`, `src/`, `android/`,
@@ -218,6 +220,40 @@ to 127.0.0.1 only (E-STA-06).
 ### 3.10 Android (from T43 on)
 The Android-target web build is checked by the suite (E-BLD-*). For an APK candidate, run the device checklist items of
 TEST_PLAN §6 that the change touches (all of them before G3 and G4) and record phone model, Android version and results.
+
+A release candidate (the signed APK) gets a release check. All steps read the APK; nothing writes to it. The tools are
+the SDK build-tools (apksigner, aapt2, zipalign) and the JDK of the local toolchain (QA's script lives outside the
+repository). The checks:
+- Identity: the APK's SHA-256 equals the one `npm run android:release` printed; size ≤ 15 MiB.
+- `apksigner verify --verbose --print-certs`:
+  - the APK verifies with v2 (enough from min SDK 24) and one signer;
+  - the certificate SHA-256 is the release key's, not the debug certificate (checked by name, and against the digest
+    of the toolchain's debug key);
+  - the certificate's name is never written down; `--print-certs-pem` gives the validity.
+- `aapt2 dump badging`:
+  - package; versionName = `package.json`; versionCode = major × 10000 + minor × 100 + patch;
+  - min and target SDK of `android/variables.gradle`;
+  - the label in every locale, the launcher activity; not debuggable, not testOnly.
+- `aapt2 dump permissions`: exactly the list of ARCHITECTURE §10 and no INTERNET. The app's own signature-level
+  DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION is reported.
+- `aapt2 dump xmltree --file AndroidManifest.xml`: allowBackup false; data-extraction rules; no cleartext traffic; only
+  the launcher activity exported; every component with an intent filter sets `exported`.
+- `zipalign -c -P 16 -v 4`: aligned; resources.arsc stored.
+- Web assets:
+  - after `npm ci` and `npm run android:sync` in a git-archive snapshot of the SHA, `assets/` equals that snapshot's
+    `android/app/src/main/assets/` byte for byte;
+  - extra files only from libraries (native-bridge.js of @capacitor/android, the ART profile);
+  - no debug chunk, source map or `sr-debug`;
+  - `capacitor.config.json` without a `server` block.
+- Privacy:
+  - put the APK's entries into a temporary linked worktree at the SHA as untracked files: binary ones as string dumps,
+    and names that differ only in case kept apart;
+  - run `node scripts/check-denylist.mjs` there (it inherits the private list);
+  - show a match's context only after masking it, again and again, until the denylist reports nothing in it;
+  - accept a match only after review, by file, line and rule (1.0.0: AndroidX's list of Internet top-level domains).
+- Controls: synthetic APKs built with aapt2 from the snapshot's assets, signed with throwaway keys, one defect each (§3.4).
+- Also: `npm run verify` in the snapshot; the release-relevant e2e tests (E-BLD, E-STA, E-NET-02, E-NTF); check-denylist
+  in the worktree at the SHA (history and private list).
 
 ## 4. Verdict
 - **PASS** when every command of §3.1–§3.3 succeeds (expected failures only for listed known defects) and the SHA adds no
