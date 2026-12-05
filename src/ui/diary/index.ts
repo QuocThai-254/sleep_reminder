@@ -84,6 +84,8 @@ export function mountDiary(
 
   const back = element('button', 'sr-diary__back');
   back.type = 'button';
+  // Android Back activates this control (src/platform/android/back.ts): the diary returns to Settings.
+  back.dataset.back = '';
   back.hidden = deps.onBack === undefined;
   back.addEventListener('click', () => {
     sheet.close();
