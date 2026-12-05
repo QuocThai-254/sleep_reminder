@@ -53,6 +53,8 @@ interface StepState {
   status: Text | null;
   ok?: boolean;
   primary: Text;
+  /** `false` hides the step's secondary button (nothing left to put off). */
+  secondary?: false;
 }
 
 interface Step {
@@ -93,7 +95,12 @@ function icon(name: IconName): SVGSVGElement {
 
 function steps(platform: Platform): Step[] {
   const { notifier } = platform;
-  const notificationsOn: StepState = { status: 'notificationsOn', ok: true, primary: 'next' };
+  const notificationsOn: StepState = {
+    status: 'notificationsOn',
+    ok: true,
+    primary: 'next',
+    secondary: false,
+  };
   let asked = false;
   return [
     {
@@ -106,6 +113,7 @@ function steps(platform: Platform): Step[] {
       icon: 'bell',
       title: 'remindersTitle',
       text: 'remindersText',
+      // "Not now" only while the permission can still be asked: once allowed or refused, Next is enough.
       secondary: 'notNow',
       async enter() {
         return (await notifier.permission()) === 'granted'
@@ -118,7 +126,7 @@ function steps(platform: Platform): Step[] {
         asked = true;
         const state = await notifier.requestPermission();
         if (state === 'granted') return notificationsOn;
-        return { status: 'notificationsOff', ok: false, primary: 'next' };
+        return { status: 'notificationsOff', ok: false, primary: 'next', secondary: false };
       },
     },
     {
@@ -201,6 +209,10 @@ export function runOnboarding(host: HTMLElement, deps: { platform: Platform }): 
       shown = state;
       status.hidden = state.status === null;
       status.dataset.ok = state.ok === false ? 'false' : 'true';
+      const hideSecondary = current?.secondary === undefined || state.secondary === false;
+      // The focus must not vanish with the button it is on.
+      if (hideSecondary && document.activeElement === secondary) primary.focus();
+      secondary.hidden = hideSecondary;
       paint();
     };
     const stopFollowing = followLocale((locale) => {

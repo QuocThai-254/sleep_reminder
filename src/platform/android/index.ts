@@ -7,6 +7,7 @@ import { registerPlugin } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import type { Platform } from '../../contracts';
 import { createStorage } from '../storage';
+import { registerBackButton } from './back';
 import { createAndroidNotifier } from './notifier';
 import type { ScreenEventsNative } from './screen-events';
 import { createAndroidScreenEvents } from './screen-events';
@@ -22,6 +23,7 @@ export async function createAndroidPlatform(deps: {
       void App.addListener('resume', listener);
     },
   });
+  registerBackButton(App);
   return {
     kind: 'android',
     storage: await createStorage(deps.now),
