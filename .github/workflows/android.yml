@@ -128,10 +128,15 @@ jobs:
         if: steps.signing.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+        # A published APK is never replaced: a validated release must not change under the same name.
         run: |
           apk="sleep-reminder-${GITHUB_REF_NAME}.apk"
-          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "$apk" --clobber
+          if apks="$(gh release view "$GITHUB_REF_NAME" --json assets --jq '[.assets[].name | select(endswith(".apk"))] | length' 2> /dev/null)"; then
+            if [ "$apks" -gt 0 ]; then
+              echo "::notice::Release ${GITHUB_REF_NAME} already has an APK; it is kept and nothing is uploaded."
+            else
+              gh release upload "$GITHUB_REF_NAME" "$apk"
+            fi
           else
             gh release create "$GITHUB_REF_NAME" "$apk" --verify-tag --title "Sleep Reminder ${GITHUB_REF_NAME}" --notes "Install guide: docs/USER_GUIDE.md"
           fi
