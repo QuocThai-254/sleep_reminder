@@ -8,7 +8,8 @@ and nothing runs in the background.
 
 The app is not on the Play Store; you install the APK file directly (sideloading).
 
-1. Copy the APK to the phone (for example `sleep-reminder-v1.0.0.apk` from the GitHub Release).
+1. Copy the APK to the phone (for example `sleep-reminder-v1.0.1.apk` from the GitHub Release page,
+   github.com/QuocThai-254/sleep_reminder/releases).
 2. Open it from the Files app or the browser's downloads. Android asks to allow installing unknown apps
    for that app once: allow it, go back and tap **Install**.
 3. Open **Sleep Reminder**.
