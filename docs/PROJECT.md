@@ -259,7 +259,8 @@ in-app purchases; more than one user; UI languages other than English and Vietna
 - Q2 Sleep diary privacy: the default is local-only, opt-in "Usage access", viewer in Settings. Confirm.
 - Q3 Morning 08:30–11:00 look (A6) — change if you prefer another outfit or background.
 - Q4 ~~Approval to export the APK after reviewing the web preview on localhost (G4)~~ — approved 2026-12-05; the
-  signed APK is delivered as a local file in the owner's workbench folder (no GitHub Release).
+  signed APK is delivered as a local file in the owner's workbench folder and, since 2026-12-06 (the owner could
+  not copy files from the PC to the phone), as GitHub Release `v1.0.1` on this public repository.
 - Q5 The repository is public, so the chibi art derived from the owner's photo will be visible on GitHub; keep it
   public (default) or switch the repository to private.
 - Q6 GitHub Actions does not start jobs because the owner's GitHub account is locked for a billing issue. Not

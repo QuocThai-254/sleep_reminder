@@ -4,7 +4,8 @@ Use this folder to continue the project in a new chat or account.
 
 ## 1. State (2026-12-05)
 - Released: version 1.0.1 (d241891) is built, signed and delivered as `sleep-reminder-v1.0.1.apk` in the owner's
-  workbench folder, with a Vietnamese install guide next to it. The release key and its password are in the
+  workbench folder, with a Vietnamese install guide next to it, and published as GitHub Release `v1.0.1` (the
+  phone downloads it from the release page). The release key and its password are in the
   workbench `_keys` folder (outside every git tree; the owner backs it up). Rebuild with `npm run android:release`
   (README "Signed release APK"; `_keys\README.txt` lists the environment variables).
 - Everything is free and needs no maintenance: no server, account or subscription; reminders are local exact
