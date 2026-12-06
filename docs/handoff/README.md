@@ -2,12 +2,16 @@
 
 Use this folder to continue the project in a new chat or account.
 
-## 1. State (2026-12-05)
+## 1. State (2026-12-06)
 - Released: version 1.0.1 (d241891) is built, signed and delivered as `sleep-reminder-v1.0.1.apk` in the owner's
   workbench folder, with a Vietnamese install guide next to it, and published as GitHub Release `v1.0.1` (the
   phone downloads it from the release page). The release key and its password are in the
   workbench `_keys` folder (outside every git tree; the owner backs it up). Rebuild with `npm run android:release`
   (README "Signed release APK"; `_keys\README.txt` lists the environment variables).
+- Next releases: ARCHITECTURE §12 "Releases" and ADR-024 (a published APK is never replaced; every change is a new
+  version with a higher versionCode and the same key). Outside the repository the owner has a Vietnamese
+  step-by-step guide to publishing a release (the release web page, or `gh` with a fine-grained personal token) and
+  an architecture PDF.
 - Everything is free and needs no maintenance: no server, account or subscription; reminders are local exact
   alarms for the next 90 days, refilled on every open (ADR-022).
 - Every QA finding so far is fixed (QA-001…016). Open: the owner's install and the device checklist on the real phone

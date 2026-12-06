@@ -567,7 +567,8 @@ gives 58–60 fps in every scene and a first painted frame of ≈ 0.55–0.6 s a
 - `.npmrc`: `save-exact=true`, `omit-lockfile-registry-resolved=true` (ADR-008).
 - Workflows: `ci.yml` (push and pull request: `npm ci`, `npm run verify`, Playwright Chromium e2e),
   `android.yml` (push to `main`, tags `v*`, branches `ci/**`, manual: build the debug APK artifact; signed release
-  APK on tags when signing secrets exist).
+  APK on tags when signing secrets exist, attached to the tag's GitHub Release only while that release has no APK:
+  a published APK is never replaced, ADR-024).
 - Web review: local only (owner decision 2026-12-04, ADR-007): `npm run dev` → http://127.0.0.1:5173/?debug=1, or
   `npm run build && npm run preview` → http://127.0.0.1:4173/. The supervisor serves a reviewed snapshot on
   127.0.0.1 for the owner; nothing is published as a website.
@@ -580,6 +581,12 @@ gives 58–60 fps in every scene and a first painted frame of ≈ 0.55–0.6 s a
   come from package.json. The local toolchain (Temurin 21, Android SDK 36, build-tools 35/36, emulator) lives outside
   the repository in the workbench `_toolchain` folder. `gradle-wrapper.jar` matches the official Gradle 8.14.3
   checksum and `distributionSha256Sum` pins the distribution.
+- Releases (G4): the supervisor builds the signed APK locally from a reviewed SHA (`npm run android:release`), has it
+  validated (QA release check; emulator or device smoke test, including the update over the previous version) and
+  publishes it with the owner's account as GitHub Release `v<version>`: the tag is on that SHA and
+  `sleep-reminder-v<version>.apk` is the only asset. The public download must be byte-identical to the validated
+  file (SHA-256 in the QA verdict). Every change ships as a new version with a higher versionCode, signed with the
+  same key (ADR-023, ADR-024).
 - Verify commands for every task: `npm ci && npm run verify && npm run e2e`.
 
 ## 13. Testing strategy
@@ -617,3 +624,4 @@ gives 58–60 fps in every scene and a first painted frame of ≈ 0.55–0.6 s a
 | 021 | Outfits changed to the owner's feedback: `ao-dai` removed, `date-suit` renamed `suit` (no rose, no tie), new `date-night`; still ten. Stored values with an unknown outfit id are treated as none and cleared | Owner feedback 2026-12-04; a wardrobe pick lasts only until its scene ends, so clearing loses nothing; an unknown saved `language` instead stays saved (it may come from a newer version) |
 | 022 | Notification plan horizon 90 days (was 30) | Owner priority 2026-12-05: free and running without maintenance. The plan is refilled only when the app opens (no background work), so a 30-day horizon stopped reminders after a month without opening the app; 90 days keeps ≤ 360 alarms under Android's 500-per-app cap, and the diff-based sync keeps later opens cheap. A self-rescheduling native receiver was rejected (it would duplicate the message selection in Java) |
 | 023 | Release signing key: PKCS12, RSA 4096, alias `sleep-reminder`, valid until 2054, kept with its password in the workbench `_keys` folder outside every git tree; the owner backs it up | Future updates must be signed with the same key to install over the app without losing its data; certificate SHA-256 a8fd7a1c…f95047fa |
+| 024 | A published release APK is never replaced: every change ships as a new version (higher versionCode, same key), and the CI release job uploads an APK only to a release that has none (no `--clobber`) | 2026-12-06, after `v1.0.1` was published: had Actions and the signing secrets ever been enabled, the job would have overwritten the validated asset with a different build under the same name (fixed in 8c127d0, merge b0ee088). An unchanging asset keeps the SHA-256 in the QA verdict true for every download |

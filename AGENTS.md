@@ -132,5 +132,8 @@ Short: SHAs, what changed, evidence, decisions you took (with reasons), open ris
   `ANDROID_KEY*` environment variables; the keystore file lives outside every git working tree. On Windows, Java tools
   such as keytool read command-line arguments in the ANSI code page, so a keystore path with letters outside it (for
   example ử, đ, ơ) fails as a keytool argument (Gradle reads the environment variable correctly).
+- Releases: only the supervisor publishes GitHub Releases, with the owner's account. A published release asset is
+  never replaced or re-uploaded (ADR-024): a change ships as a new version (higher versionCode, same key), and
+  workflows never use `gh release upload --clobber`.
 - E2E tests run as an English device (`locale: 'en-US'` in the config and the fixtures); a language test sets its own
   context locale. Tests that look for chrome text by name break when the UI follows a Vietnamese device.
