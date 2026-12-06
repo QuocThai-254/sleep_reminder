@@ -7,9 +7,9 @@ Updated by the supervisor (applied by session 01). Status values: `todo`, `doing
 |---|---|---|
 | G0 Docs | done | Phase 0 docs committed (root 7c49bc3) and pushed |
 | G1 Foundation | done | Snapshot validation of 4ffb2be and 4d40b1c: `npm ci && npm run verify && npm run e2e` green (68/68 unit, 5/5 e2e), guard negative controls shown; pushed 4d40b1c. CI on GitHub could not start (account billing lock, owner action Q6) |
-| G2 Core (web) | review | All web features and the owner's first feedback (outfit change, English/Vietnamese UI) merged and published as b516b05 (snapshot gate: verify OK, e2e 153 passed, 0 unexpected); every finding of the b2dcac5 QA verdict fixed (QA-006…015); owner preview refreshed from b516b05; waiting for the owner's review |
-| G3 Integration (Android) | review | Android project merged; debug APK ≈ 7.8–8.1 MB; emulator checks passed (exact alarms, reboot restore, usage events, no INTERNET, VIBRATE, icons, splash, channel renamed in the UI language with user settings and alarms kept); lean cold start merged; open: device checklist on the real phone (TEST_PLAN §6: M-APK-02 cold start ≤ 2 s, M-APK-03 frame rate, M-DAT-01 data after a power loss, Android 7, OEM battery savers) |
-| G4 Release | todo | Prepared: `npm run android:release` (a5730ca, proven with a throwaway key). Waits for the owner's approval of the localhost review; then a release keystore outside the repo, version bump, signed APK, user guide, owner confirms on the phone |
+| G2 Core (web) | done | All web features and the owner's feedback (outfit change, English/Vietnamese UI) merged and published; every QA finding fixed (QA-001…016); the owner reviewed the localhost preview and approved the APK export (2026-12-05) |
+| G3 Integration (Android) | review | Android project merged; release 1.0.1 checked on the emulator (Android 16): install, onboarding, 359 exact alarms for 90 days, idempotent reopen, reboot restore, channel rename, Back, update over 1.0.0; open: device checklist on the owner's phone (TEST_PLAN §6: cold start ≤ 2 s, frame rate, data after a power loss, Android 7–14 force-stop, OEM battery savers) |
+| G4 Release | review | Signed APK 1.0.1 (versionCode 10001, 6.78 MB, SHA-256 62700dad…46ce, built from d241891, cert a8fd7a1c…f95047fa) delivered as a local file in the owner's workbench folder with a Vietnamese install guide, and published as GitHub Release `v1.0.1` (tag on d241891, 2026-12-06; public download verified byte-identical); release key and password in the workbench `_keys` folder (ADR-023, owner backs it up). Validated statically by 06 and on the emulator by 05. Closes when the owner confirms install and notifications on the phone |
 
 ## 2. Task board
 | Id | Task | Owner | Status | Evidence |
@@ -62,7 +62,9 @@ Updated by the supervisor (applied by session 01). Status values: `todo`, `doing
 | T62 | Local signed release build (`npm run android:release`) | 01 | done | a5730ca |
 | T63 | QA-016: sleep-scene frame rate after the composited breathing (body wrapper beside the overlays) | 02 | done | d8f7cd4 (merge c215654); accepted by 06 (docs/qa/2026-12-04-d8f7cd4.md) |
 | T64 | Device checklist for the real phone: cold start, frame rate, data after a power loss | 06 | done | 4cda437 (merge 6c96322) |
-| T60 | Release: signing, APK delivery, user guide check | supervisor + 05 + 06 | todo | — |
+| T60 | Release: version, 90-day plan, signing, APK delivery, user guide | supervisor + 01 + 05 + 06 | doing | 4042d94 (1.0.0), 44f85a7 (90 days), d241891 (1.0.1); APK delivered; waits for the owner's confirmation on the phone |
+| T65 | Release validation: static (06) and emulator smoke test incl. update from 1.0.0 (05) | 05 + 06 | done | docs/qa/2026-12-05-44f85a7.md, docs/qa/2026-12-05-d241891.md (PASS); 05: 1.0.0 → 1.0.1 update keeps data and all 358 alarms, Back works with key and gesture |
+| T66 | Android Back closes the open dialog or leaves the app (QA-017); onboarding "Not now" polish | 05 | done | 0dbbc6c, bc32415, bc14908 (merge 61bdbf1) |
 
 ## 3. Ownership map
 | Session | Area | Owns |
@@ -84,8 +86,8 @@ Unit tests live next to the code (`*.test.ts`) and belong to the code's owner.
 | 02 | Sleep Reminder 02 · Character | done, standing by |
 | 03 | Sleep Reminder 03 · Scenes | done, standing by |
 | 04 | Sleep Reminder 04 · Schedule & content | done, standing by |
-| 05 | Sleep Reminder 05 · Android & data | done, standing by (G4 release build) |
-| 06 | Sleep Reminder 06 · QA & release | standing by (release validation, device checklist with the owner) |
+| 05 | Sleep Reminder 05 · Android & data | done, standing by (device feedback from the owner) |
+| 06 | Sleep Reminder 06 · QA & release | done, standing by (device checklist with the owner) |
 
 ## 5. Integration flow (ADR-010)
 1. Author finishes a task on its branch, runs the verify commands and reports SHAs and evidence.
@@ -100,14 +102,14 @@ Unit tests live next to the code (`*.test.ts`) and belong to the code's owner.
 | Q1 | Reference photo for the chibi | Received; concept v1 approved by the owner (2026-12-04) |
 | Q2 | Sleep diary privacy | Local only, opt-in usage access, viewer in Settings |
 | Q3 | Morning 08:30–11:00 look | Hoodie + street-morning |
-| Q4 | Approval to export the APK | Not exported until approved after the localhost review |
+| Q4 | Approval to export the APK | Approved 2026-12-05; 1.0.1 delivered as a local file in the owner's workbench folder and as GitHub Release `v1.0.1` (2026-12-06) |
 | Q5 | The repository is public; the chibi art derived from the owner's photo will be visible on GitHub | Keep public as created; the owner can switch it to private at any time (Actions stay free within the monthly quota) |
-| Q6 | GitHub Actions jobs do not start: the owner's account is locked for a billing issue | Local verification and local APK builds are the gate until the owner resolves it in GitHub billing settings |
+| Q6 | GitHub Actions jobs do not start: the owner's account is locked for a billing issue | Not needed: verification, APK builds and signed releases all run locally; the owner pays nothing. CI resumes by itself if the owner ever resolves it |
 
 ## 7. Risks
 | Id | Risk | Mitigation |
 |---|---|---|
-| R1 | OEM battery savers delay or drop alarms | Exact allow-while-idle alarms, re-sync on every open, onboarding tip |
+| R1 | OEM battery savers delay or drop alarms; force-stop removes them | Exact allow-while-idle alarms, a 90-day plan refilled on every open, re-armed at the next start after a force-stop, onboarding tip, brand-by-brand battery steps in the owner's install guide |
 | R2 | Usage events kept only a few days | Backfill 7 nights on each open; morning notification brings the user back daily |
 | R3 | Phones without a lock screen or ROMs without keyguard events | No-lock heuristic (≥ 30 s screen-on) |
 | R4 | Consistency of generated raster art across outfits and poses | Always generate from the approved concept as reference; identical framing; owner review on localhost |
@@ -139,3 +141,5 @@ Unit tests live next to the code (`*.test.ts`) and belong to the code's owner.
 | 2026-12-04 | 05 | Emulator session at 84f35db: the channel rename keeps the user's channel settings and all 116 alarms; the saved language survives a force-stop; first paint needs 2 images instead of 6–11, timings dominated by host load; `-gpu host` impossible on the remote host. A crash of the emulator left a torn IndexedDB log record that kept dropping later writes (R15, accepted as a known limit). Android 7 channel fix (f5c0cdb). |
 | 2026-12-04 | 06 | Every finding of the b2dcac5 verdict is fixed and guarded (QA-006…015); the suite runs as an English device; language specs E-LNG-01…09 active; E-WRD-08/09 for the outfit change and the locked cards. Allow-list for English left in Vietnamese mode approved by the supervisor. |
 | 2026-12-04 | supervisor | Docs batch 5 (aa77756). Quiet-window perf run at b516b05 failed E-MOT-04 in the sleep scene (median 51.8 fps, QA-016 Major): the composited breathing scaled the box holding the sleep z's. 02 moved the breathing to a `.sr-char-body` wrapper beside the overlays (d8f7cd4); 06 accepted it independently (sleep 60 fps median, 11 of 11 runs ≥ 59.3; first painted frame ≈ 0.55–0.6 s). Merges #24 device checklist (6c96322), #25 QA-016 fix (c215654), #26 verdict (dd8db7c). Perf gates keep the Playwright trace screencast on (stricter than a phone). |
+| 2026-12-05 | supervisor | Owner approved the APK export (local file in the workbench folder) and set the priority "everything free, the app keeps running". Release key created outside every git tree (`_keys`, ADR-023). Version 1.0.0 (4042d94); the plan horizon went from 30 to 90 days so months without opening the app still get reminders (ADR-022, 44f85a7; E-NTF-08 pinned in e5825e4). 1.0.0 built and validated (06 PASS; 05 emulator: 359 alarms, idempotent reopen, reboot restore, channel rename), but Back did nothing (Capacitor's App plugin swallows it without a listener): fixed by 05 (#28, 61bdbf1). 1.0.1 (d241891) built, signed and delivered with a Vietnamese install guide; pushed 1033d90, 44f85a7 and d241891 after the pre-push check and snapshot gates (verify OK, e2e 153 passed, 0 unexpected). |
+| 2026-12-06 | supervisor | The owner could not move the APK from the PC to the phone (USB and cloud upload unavailable). Published GitHub Release `v1.0.1` (tag created on d241891 by the owner's account, APK as the only asset; no key, password or local path published); the public download is byte-identical (SHA-256 62700dad…46ce). The owner gets a QR code for the direct download link (outside the repo). |

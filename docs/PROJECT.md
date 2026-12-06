@@ -83,8 +83,10 @@ Priorities: **Must**, **Should**, **Could** (MoSCoW).
 - AC2.3 Selection is a no-repeat cycle: within any cycle of 50 draws of a category no text repeats. The plan is
   deterministic from (install seed, date), so the web preview and the Android app produce identical plans.
 - AC2.4 Android uses local scheduled notifications (exact, allow-while-idle alarms): no server, no background
-  service. The app keeps a rolling 30-day plan that is re-synced idempotently on every start and resume and
-  restored after a reboot.
+  service. The app keeps a rolling 90-day plan (at most 360 exact alarms; Android allows 500 per app) that is
+  re-synced idempotently on every start and resume and restored after a reboot, so reminders keep coming for
+  three months even if the app is never opened; any open (including a tap on a reminder) extends it again (owner
+  priority 2026-12-05: the app keeps running without maintenance).
 - AC2.5 A notification shows the app icon, a title and the full text (big-text style); tapping it opens the app.
 - AC2.6 Permissions: POST_NOTIFICATIONS on Android 13+; exact alarms via USE_EXACT_ALARM (sideloaded app) with a
   graceful fallback to inexact alarms and a visible warning if exact alarms are unavailable.
@@ -163,7 +165,7 @@ Priorities: **Must**, **Should**, **Could** (MoSCoW).
   http://127.0.0.1:5173/?debug=1, or `npm run build && npm run preview` → http://127.0.0.1:4173/. Nothing is
   published as a website.
 - AC8.2 `?debug=1` shows a debug panel: time travel (set date and time, jump to each scene, speed ×1/×60/×600),
-  trigger a notification of any category, view the 30-day plan, inject synthetic screen events for the sleep
+  trigger a notification of any category, view the 90-day plan, inject synthetic screen events for the sleep
   diary, reset local data. The panel is excluded from the Android build.
 
 ### F9 Android app — Must (export gated by the owner's approval)
@@ -175,6 +177,11 @@ Priorities: **Must**, **Should**, **Could** (MoSCoW).
 - AC9.4 Permissions limited to POST_NOTIFICATIONS, USE_EXACT_ALARM (or SCHEDULE_EXACT_ALARM), RECEIVE_BOOT_COMPLETED,
   WAKE_LOCK (plugin), VIBRATE (haptics, ADR-019) and PACKAGE_USAGE_STATS (sleep diary, granted by the user in system
   settings). No INTERNET permission (ADR-006, verified), no location, no contacts.
+- AC9.5 The Android Back button and the back gesture close the topmost open sheet or dialog (the sleep diary goes
+  back to Settings; the first-run flow is skipped as with Escape); with nothing open they leave the app, which keeps
+  running (QA-017, fixed in 1.0.1).
+- AC9.6 A newer release installs over the previous one as an update (same package and signing key, higher
+  versionCode) and keeps settings, the sleep diary and the scheduled reminders (verified 1.0.0 → 1.0.1).
 
 ### F10 Onboarding and settings — Should
 - AC10.1 First launch: short intro, notification permission, exact-alarm check, battery-optimisation tip.
@@ -206,7 +213,9 @@ in-app purchases; more than one user; UI languages other than English and Vietna
 ## 6. Limits, content, IP and privacy
 - **Cost and hosting:** free and permanent only — GitHub Actions (CI and APK builds) and GitHub Releases (APK),
   free for this public repository; the web preview runs on localhost only (owner decision 2026-12-04). No paid
-  service, no server.
+  service, no server. Nothing the app needs expires: no account, subscription or online service; the release
+  signing certificate is valid until 2054; reminders are scheduled locally (AC2.4). The APK can also be built
+  locally (`npm run android:release`), so even the GitHub Actions billing lock (Q6) does not block a release.
 - **Weight:** code (HTML, JS, CSS, fonts) ≤ 150 KB gzipped; each image ≤ 350 KB, all images ≤ 6 MB (only the
   current background and sprite load first); APK ≤ 15 MB.
 - **Content and IP:** original character, art and text only. Talking-pet apps are a reference for the interaction
@@ -249,18 +258,20 @@ in-app purchases; more than one user; UI languages other than English and Vietna
   2026-12-04 (AC5.1).
 - Q2 Sleep diary privacy: the default is local-only, opt-in "Usage access", viewer in Settings. Confirm.
 - Q3 Morning 08:30–11:00 look (A6) — change if you prefer another outfit or background.
-- Q4 Approval to export the APK after reviewing the web preview on localhost (G4).
+- Q4 ~~Approval to export the APK after reviewing the web preview on localhost (G4)~~ — approved 2026-12-05; the
+  signed APK is delivered as a local file in the owner's workbench folder and, since 2026-12-06 (the owner could
+  not copy files from the PC to the phone), as GitHub Release `v1.0.1` on this public repository.
 - Q5 The repository is public, so the chibi art derived from the owner's photo will be visible on GitHub; keep it
   public (default) or switch the repository to private.
-- Q6 GitHub Actions does not start jobs because the owner's GitHub account is locked for a billing issue; the owner
-  resolves it in GitHub billing settings (local builds and checks are used meanwhile).
+- Q6 GitHub Actions does not start jobs because the owner's GitHub account is locked for a billing issue. Not
+  needed: verification, APK builds and signed releases run locally, so the owner pays nothing.
 
 ## 10. Glossary
 - **Scene** — one row of §3 (time range, outfit, pose, location, line).
 - **Location** — the background place; **lighting** — its time-of-day variant.
 - **Pose** — the character's body arrangement; **reaction** — a short animation triggered by an interaction.
 - **Zone / gesture** — where and how the user touched the character.
-- **Plan** — the list of notifications for the next 30 days; **slot** — 1 morning, 2 lunch, 3–4 afternoon.
+- **Plan** — the list of notifications for the next 90 days; **slot** — 1 morning, 2 lunch, 3–4 afternoon.
 - **Day key** — local date `YYYY-MM-DD`; **night key** — the date of the evening a night belongs to.
 - **Unlocked session** — the time between an unlock and the next screen-off or shutdown.
 - **Quiet period / phone-free stretch** — time without a new unlocked session after a screen-off; it counts as sleep

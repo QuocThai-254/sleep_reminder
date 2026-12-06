@@ -2,19 +2,20 @@
 
 Use this folder to continue the project in a new chat or account.
 
-## 1. State (2026-12-04, late night)
-- G0 and G1 are published. G2 (web) and G3 (Android) are merged and published (latest SHAs in PROGRESS): scene engine,
-  Vietnamese content, planner, interactions, debug panel, IndexedDB storage, notifiers, sleep diary, raster chibi
-  with 20 reactions and the wardrobe, painted scenes with live clocks and a lean cold start, the owner's outfit change
-  (ADR-021) and the English/Vietnamese UI (F12, ADR-020), Android project (no INTERNET permission, exact alarms,
-  chibi icons, channel name in the UI language), ≈ 8 MB debug APK, `npm run android:release` for the signed APK.
-- Every QA finding so far is fixed (QA-001…016; the perf run gives 58–60 fps in every scene). Open: the owner's
-  review of the refreshed localhost preview, the device checklist on the real phone (TEST_PLAN §6: cold start, frame
-  rate, Android 7, battery savers, IndexedDB after a power loss), then the signed release (G4) after the owner's
-  approval.
+## 1. State (2026-12-05)
+- Released: version 1.0.1 (d241891) is built, signed and delivered as `sleep-reminder-v1.0.1.apk` in the owner's
+  workbench folder, with a Vietnamese install guide next to it, and published as GitHub Release `v1.0.1` (the
+  phone downloads it from the release page). The release key and its password are in the
+  workbench `_keys` folder (outside every git tree; the owner backs it up). Rebuild with `npm run android:release`
+  (README "Signed release APK"; `_keys\README.txt` lists the environment variables).
+- Everything is free and needs no maintenance: no server, account or subscription; reminders are local exact
+  alarms for the next 90 days, refilled on every open (ADR-022).
+- Every QA finding so far is fixed (QA-001…016). Open: the owner's install and the device checklist on the real phone
+  (TEST_PLAN §6: cold start, frame rate, Android 7–14 force-stop, battery savers, IndexedDB after a power loss).
 - Web review is localhost only: `npm run dev` → http://127.0.0.1:5173/?debug=1, or
   `npm run build && npm run preview` → http://127.0.0.1:4173/ (the supervisor serves reviewed snapshots on 4321).
-- GitHub Actions cannot start jobs until the owner resolves a billing lock on the GitHub account (PROGRESS Q6).
+- GitHub Actions cannot start jobs until the owner resolves a billing lock on the GitHub account (PROGRESS Q6); not
+  needed, since builds and releases run locally.
 
 ## 2. Key decisions
 See ARCHITECTURE §14. Highlights: web app + Capacitor; local scheduled notifications (no server, no background

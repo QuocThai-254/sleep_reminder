@@ -89,7 +89,8 @@ every entry point so `main.ts` never needs to change when an area replaces its s
 9. **Sleep diary**: on start and on resume `runSleepDiary({ platform, clock })` (Android; no-op on web unless
    synthetic events were injected through the debug panel).
 10. **Onboarding** when `onboardingDone` is not set (Android): a focus-trapped dialog (Tab/Shift+Tab stay inside, the
-   primary button keeps the focus on every step and is `aria-disabled` while busy); Escape closes it like a sheet,
+   primary button keeps the focus on every step and is `aria-disabled` while busy; "Not now" shows only while the
+   notification permission can still be asked); Escape (and Android Back) closes it like a sheet,
    skips the rest of the tour, requests nothing (notifications can be allowed later in Settings) and returns the
    focus. **Debug panel** only on web with `?debug=1`.
 11. Pause all animation (`setPaused(true)`) while the page is hidden.
@@ -142,7 +143,7 @@ export interface InteractionDecision { reaction: ReactionId; line: string | null
 // notifications.ts
 export const NOTIFICATION_CATEGORIES = ['morning', 'lunch', 'afternoon'] as const;
 export type NotificationSlot = 1 | 2 | 3 | 4;   // 1 morning 08:00, 2 lunch 11:00, 3 and 4 afternoon
-export const PLAN_DAYS = 30;
+export const PLAN_DAYS = 90;   // ≤ 360 alarms (Android: 500 per app); refilled on every start/resume (ADR-022)
 export interface PlannedNotification {
   id: number;            // Number(dayKey without '-') * 10 + slot, e.g. 2026-12-04 slot 3 → 202612043
   category: NotificationCategory; slot: NotificationSlot; dayKey: DayKey;
@@ -499,7 +500,16 @@ Some OEM ROMs may omit keyguard events; the no-lock heuristic then applies.
 - Notification channel `reminders`: its name and description follow the UI language; a rename re-creates the
   channel with the same id and importance, which keeps the user's own channel settings and every scheduled alarm
   (verified on the emulator). Android 7 has no channels: the plugin's `UNAVAILABLE` rejection counts as "no channel
-  needed".
+  needed". The plugin also creates its own unused channel "Default" (id `default`); it shows in Android's
+  notification settings and is harmless.
+- Android Back (button and gesture): `src/platform/android/back.ts` acts on the last shown `[aria-modal="true"]`
+  dialog: its `[data-back]` control if it has one (the diary's "‹ Settings"), else a cancelable Escape keydown on
+  the dialog root; with no dialog open, `App.minimizeApp()` (the app keeps running, as Android does for a root
+  activity). Every modal dialog is an `[aria-modal="true"]` root that closes on Escape handled on that root and is
+  hidden or removed when closed; a future modal that ignores Escape would make Back do nothing while it is open.
+- Force-stop (or an aggressive "cleaner" app) removes the app's alarms; the notification plugin re-arms every stored
+  reminder at the next app start, and Android 15+ also sends BOOT_COMPLETED when an app leaves the stopped state. On
+  Android 14 and older a quick reopen may skip the re-arm until a later open or a reboot (device checklist).
 
 ## 10. Security and privacy
 - CSP in `index.html`: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'`.
@@ -508,7 +518,9 @@ Some OEM ROMs may omit keyguard events; the no-lock heuristic then applies.
 - Android: the INTERNET permission is removed with `tools:node="remove"` (verified: the WebView loads the bundled
   assets from `https://localhost` without it on an Android 16 emulator); requested permissions are exactly
   POST_NOTIFICATIONS, USE_EXACT_ALARM, SCHEDULE_EXACT_ALARM (maxSdk 32), PACKAGE_USAGE_STATS and VIBRATE (plus
-  RECEIVE_BOOT_COMPLETED and WAKE_LOCK from the notification plugin); only the launcher activity is exported (the
+  RECEIVE_BOOT_COMPLETED and WAKE_LOCK from the notification plugin, and androidx.core's own signature-level
+  `<applicationId>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which grants nothing to other apps); only the launcher
+  activity is exported (the
   androidx ProfileInstallReceiver is removed); `allowBackup="false"` plus data-extraction rules.
 - Usage events are reduced to six device-state types before leaving native code; no package names cross the bridge.
 - Release keystore only outside the repository and outside every git working tree (local file referenced by
@@ -603,3 +615,5 @@ gives 58–60 fps in every scene and a first painted frame of ≈ 0.55–0.6 s a
 | 019 | Request the VIBRATE permission | `navigator.vibrate` in the Android WebView needs it for AC4.4 haptics; normal permission, granted at install, no prompt |
 | 020 | UI language switchable English / Vietnamese: a small in-house core (`src/i18n`) with typed per-area catalogs, device default, saved choice, live re-render; character lines, notification texts and the debug panel stay as they are | Owner request 2026-12-04; supersedes the English-only chrome of ADR-009. A library (i18next etc.) was rejected: two languages and a few hundred strings do not justify ~40 KB; typed catalogs make a missing translation a compile error |
 | 021 | Outfits changed to the owner's feedback: `ao-dai` removed, `date-suit` renamed `suit` (no rose, no tie), new `date-night`; still ten. Stored values with an unknown outfit id are treated as none and cleared | Owner feedback 2026-12-04; a wardrobe pick lasts only until its scene ends, so clearing loses nothing; an unknown saved `language` instead stays saved (it may come from a newer version) |
+| 022 | Notification plan horizon 90 days (was 30) | Owner priority 2026-12-05: free and running without maintenance. The plan is refilled only when the app opens (no background work), so a 30-day horizon stopped reminders after a month without opening the app; 90 days keeps ≤ 360 alarms under Android's 500-per-app cap, and the diff-based sync keeps later opens cheap. A self-rescheduling native receiver was rejected (it would duplicate the message selection in Java) |
+| 023 | Release signing key: PKCS12, RSA 4096, alias `sleep-reminder`, valid until 2054, kept with its password in the workbench `_keys` folder outside every git tree; the owner backs it up | Future updates must be signed with the same key to install over the app without losing its data; certificate SHA-256 a8fd7a1c…f95047fa |

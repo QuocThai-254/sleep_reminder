@@ -245,6 +245,10 @@ repository). The checks:
   - extra files only from libraries (native-bridge.js of @capacitor/android, the ART profile);
   - no debug chunk, source map or `sr-debug`;
   - `capacitor.config.json` without a `server` block.
+- Against the previous validated release: compare the two APKs entry by entry (name, size, CRC-32), with names compared
+  case-sensitively (the release build shortens resource names, and some differ only in case). Every changed entry must
+  be explained by the commits in between (1.0.1: only the manifest's version, `index.html` and the web chunks; the
+  native side byte-identical). Diff the badging, permission, manifest and apksigner dumps of both releases.
 - Privacy:
   - put the APK's entries into a temporary linked worktree at the SHA as untracked files: binary ones as string dumps,
     and names that differ only in case kept apart;
