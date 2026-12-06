@@ -139,3 +139,6 @@ Short: SHAs, what changed, evidence, decisions you took (with reasons), open ris
   and the signing secrets exist) would create the release with its own, unvalidated build.
 - E2E tests run as an English device (`locale: 'en-US'` in the config and the fixtures); a language test sets its own
   context locale. Tests that look for chrome text by name break when the UI follows a Vietnamese device.
+- A snapshot whose `node_modules` is a junction to another checkout builds chunks with different hashed file names
+  (the bundler resolves the real path; the code is the same). Compare build outputs byte for byte only between
+  builds with their own `npm ci`.

@@ -37,9 +37,9 @@ AGENTS.md                      rules for agents
 docs/                          PROJECT, ARCHITECTURE, PROGRESS, TEST_PLAN, USER_GUIDE, handoff/
 index.html                     app host page with CSP
 public/                        static files (web manifest, sw.js for preview notifications, icons)
-src/main.ts                    composition root (01)
+src/main.ts                    composition root and the 1-second tick loop (01)
 src/contracts/                 shared types, ids and entry-point signatures (01; changes need supervisor approval)
-src/app/                       app controller: tick loop, wiring helpers, stored-setting guards (01)
+src/app/                       helpers for main.ts: URL params, language, stage hooks, settings events, setting guards (01)
 src/i18n/                      UI language core: active locale, device default, defineStrings, followLocale (01)
 src/<area>/strings.ts          each area's chrome strings in English and Vietnamese (owned by the area)
 src/ui/shell|bubble|toast/     layout, speech bubble, toast (01)
@@ -488,6 +488,9 @@ Some OEM ROMs may omit keyguard events; the no-lock heuristic then applies.
   - `query({ from, to })` → events of types 15, 16, 17, 18, 26, 27 only, as `{ type, at }`; the TS adapter maps
     15→`screen-on`, 16→`screen-off`, 17→`lock`, 18→`unlock`, 26→`shutdown`, 27→`startup`
   - `consumeForegroundScreenOffs()` → timestamps written in `handleOnPause/handleOnStop` when the screen is off
+    (SharedPreferences `screen_events`)
+  - Pure rules in `ScreenEventRules.java` (no Android classes): the six kept event types, marks closer than 5 s
+    merged into one, at most 64 stored marks.
   - Manifest: `PACKAGE_USAGE_STATS` with `tools:ignore="ProtectedPermissions"`.
 - Capacitor config: `appId: 'io.github.quocthai254.sleepreminder'`, `appName: 'Sleep Reminder'`, `webDir: 'dist'`.
 - Edge-to-edge: Capacitor 8 SystemBars (`insetsHandling: 'css'`) passes real `env(safe-area-inset-*)` on WebView ≥ 140
