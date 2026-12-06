@@ -134,6 +134,8 @@ Short: SHAs, what changed, evidence, decisions you took (with reasons), open ris
   example ử, đ, ơ) fails as a keytool argument (Gradle reads the environment variable correctly).
 - Releases: only the supervisor publishes GitHub Releases, with the owner's account. A published release asset is
   never replaced or re-uploaded (ADR-024): a change ships as a new version (higher versionCode, same key), and
-  workflows never use `gh release upload --clobber`.
+  workflows never use `gh release upload --clobber`. `v*` tags are created only by publishing the release together
+  with its validated APK, never pushed on their own: for a tag without a release, the CI release job (once Actions
+  and the signing secrets exist) would create the release with its own, unvalidated build.
 - E2E tests run as an English device (`locale: 'en-US'` in the config and the fixtures); a language test sets its own
   context locale. Tests that look for chrome text by name break when the UI follows a Vietnamese device.
